@@ -107,10 +107,10 @@ export const Route = createFileRoute("/api/admin/users")({
               FOR UPDATE
             `;
             if (!target) throw new AdminUserMutationError("USER_NOT_FOUND", 404, "حساب مدیریت موردنظر پیدا نشد.");
-            if (target.id === session.identity.id && !parsed.data.isActive) {
+            if (target["id"] === session.identity.id && !parsed.data.isActive) {
               throw new AdminUserMutationError("CANNOT_DISABLE_SELF", 409, "نمی‌توانید حسابی را که با آن وارد شده‌اید غیرفعال کنید.");
             }
-            if (target.role === "owner_admin" && !parsed.data.isActive) {
+            if (target["role"] === "owner_admin" && !parsed.data.isActive) {
               await tx`
                 SELECT id FROM admin_users
                 WHERE role = 'owner_admin' AND is_active = TRUE
@@ -126,20 +126,20 @@ export const Route = createFileRoute("/api/admin/users")({
                 throw new AdminUserMutationError("LAST_ACTIVE_OWNER", 409, "حداقل یک حساب مالک فعال باید باقی بماند.");
               }
             }
-            if (target.isActive === parsed.data.isActive) {
-              return { user: { id: target.id, isActive: target.isActive }, changed: false };
+            if (target["isActive"] === parsed.data.isActive) {
+              return { user: { id: target["id"], isActive: target["isActive"] }, changed: false };
             }
             const [updated] = await tx`
               UPDATE admin_users
               SET is_active = ${parsed.data.isActive}, updated_at = NOW()
-              WHERE id = ${target.id}
+              WHERE id = ${target["id"]}
               RETURNING id, username, role, is_active AS "isActive"
             `;
             if (!parsed.data.isActive) {
               await tx`
                 UPDATE admin_sessions
                 SET revoked_at = NOW()
-                WHERE admin_user_id = ${target.id} AND revoked_at IS NULL
+                WHERE admin_user_id = ${target["id"]} AND revoked_at IS NULL
               `;
             }
             await tx`
@@ -147,7 +147,7 @@ export const Route = createFileRoute("/api/admin/users")({
               VALUES (
                 ${randomUUID()}, ${session.identity.id},
                 ${parsed.data.isActive ? "admin.user.activate" : "admin.user.deactivate"},
-                'admin_user', ${target.id}
+                'admin_user', ${target["id"]}
               )
             `;
             return { user: updated, changed: true };
