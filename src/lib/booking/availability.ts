@@ -30,13 +30,13 @@ export const toISODate = (d: Date) =>
 
 /** Parse a YYYY-MM-DD string as a local date without timezone drift. */
 export const fromISODate = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0, 0);
+  const [year = 1970, month = 1, day = 1] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day, 12, 0, 0, 0);
 };
 
 const minutesOf = (hhmm: string) => {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
+  const [hour = 0, minute = 0] = hhmm.split(":").map(Number);
+  return hour * 60 + minute;
 };
 
 /** Stable pseudo-random hash so SSR and client agree on demo availability. */
