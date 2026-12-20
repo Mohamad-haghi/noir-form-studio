@@ -257,7 +257,7 @@ try {
 
   const unauthorizedCalendar = await fetch(new URL(`/api/admin/calendar?from=${scopeDate}&to=${scopeDate}`, origin));
   assert.equal(unauthorizedCalendar.status, 401, "The shared calendar must reject unauthenticated requests");
-  const operationalCalendar = await fetch(new URL("/api/admin/calendar?from=2026-12-21&to=2026-12-22", origin), {
+  const operationalCalendar = await fetch(new URL(`/api/admin/calendar?from=${scopeDate}&to=${scopeDate}`, origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
   assert.equal(operationalCalendar.status, 200, "Barber operators must read the shared calendar");
