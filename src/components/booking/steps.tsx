@@ -3,7 +3,6 @@ import { Clock } from "lucide-react";
 import {
   barbers,
   formatDuration,
-  formatPrice,
   getBarber,
   getService,
   servicesForBarber,
@@ -74,9 +73,6 @@ export function ServiceStep() {
             >
               <span className="flex items-baseline justify-between gap-3 pe-8">
                 <span className="font-display text-base font-bold uppercase">{service.name}</span>
-                <span className="font-display text-sm font-bold text-brand">
-                  {formatPrice(service.price)}
-                </span>
               </span>
               <span className="label mt-2 flex items-center gap-1.5 text-muted-foreground">
                 <Clock className="h-3 w-3" strokeWidth={1.5} />
@@ -261,7 +257,6 @@ export function ReviewStep() {
     { label: "Date", value: draft.date ? formatLongDate(draft.date) : "—", step: "date" },
     { label: "Time", value: draft.time ?? "—", step: "time" },
     { label: "Duration", value: service ? formatDuration(service.duration) : "—" },
-    { label: "Price", value: service ? formatPrice(service.price) : "—" },
     { label: "Name", value: draft.customer.name || "—", step: "details" },
     { label: "Mobile", value: draft.customer.phone || "—", step: "details" },
   ];

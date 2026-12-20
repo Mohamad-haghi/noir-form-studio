@@ -42,7 +42,6 @@ export const Route = createFileRoute("/")({
           description: business.shortDescription,
           telephone: business.phone,
           email: business.email,
-          priceRange: business.priceRange,
           address: {
             "@type": "PostalAddress",
             streetAddress: business.address.line1,
@@ -54,29 +53,18 @@ export const Route = createFileRoute("/")({
           openingHoursSpecification: [
             {
               "@type": "OpeningHoursSpecification",
-              dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+              dayOfWeek: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"],
               opens: "09:00",
-              closes: "20:00",
-            },
-            {
-              "@type": "OpeningHoursSpecification",
-              dayOfWeek: ["Saturday"],
-              opens: "10:00",
-              closes: "18:00",
+              closes: "23:00",
             },
           ],
           hasOfferCatalog: {
             "@type": "OfferCatalog",
             name: "Grooming services",
             itemListElement: services.map((service) => ({
-              "@type": "Offer",
-              price: service.price,
-              priceCurrency: "GBP",
-              itemOffered: {
-                "@type": "Service",
-                name: service.name,
-                description: service.description,
-              },
+              "@type": "Service",
+              name: service.name,
+              description: service.description,
             })),
           },
         }),

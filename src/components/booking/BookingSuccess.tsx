@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui-kit/Button";
-import { business, formatDuration, formatPrice, getBarber, getService } from "@/data/site";
+import { business, formatDuration, getBarber, getService } from "@/data/site";
 import { formatLongDate } from "@/lib/booking/availability";
 import { useBooking } from "@/lib/booking/BookingProvider";
 
@@ -19,7 +19,6 @@ export function BookingSuccess() {
     { label: "Date", value: confirmation.date ? formatLongDate(confirmation.date) : "—" },
     { label: "Time", value: confirmation.time ?? "—" },
     { label: "Duration", value: service ? formatDuration(service.duration) : "—" },
-    { label: "Price", value: service ? formatPrice(service.price) : "—" },
     { label: "Name", value: confirmation.customer.name },
   ];
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui-kit/Button";
 import { SectionHeading } from "@/components/ui-kit/SectionHeading";
 import { Reveal } from "@/components/ui-kit/Reveal";
-import { formatDuration, formatPrice, getBarber, services } from "@/data/site";
+import { formatDuration, getBarber, services } from "@/data/site";
 import { useBooking } from "@/lib/booking/BookingProvider";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +31,7 @@ export function Services() {
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <SectionHeading
           index="03"
-          eyebrow="Price List"
+          eyebrow="Services"
           title="The services"
           subtitle="Every appointment includes a consultation, a hot towel and a finish you can repeat at home."
         />
@@ -75,9 +75,6 @@ export function Services() {
                     <span className="label hidden shrink-0 text-muted-foreground sm:block">
                       {formatDuration(service.duration)}
                     </span>
-                    <span className="shrink-0 font-display text-base font-bold sm:text-lg">
-                      {formatPrice(service.price)}
-                    </span>
                     <Plus
                       className={cn(
                         "h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-500 lg:hidden",
@@ -107,7 +104,7 @@ export function Services() {
                       </p>
                       <p className="label mt-4 flex items-center gap-2 text-muted-foreground">
                         <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        {formatDuration(service.duration)} · {formatPrice(service.price)}
+                        {formatDuration(service.duration)}
                       </p>
                       <p className="label mt-3 text-muted-foreground">
                         With{" "}
@@ -156,7 +153,7 @@ export function Services() {
                   <div className="flex items-center justify-between gap-4">
                     <p className="label text-brand">{active.index} — Selected</p>
                     <p className="label text-muted-foreground">
-                      {formatDuration(active.duration)} · {formatPrice(active.price)}
+                      {formatDuration(active.duration)}
                     </p>
                   </div>
                   <h3 className="display-lg mt-4">{active.name}</h3>

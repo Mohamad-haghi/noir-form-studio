@@ -1,7 +1,7 @@
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui-kit/Button";
-import { formatDuration, formatPrice, getBarber, getService } from "@/data/site";
+import { formatDuration, getBarber, getService } from "@/data/site";
 import { formatLongDate } from "@/lib/booking/availability";
 import { useBooking } from "@/lib/booking/BookingProvider";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,7 @@ export function BookingEngine() {
             service?.name,
             draft.date ? formatLongDate(draft.date) : null,
             draft.time,
-            service ? `${formatDuration(service.duration)} · ${formatPrice(service.price)}` : null,
+            service ? formatDuration(service.duration) : null,
           ]
             .filter(Boolean)
             .join(" · ") || "Nothing selected yet"}
