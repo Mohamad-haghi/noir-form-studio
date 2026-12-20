@@ -120,6 +120,37 @@ async function assertRequestGuards() {
     body: JSON.stringify({ note: "x".repeat(20 * 1024) }),
   });
   assert.equal(oversized.status, 413, "oversized requests must be rejected");
+
+  const cancellationEndpoint = endpoint + "/cancel";
+  const cancellationPayload = JSON.stringify({ bookingReference: "NF-20261221-ABC123", customerPhone: "09351112222" });
+  const cancellationCrossOrigin = await fetch(cancellationEndpoint, {
+    method: "POST",
+    headers: { origin: "https://attacker.example", "content-type": "application/json" },
+    body: cancellationPayload,
+  });
+  assert.equal(cancellationCrossOrigin.status, 403, "cross-origin cancellation requests must be rejected");
+  const cancellationMissingOrigin = await fetch(cancellationEndpoint, {
+    method: "POST", headers: { "content-type": "application/json" }, body: cancellationPayload,
+  });
+  assert.equal(cancellationMissingOrigin.status, 403, "cancellation requests without Origin must be rejected");
+  const cancellationWrongType = await fetch(cancellationEndpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "text/plain" },
+    body: cancellationPayload,
+  });
+  assert.equal(cancellationWrongType.status, 415, "non-JSON cancellation requests must be rejected");
+  const cancellationMalformed = await fetch(cancellationEndpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/json" },
+    body: "{",
+  });
+  assert.equal(cancellationMalformed.status, 400, "malformed cancellation JSON must be rejected");
+  const cancellationOversized = await fetch(cancellationEndpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/json" },
+    body: JSON.stringify({ bookingReference: "NF-20261221-ABC123", customerPhone: "0".repeat(5000) }),
+  });
+  assert.equal(cancellationOversized.status, 413, "oversized cancellation requests must be rejected");
 }
 
 try {
