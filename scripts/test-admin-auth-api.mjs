@@ -471,6 +471,56 @@ try {
     "Barber operator must never pass the owner-only guard",
   );
 
+  const ownerCookies = cookiesFrom(recoveryLogin);
+  const ownerCsrf = cookieValue(ownerCookies, "haghi_admin_csrf");
+  const unauthorizedAdminUsers = await fetch(new URL("/api/admin/users", origin));
+  assert.equal(unauthorizedAdminUsers.status, 401, "Administrative account listing must require authentication");
+  const ownerUsersResponse = await fetch(new URL("/api/admin/users", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(ownerUsersResponse.status, 200, "Owners must be able to list administrative accounts");
+  assert.equal(ownerUsersResponse.headers.get("cache-control"), "no-store");
+  const ownerUsersPayload = await ownerUsersResponse.json();
+  assert.ok(ownerUsersPayload.users.some((item) => item.id === userId));
+  assert.ok(ownerUsersPayload.users.some((item) => item.id === barberUserId));
+  assert.ok(!JSON.stringify(ownerUsersPayload).includes("password_hash"), "Account listing must never expose password hashes");
+  const barberUsersResponse = await fetch(new URL("/api/admin/users", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(barberUsersResponse.status, 403, "Barber operators must not list administrative accounts");
+
+  async function updateAdminUser(targetId, isActive) {
+    return fetch(new URL("/api/admin/users", origin), {
+      method: "PATCH",
+      headers: {
+        origin, cookie: cookieHeader(ownerCookies), "content-type": "application/json",
+        "x-csrf-token": ownerCsrf,
+      },
+      body: JSON.stringify({ userId: targetId, isActive }),
+    });
+  }
+  const selfDisable = await updateAdminUser(userId, false);
+  assert.equal(selfDisable.status, 409, "An owner cannot deactivate their own active account");
+  const lastOwnerDisable = await updateAdminUser(userId, false);
+  assert.equal(lastOwnerDisable.status, 409, "The final active owner account cannot be deactivated");
+  const disableBarber = await updateAdminUser(barberUserId, false);
+  assert.equal(disableBarber.status, 200, "An owner may deactivate an operational account");
+  assert.equal((await disableBarber.json()).user.isActive, false);
+  const revokedBarberSession = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(revokedBarberSession.status, 401, "Deactivation must revoke all active sessions");
+  const reactivateBarber = await updateAdminUser(barberUserId, true);
+  assert.equal(reactivateBarber.status, 200, "An owner may reactivate an operational account");
+  assert.equal((await reactivateBarber.json()).user.isActive, true);
+  const userAudit = await sql`
+    SELECT COUNT(*)::int AS count FROM admin_audit_events
+    WHERE admin_user_id = ${userId} AND entity_type = 'admin_user'
+      AND entity_id = ${barberUserId}
+      AND action IN ('admin.user.deactivate', 'admin.user.activate')
+  `;
+  assert.equal(userAudit[0].count, 2, "Account status changes must be audited");
+
   const badPassword = await fetch(new URL("/api/admin/auth/login", origin), {
     method: "POST",
     headers: { "content-type": "application/json", origin },
