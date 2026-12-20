@@ -24,7 +24,7 @@ import {
 
 const emptyDraft: BookingDraft = {
   barberId: null,
-  serviceId: null,
+  serviceIds: [],
   date: null,
   time: null,
   customer: { name: "", phone: "", email: "", note: "" },
@@ -44,6 +44,7 @@ interface BookingContextValue {
   confirmation: ConfirmedBooking | null;
   setBarber: (id: string) => void;
   setService: (id: string) => void;
+  toggleService: (id: string) => void;
   setDate: (iso: string) => void;
   setTime: (time: string) => void;
   setCustomerField: (field: keyof Customer, value: string) => void;
@@ -87,7 +88,7 @@ export function BookingProvider({
     setDraft((prev) => ({
       ...prev,
       barberId: barberId ?? prev.barberId,
-      serviceId: serviceId ?? prev.serviceId,
+      serviceIds: serviceId ? [serviceId] : prev.serviceIds,
     }));
     setStep(barberId ? (serviceId ? "date" : "service") : "barber");
     setIsOpen(true);
@@ -98,13 +99,14 @@ export function BookingProvider({
   const setBarber = useCallback((id: string) => {
     setErrors((e) => ({ ...e, barber: undefined }));
     setDraft((prev) => {
-      const allowed = servicesForBarber(id).some((s) => s.id === prev.serviceId);
+      const allowedIds = new Set(servicesForBarber(id).map((service) => service.id));
+      const serviceIds = prev.serviceIds.filter((serviceId) => allowedIds.has(serviceId));
       const barber = barbers.find((b) => b.id === id);
       const stillWorks = barber && prev.date ? worksOnDate(barber, prev.date) : true;
       return {
         ...prev,
         barberId: id,
-        serviceId: allowed ? prev.serviceId : null,
+        serviceIds,
         date: stillWorks ? prev.date : null,
         time: null,
       };
@@ -113,7 +115,22 @@ export function BookingProvider({
 
   const setService = useCallback((id: string) => {
     setErrors((e) => ({ ...e, service: undefined }));
-    setDraft((prev) => ({ ...prev, serviceId: id, time: null }));
+    setDraft((prev) => ({
+      ...prev,
+      serviceIds: prev.serviceIds.includes(id) ? prev.serviceIds : [...prev.serviceIds, id],
+      time: null,
+    }));
+  }, []);
+
+  const toggleService = useCallback((id: string) => {
+    setErrors((e) => ({ ...e, service: undefined }));
+    setDraft((prev) => ({
+      ...prev,
+      serviceIds: prev.serviceIds.includes(id)
+        ? prev.serviceIds.filter((serviceId) => serviceId !== id)
+        : [...prev.serviceIds, id],
+      time: null,
+    }));
   }, []);
 
   const setDate = useCallback((iso: string) => {
@@ -184,11 +201,11 @@ export function BookingProvider({
   // keep an invalid slot from surviving a date/service change
   useEffect(() => {
     if (!draft.time) return;
-    const slots = getSlots(draft.barberId, draft.serviceId, draft.date);
+    const slots = getSlots(draft.barberId, draft.serviceIds, draft.date);
     if (!slots.some((s) => s.time === draft.time && s.available)) {
       setDraft((prev) => ({ ...prev, time: null }));
     }
-  }, [draft.barberId, draft.serviceId, draft.date, draft.time]);
+  }, [draft.barberId, draft.serviceIds, draft.date, draft.time]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -218,6 +235,7 @@ export function BookingProvider({
       confirmation,
       setBarber,
       setService,
+      toggleService,
       setDate,
       setTime,
       setCustomerField,
@@ -240,6 +258,7 @@ export function BookingProvider({
       confirmation,
       setBarber,
       setService,
+      toggleService,
       setDate,
       setTime,
       setCustomerField,
@@ -260,4 +279,5 @@ export function useBooking() {
   return ctx;
 }
 
-export const selectedService = (draft: BookingDraft) => getService(draft.serviceId);
+export const selectedServices = (draft: BookingDraft) =>
+  draft.serviceIds.map((id) => getService(id)).filter((service) => service !== undefined);

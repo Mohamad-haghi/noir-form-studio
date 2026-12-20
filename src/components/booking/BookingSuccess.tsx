@@ -10,15 +10,19 @@ export function BookingSuccess() {
   if (!confirmation) return null;
 
   const barber = getBarber(confirmation.barberId);
-  const service = getService(confirmation.serviceId);
+  const selectedServices = confirmation.serviceIds
+    .map((id) => getService(id))
+    .filter((service): service is NonNullable<typeof service> => Boolean(service));
+  const serviceNames = selectedServices.map((service) => service.name).join(" + ");
+  const totalDuration = selectedServices.reduce((total, service) => total + service.duration, 0);
 
   const rows = [
     { label: "Reference", value: confirmation.reference },
     { label: "Barber", value: barber?.name ?? "—" },
-    { label: "Service", value: service?.name ?? "—" },
+    { label: "Services", value: serviceNames || "—" },
     { label: "Date", value: confirmation.date ? formatLongDate(confirmation.date) : "—" },
     { label: "Time", value: confirmation.time ?? "—" },
-    { label: "Duration", value: service ? formatDuration(service.duration) : "—" },
+    { label: "Total duration", value: totalDuration ? formatDuration(totalDuration) : "—" },
     { label: "Name", value: confirmation.customer.name },
   ];
 
@@ -29,8 +33,7 @@ export function BookingSuccess() {
       </span>
       <h2 className="display-xl mt-7 text-balance">Appointment request received</h2>
       <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground">
-        We've got your request, {confirmation.customer.name.split(" ")[0]}. The studio will confirm
-        by text shortly. Keep your reference handy — quote it if you need to move the appointment.
+        Your appointment details have been recorded, {confirmation.customer.name.split(" ")[0]}. The studio may contact you by phone or text if coordination is needed. Keep your reference handy if you need to discuss your appointment.
       </p>
 
       <dl className="mt-10 border-t border-border">

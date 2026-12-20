@@ -25,7 +25,7 @@ export interface Customer {
 
 export interface BookingDraft {
   barberId: string | null;
-  serviceId: string | null;
+  serviceIds: string[];
   /** ISO date, YYYY-MM-DD */
   date: string | null;
   /** 24h time, HH:MM */

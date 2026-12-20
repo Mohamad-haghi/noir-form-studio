@@ -49,7 +49,7 @@ function BookPage() {
         <p className="label text-brand">Appointments</p>
         <h1 className="display-xl mt-4">Book your chair</h1>
         <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground">
-          Six short steps. No account, no deposit — we confirm by text. Prefer to talk? Call{" "}
+          Six short steps. No account or online payment. The studio may contact you by phone or text if coordination is needed. Prefer to talk? Call{" "}
           <a href={business.phoneHref} className="text-brand hover:underline">
             {business.phone}
           </a>
