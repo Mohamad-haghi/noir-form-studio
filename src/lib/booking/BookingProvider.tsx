@@ -147,14 +147,16 @@ export function BookingProvider({
     setErrors({});
     const order = BOOKING_STEPS.map((s) => s.id);
     const idx = order.indexOf(step);
-    setStep(order[Math.min(idx + 1, order.length - 1)]);
+    const nextStep = order[Math.min(idx + 1, order.length - 1)];
+    if (nextStep) setStep(nextStep);
   }, [draft, step]);
 
   const back = useCallback(() => {
     const order = BOOKING_STEPS.map((s) => s.id);
     const idx = order.indexOf(step);
+    const previousStep = order[Math.max(idx - 1, 0)];
     setErrors({});
-    setStep(order[Math.max(idx - 1, 0)]);
+    if (previousStep) setStep(previousStep);
   }, [step]);
 
   const confirm = useCallback(async () => {
