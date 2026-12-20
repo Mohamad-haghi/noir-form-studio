@@ -11,8 +11,8 @@ const description =
 
 export const Route = createFileRoute("/book")({
   validateSearch: (search: Record<string, unknown>) => ({
-    barber: typeof search.barber === "string" ? search.barber : undefined,
-    service: typeof search.service === "string" ? search.service : undefined,
+    barber: typeof search["barber"] === "string" ? search["barber"] : undefined,
+    service: typeof search["service"] === "string" ? search["service"] : undefined,
   }),
   head: () => ({
     meta: [
