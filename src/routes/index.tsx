@@ -42,7 +42,6 @@ export const Route = createFileRoute("/")({
           description: business.shortDescription,
           telephone: business.phone,
           email: business.email,
-          priceRange: business.priceRange,
           address: {
             "@type": "PostalAddress",
             streetAddress: business.address.line1,
@@ -69,14 +68,9 @@ export const Route = createFileRoute("/")({
             "@type": "OfferCatalog",
             name: "Grooming services",
             itemListElement: services.map((service) => ({
-              "@type": "Offer",
-              price: service.price,
-              priceCurrency: "GBP",
-              itemOffered: {
-                "@type": "Service",
-                name: service.name,
-                description: service.description,
-              },
+              "@type": "Service",
+              name: service.name,
+              description: service.description,
             })),
           },
         }),
