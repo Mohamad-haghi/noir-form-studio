@@ -10,6 +10,7 @@ const migrationFiles = [
   "../db/migrations/001_initial_booking_schema.sql",
   "../db/migrations/002_admin_auth_schema.sql",
   "../db/migrations/003_admin_mfa_schema.sql",
+  "../db/migrations/004_admin_user_barber_scope.sql",
 ];
 
 const sql = postgres(connectionString, { max: 1, prepare: false });
