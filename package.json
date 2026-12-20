@@ -14,7 +14,8 @@
     "start": "node .output/server/index.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed.mjs",
-    "admin:bootstrap-owner": "bun scripts/bootstrap-owner-admin.mjs"
+    "admin:bootstrap-owner": "bun scripts/bootstrap-owner-admin.mjs",
+    "admin:create-barber": "bun scripts/create-barber-admin.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"
