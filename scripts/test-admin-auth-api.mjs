@@ -225,6 +225,29 @@ try {
   const restoredServiceResponse = await updateService(60, true);
   assert.equal(restoredServiceResponse.status, 200, "Service settings can be restored after the test");
 
+  const unauthorizedCalendar = await fetch(new URL("/api/admin/calendar?from=2026-12-21&to=2026-12-22", origin));
+  assert.equal(unauthorizedCalendar.status, 401, "The shared calendar must reject unauthenticated requests");
+  const operationalCalendar = await fetch(new URL("/api/admin/calendar?from=2026-12-21&to=2026-12-22", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(operationalCalendar.status, 200, "Barber operators must read the shared calendar");
+  assert.equal(operationalCalendar.headers.get("cache-control"), "no-store");
+  const calendarPayload = await operationalCalendar.json();
+  assert.equal(calendarPayload.range.timezone, "Asia/Tehran");
+  assert.ok(Array.isArray(calendarPayload.bookings));
+  assert.ok(Array.isArray(calendarPayload.workingHours));
+  assert.ok(Array.isArray(calendarPayload.exceptions));
+  assert.ok(calendarPayload.workingHours.some((hours) => hours.barberId === "vahid-haghi"));
+  assert.ok(calendarPayload.workingHours.some((hours) => hours.barberId === "omid-haghi"));
+  const invalidCalendarRange = await fetch(new URL("/api/admin/calendar?from=2026-12-23&to=2026-12-01", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(invalidCalendarRange.status, 400, "The shared calendar must reject reversed date ranges");
+  const oversizedCalendarRange = await fetch(new URL("/api/admin/calendar?from=2026-12-01&to=2027-01-15", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(oversizedCalendarRange.status, 400, "The shared calendar must cap date ranges");
+
   const [testBarber] = await sql`SELECT id FROM barbers ORDER BY id LIMIT 1`;
   assert.ok(testBarber, "A seeded barber is required for booking lifecycle tests");
   async function createLifecycleBooking(startOffsetMinutes, durationMinutes = 60, claimSlots = false) {
