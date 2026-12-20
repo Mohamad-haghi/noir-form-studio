@@ -118,9 +118,13 @@ export async function createBarberOperatorAdmin(input: {
   password: string;
   totpSecret: string;
   totpCode: string;
+  barberId: string;
 }) {
   const username = input.username.trim();
   const usernameNormalized = normalizeAdminUsername(username);
+  if (!input.barberId || input.barberId.trim().length > 64) {
+    throw new BarberProvisionError("BARBER_REQUIRED", "انتخاب یک آرایشگر فعال برای این حساب الزامی است.");
+  }
   if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(usernameNormalized)) {
     throw new BarberProvisionError("INVALID_USERNAME", "نام کاربری باید ۳ تا ۶۴ نویسه و شامل حروف لاتین، عدد، نقطه، خط تیره یا زیرخط باشد.");
   }
@@ -186,6 +190,15 @@ export async function createBarberOperatorAdmin(input: {
         throw new BarberProvisionError("OWNER_REQUIRED", "فقط مالک فعال می‌تواند حساب آرایشگر ایجاد کند.");
       }
 
+      const [barber] = await tx`
+        SELECT id FROM barbers
+        WHERE id = ${input.barberId} AND is_active = TRUE
+        FOR UPDATE
+      `;
+      if (!barber) {
+        throw new BarberProvisionError("BARBER_NOT_FOUND", "آرایشگر انتخاب‌شده پیدا نشد یا غیرفعال است.");
+      }
+
       const consumedOwnerStep = await tx`
         UPDATE admin_users
         SET mfa_last_totp_step = ${actorTotpStep}, updated_at = NOW()
@@ -201,17 +214,17 @@ export async function createBarberOperatorAdmin(input: {
 
       const inserted = await tx`
         INSERT INTO admin_users (
-          id, username, username_normalized, password_hash, password_salt, role,
+          id, username, username_normalized, password_hash, password_salt, role, barber_id,
           mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at,
           mfa_last_totp_step
         )
         VALUES (
           ${userId}, ${username}, ${usernameNormalized},
-          ${passwordRecord.hash}, ${passwordRecord.salt}, 'barber_operator',
+          ${passwordRecord.hash}, ${passwordRecord.salt}, 'barber_operator', ${input.barberId},
           ${encryptedSecret.ciphertext}, ${encryptedSecret.iv}, ${encryptedSecret.tag},
           NOW(), ${operatorTotpStep}
         )
-        RETURNING id, username, role
+        RETURNING id, username, role, barber_id AS "barberId"
       `;
       for (const codeHash of recoveryHashes) {
         await tx`
@@ -223,7 +236,7 @@ export async function createBarberOperatorAdmin(input: {
         INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
         VALUES (${randomUUID()}, ${owner["id"]}, 'admin.provision.barber.created', 'admin_user', ${userId})
       `;
-      return inserted[0] as { id: string; username: string; role: "barber_operator" };
+      return inserted[0] as { id: string; username: string; role: "barber_operator"; barberId: string };
     });
     return { identity, recoveryCodes };
   } catch (error) {
