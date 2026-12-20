@@ -88,8 +88,7 @@ export interface Testimonial {
 export const business: BusinessInfo = {
   name: "Noir & Form",
   tagline: "Your style. Your signature.",
-  shortDescription:
-    "A men's grooming studio in Mashhad focused on precision, personal style and attention to detail.",
+  shortDescription: "آرایشگاه مردانه NOIR & FORM در مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان.",
   phone: "0935 359 7016",
   phoneHref: "tel:+989353597016",
   whatsapp: "",
@@ -114,85 +113,7 @@ export const formatDuration = (minutes: number) =>
     ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ""}`
     : `${minutes} min`;
 
-export const services: Service[] = [
-  {
-    id: "signature-haircut",
-    index: "01",
-    name: "Signature Haircut",
-    description:
-      "A consultation-led cut shaped around your hair growth, face structure and the way you actually wear it. Finished with a hot towel and light styling.",
-    duration: 45,
-    category: "styling",
-    barberIds: ["alex", "daniel"],
-    image: work4,
-  },
-  {
-    id: "skin-fade",
-    index: "02",
-    name: "Skin Fade",
-    description:
-      "A seamless graduation from skin to length, built with clipper-over-comb work and finished with a razor-clean neckline.",
-    duration: 45,
-    category: "fade",
-    barberIds: ["alex", "daniel"],
-    image: work1,
-  },
-  {
-    id: "haircut-beard",
-    index: "03",
-    name: "Haircut + Beard",
-    description:
-      "The full reset. A tailored cut paired with a sculpted beard line, balanced together so the whole silhouette reads intentional.",
-    duration: 75,
-    category: "beard",
-    barberIds: ["alex", "daniel"],
-    image: work3,
-  },
-  {
-    id: "beard-sculpt",
-    index: "04",
-    name: "Beard Sculpt",
-    description:
-      "Shape, line and length refined with trimmer and straight razor, then conditioned with warm oil and a hot towel finish.",
-    duration: 30,
-    category: "beard",
-    barberIds: ["alex", "daniel"],
-    image: work3,
-  },
-  {
-    id: "classic-cut",
-    index: "05",
-    name: "Classic Cut",
-    description:
-      "Scissor-led tailoring for timeless shapes — side parts, tapers and crops cut with restraint and precision.",
-    duration: 45,
-    category: "classic",
-    barberIds: ["alex", "daniel"],
-    image: work2,
-  },
-  {
-    id: "styling",
-    index: "06",
-    name: "Styling",
-    description:
-      "A wash, blow-dry and product session with a walkthrough of how to rebuild the look yourself in five minutes.",
-    duration: 30,
-    category: "styling",
-    barberIds: ["alex", "daniel"],
-    image: work4,
-  },
-  {
-    id: "grooming-facial",
-    index: "07",
-    name: "Grooming Facial",
-    description:
-      "Deep cleanse, exfoliation and hot towel treatment designed for skin that lives under a beard and a razor.",
-    duration: 45,
-    category: "grooming",
-    barberIds: ["alex", "daniel"],
-    image: work6,
-  },
-];
+export const services: Service[] = [];
 
 export const barbers: Barber[] = [
   {
@@ -201,12 +122,12 @@ export const barbers: Barber[] = [
     name: "Vahid Haghi",
     firstName: "Vahid",
     phoneNumbers: [{ display: "0933 896 0910", href: "tel:+989338960910" }],
-    title: "Senior Barber · Fade Specialist",
-    image: barberAlex,
-    bio: "Alex builds his work around structure. Twelve years behind the chair have made him one of the most requested fade barbers in the city — precise, fast and completely unhurried in the way he reads a head of hair. He works best with clients who want a sharp, contemporary silhouette they can wear straight out of the studio.",
-    specialties: ["Fade", "Modern Cut", "Styling"],
-    experienceYears: 12,
-    serviceIds: ["signature-haircut", "skin-fade", "haircut-beard", "beard-sculpt", "classic-cut", "styling", "grooming-facial"],
+    title: "Barber",
+    image: "",
+    bio: "",
+    specialties: [],
+    experienceYears: 0,
+    serviceIds: [],
     workingDays: [0, 1, 2, 3, 4, 6],
     workingHours: { start: "09:00", end: "23:00" },
   },
@@ -219,115 +140,18 @@ export const barbers: Barber[] = [
       { display: "0935 359 7016", href: "tel:+989353597016" },
       { display: "0905 985 5837", href: "tel:+989059855837" },
     ],
-    title: "Master Barber · Beard & Classic",
-    image: barberDaniel,
-    bio: "Daniel is a traditionalist with a modern eye. Trained in scissor-led classic barbering, he specialises in beard architecture and the kind of quiet, well-tailored cut that gets noticed without announcing itself. Expect a slow consultation, a straight razor and a finish that holds for weeks.",
-    specialties: ["Classic Cut", "Beard", "Grooming"],
-    experienceYears: 15,
-    serviceIds: [
-      "signature-haircut",
-      "skin-fade",
-      "haircut-beard",
-      "beard-sculpt",
-      "classic-cut",
-      "styling",
-      "grooming-facial",
-    ],
+    title: "Barber",
+    image: "",
+    bio: "",
+    specialties: [],
+    experienceYears: 0,
+    serviceIds: [],
     workingDays: [0, 1, 2, 3, 4, 6],
     workingHours: { start: "09:00", end: "23:00" },
   },
 ];
 
-export const gallery: GalleryItem[] = [
-  {
-    id: "g1",
-    image: work1,
-    title: "Zero Fade, Textured Crop",
-    category: "fade",
-    barberId: "alex",
-    serviceId: "skin-fade",
-    span: "feature",
-    width: 1200,
-    height: 1504,
-  },
-  {
-    id: "g2",
-    image: work2,
-    title: "Tailored Side Part",
-    category: "classic",
-    barberId: "daniel",
-    serviceId: "classic-cut",
-    span: "wide",
-    width: 1408,
-    height: 1008,
-  },
-  {
-    id: "g3",
-    image: work3,
-    title: "Straight Razor Beard Line",
-    category: "beard",
-    barberId: "daniel",
-    serviceId: "beard-sculpt",
-    span: "square",
-    width: 1200,
-    height: 1200,
-  },
-  {
-    id: "g4",
-    image: work4,
-    title: "Matte Finish Styling",
-    category: "styling",
-    barberId: "alex",
-    serviceId: "styling",
-    span: "tall",
-    width: 1200,
-    height: 1504,
-  },
-  {
-    id: "g5",
-    image: work5,
-    title: "The Studio Kit",
-    category: "grooming",
-    barberId: "daniel",
-    serviceId: "grooming-facial",
-    span: "wide",
-    width: 1408,
-    height: 1008,
-  },
-  {
-    id: "g6",
-    image: work6,
-    title: "Hot Towel Ritual",
-    category: "grooming",
-    barberId: "daniel",
-    serviceId: "grooming-facial",
-    span: "square",
-    width: 1200,
-    height: 1200,
-  },
-  {
-    id: "g7",
-    image: craft1,
-    title: "Clipper Work, Close",
-    category: "fade",
-    barberId: "alex",
-    serviceId: "skin-fade",
-    span: "wide",
-    width: 1600,
-    height: 1008,
-  },
-  {
-    id: "g8",
-    image: craft2,
-    title: "Scissor Over Comb",
-    category: "classic",
-    barberId: "daniel",
-    serviceId: "signature-haircut",
-    span: "wide",
-    width: 1600,
-    height: 1008,
-  },
-];
+export const gallery: GalleryItem[] = [];
 
 export const galleryCategories: { id: "all" | GalleryCategory; label: string }[] = [
   { id: "all", label: "All" },
@@ -338,55 +162,9 @@ export const galleryCategories: { id: "all" | GalleryCategory; label: string }[]
   { id: "grooming", label: "Grooming" },
 ];
 
-export const testimonials: Testimonial[] = [
-  {
-    id: "t1",
-    quote:
-      "First place in Mashhad where I didn't have to explain what I wanted twice. Alex read my hair in about thirty seconds and the fade has grown out perfectly for six weeks.",
-    name: "James Whitfield",
-    service: "Skin Fade",
-    rating: 5,
-  },
-  {
-    id: "t2",
-    quote:
-      "Daniel completely rebuilt my beard line. It's the first time it has looked deliberate rather than just long. The hot towel finish alone is worth the booking.",
-    name: "Marcus Adeyemi",
-    service: "Beard Sculpt",
-    rating: 5,
-  },
-  {
-    id: "t3",
-    quote:
-      "Quiet, considered and genuinely premium without being pretentious. I book the haircut and beard together every month and it's become a non-negotiable.",
-    name: "Oliver Reid",
-    service: "Haircut + Beard",
-    rating: 5,
-  },
-  {
-    id: "t4",
-    quote:
-      "I've had classic cuts for twenty years and this was the sharpest. Scissor work you can actually see in the mirror afterwards.",
-    name: "Henry Calloway",
-    service: "Classic Cut",
-    rating: 5,
-  },
-  {
-    id: "t5",
-    quote:
-      "Booked the grooming facial before a wedding on a whim. My skin looked better in the photos than it has in years. Ridiculously good.",
-    name: "Samir Haddad",
-    service: "Grooming Facial",
-    rating: 4,
-  },
-];
+export const testimonials: Testimonial[] = [];
 
-export const studioStats = [
-  { value: "02", label: "Barbers" },
-  { value: "10+", label: "Years experience" },
-  { value: "1000+", label: "Appointments" },
-  { value: "One", label: "Standard" },
-];
+export const studioStats = [{ value: "02", label: "Barbers" }];
 
 export const craftChapters = [
   {
