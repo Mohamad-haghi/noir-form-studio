@@ -97,6 +97,9 @@ export function AdminDashboard() {
   const [tab, setTab] = useState<Tab>("overview");
   const [calendarWeekOffset, setCalendarWeekOffset] = useState(0);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookingFrom, setBookingFrom] = useState(tehranDate(-1));
+  const [bookingTo, setBookingTo] = useState(tehranDate(14));
+  const [bookingStatus, setBookingStatus] = useState("all");
   const [calendar, setCalendar] = useState<CalendarData | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [schedule, setSchedule] = useState<ScheduleData | null>(null);
@@ -149,6 +152,19 @@ export function AdminDashboard() {
       setBusy(false);
     }
   }, [api, user, calendarWeekOffset]);
+
+  const loadBookings = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api(`/api/admin/bookings?from=${bookingFrom}&to=${bookingTo}&status=${bookingStatus}`);
+      setBookings((result["bookings"] ?? []) as Booking[]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "دریافت سوابق نوبت‌ها ممکن نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }, [api, bookingFrom, bookingTo, bookingStatus]);
 
   const checkSession = useCallback(async () => {
     try {
@@ -212,6 +228,7 @@ export function AdminDashboard() {
       });
       setNotice("وضعیت نوبت به‌روزرسانی شد.");
       await loadData();
+      await loadBookings();
     } catch (err) { setError(err instanceof Error ? err.message : "تغییر نوبت انجام نشد."); }
     finally { setBusy(false); }
   }
@@ -365,8 +382,26 @@ export function AdminDashboard() {
         )}
 
         {tab === "bookings" && (
-          <section className="mt-7">
-            <h2 className="mb-4 text-lg font-bold">مدیریت نوبت‌ها</h2>
+          <section className="mt-7 space-y-5">
+            <div><h2 className="text-lg font-bold">مدیریت و سوابق نوبت‌ها</h2><p className="mt-1 text-sm text-muted-foreground">بازه دلخواه و وضعیت نوبت را انتخاب کنید؛ حداکثر ۲۰۰ نتیجه در هر درخواست نمایش داده می‌شود.</p></div>
+            <div className="grid gap-3 border border-border bg-surface p-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+              <label className="text-xs text-muted-foreground">از تاریخ
+                <input type="date" value={bookingFrom} onChange={(event) => setBookingFrom(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3" dir="ltr" />
+              </label>
+              <label className="text-xs text-muted-foreground">تا تاریخ
+                <input type="date" value={bookingTo} onChange={(event) => setBookingTo(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3" dir="ltr" />
+              </label>
+              <label className="text-xs text-muted-foreground">وضعیت نوبت
+                <select value={bookingStatus} onChange={(event) => setBookingStatus(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
+                  <option value="all">همه وضعیت‌ها</option>
+                  <option value="confirmed">تأییدشده</option>
+                  <option value="cancelled">لغوشده</option>
+                  <option value="completed">انجام‌شده</option>
+                  <option value="no_show">عدم مراجعه</option>
+                </select>
+              </label>
+              <button onClick={() => void loadBookings()} disabled={busy || !bookingFrom || !bookingTo || bookingFrom > bookingTo} className="h-11 bg-brand px-5 font-semibold text-brand-foreground disabled:opacity-50">اعمال فیلتر</button>
+            </div>
             <BookingList bookings={bookings} onAction={mutateBooking} showCustomer />
           </section>
         )}
