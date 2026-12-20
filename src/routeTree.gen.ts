@@ -131,7 +131,7 @@ export interface FileRouteTypes {
   fullPaths: '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar'
-  id: '__root__' | '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar'
+  id: '__root__' | '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -151,34 +151,106 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': { id: '/'; path: '/'; fullPath: '/'; preLoaderRoute: typeof IndexRouteImport; parentRoute: typeof rootRouteImport }
-    '/book': { id: '/book'; path: '/book'; fullPath: '/book'; preLoaderRoute: typeof BookRouteImport; parentRoute: typeof rootRouteImport }
-    '/barbers/$barberId': { id: '/barbers/$barberId'; path: '/barbers/$barberId'; fullPath: '/barbers/$barberId'; preLoaderRoute: typeof BarbersBarberIdRouteImport; parentRoute: typeof rootRouteImport }
-    '/api/health': { id: '/api/health'; path: '/api/health'; fullPath: '/api/health'; preLoaderRoute: typeof ApiHealthRouteImport; parentRoute: typeof rootRouteImport }
-    '/api/booking/availability': { id: '/api/booking/availability'; path: '/api/booking/availability'; fullPath: '/api/booking/availability'; preLoaderRoute: typeof ApiBookingAvailabilityRouteImport; parentRoute: typeof rootRouteImport }
-    '/api/bookings': { id: '/api/bookings'; path: '/api/bookings'; fullPath: '/api/bookings'; preLoaderRoute: typeof ApiBookingsRouteImport; parentRoute: typeof rootRouteImport }
-    '/api/admin/auth/login': { id: '/api/admin/auth/login'; path: '/api/admin/auth/login'; fullPath: '/api/admin/auth/login'; preLoaderRoute: typeof ApiAdminAuthLoginRouteImport; parentRoute: typeof rootRouteImport }
-    '/api/admin/auth/me': { id: '/api/admin/auth/me'; path: '/api/admin/auth/me'; fullPath: '/api/admin/auth/me'; preLoaderRoute: typeof ApiAdminAuthMeRouteImport; parentRoute: typeof rootRouteImport }
-    '/api/admin/auth/logout': { id: '/api/admin/auth/logout'; path: '/api/admin/auth/logout'; fullPath: '/api/admin/auth/logout'; preLoaderRoute: typeof ApiAdminAuthLogoutRouteImport; parentRoute: typeof rootRouteImport }
-    '/api/admin/bookings': { id: '/api/admin/bookings'; path: '/api/admin/bookings'; fullPath: '/api/admin/bookings'; preLoaderRoute: typeof ApiAdminBookingsRouteImport; parentRoute: typeof rootRouteImport }
-    '/api/admin/services': { id: '/api/admin/services'; path: '/api/admin/services'; fullPath: '/api/admin/services'; preLoaderRoute: typeof ApiAdminServicesRouteImport; parentRoute: typeof rootRouteImport }
-    '/api/admin/calendar': { id: '/api/admin/calendar'; path: '/api/admin/calendar'; fullPath: '/api/admin/calendar'; preLoaderRoute: typeof ApiAdminCalendarRouteImport; parentRoute: typeof rootRouteImport }
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/book': {
+      id: '/book'
+      path: '/book'
+      fullPath: '/book'
+      preLoaderRoute: typeof BookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/barbers/$barberId': {
+      id: '/barbers/$barberId'
+      path: '/barbers/$barberId'
+      fullPath: '/barbers/$barberId'
+      preLoaderRoute: typeof BarbersBarberIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/booking/availability': {
+      id: '/api/booking/availability'
+      path: '/api/booking/availability'
+      fullPath: '/api/booking/availability'
+      preLoaderRoute: typeof ApiBookingAvailabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bookings': {
+      id: '/api/bookings'
+      path: '/api/bookings'
+      fullPath: '/api/bookings'
+      preLoaderRoute: typeof ApiBookingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/auth/login': {
+      id: '/api/admin/auth/login'
+      path: '/api/admin/auth/login'
+      fullPath: '/api/admin/auth/login'
+      preLoaderRoute: typeof ApiAdminAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/auth/me': {
+      id: '/api/admin/auth/me'
+      path: '/api/admin/auth/me'
+      fullPath: '/api/admin/auth/me'
+      preLoaderRoute: typeof ApiAdminAuthMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/auth/logout': {
+      id: '/api/admin/auth/logout'
+      path: '/api/admin/auth/logout'
+      fullPath: '/api/admin/auth/logout'
+      preLoaderRoute: typeof ApiAdminAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/bookings': {
+      id: '/api/admin/bookings'
+      path: '/api/admin/bookings'
+      fullPath: '/api/admin/bookings'
+      preLoaderRoute: typeof ApiAdminBookingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/services': {
+      id: '/api/admin/services'
+      path: '/api/admin/services'
+      fullPath: '/api/admin/services'
+      preLoaderRoute: typeof ApiAdminServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/calendar': {
+      id: '/api/admin/calendar'
+      path: '/api/admin/calendar'
+      fullPath: '/api/admin/calendar'
+      preLoaderRoute: typeof ApiAdminCalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute,
-  BookRoute,
-  BarbersBarberIdRoute,
-  ApiHealthRoute,
-  ApiBookingAvailabilityRoute,
-  ApiBookingsRoute,
-  ApiAdminAuthLoginRoute,
-  ApiAdminAuthMeRoute,
-  ApiAdminAuthLogoutRoute,
-  ApiAdminBookingsRoute,
-  ApiAdminServicesRoute,
-  ApiAdminCalendarRoute,
+  IndexRoute: IndexRoute,
+  BookRoute: BookRoute,
+  BarbersBarberIdRoute: BarbersBarberIdRoute,
+  ApiHealthRoute: ApiHealthRoute,
+  ApiBookingAvailabilityRoute: ApiBookingAvailabilityRoute,
+  ApiBookingsRoute: ApiBookingsRoute,
+  ApiAdminAuthLoginRoute: ApiAdminAuthLoginRoute,
+  ApiAdminAuthMeRoute: ApiAdminAuthMeRoute,
+  ApiAdminAuthLogoutRoute: ApiAdminAuthLogoutRoute,
+  ApiAdminBookingsRoute: ApiAdminBookingsRoute,
+  ApiAdminServicesRoute: ApiAdminServicesRoute,
+  ApiAdminCalendarRoute: ApiAdminCalendarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
