@@ -1,0 +1,269 @@
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+
+import { getDatabase } from "@/lib/db/client.server";
+import { decryptTotpSecret, verifyAdminPassword, verifyTotp } from "@/lib/admin/auth-crypto.server";
+
+const SESSION_COOKIE = "haghi_admin_session";
+const CSRF_COOKIE = "haghi_admin_csrf";
+const ABSOLUTE_SESSION_MS = 8 * 60 * 60 * 1000;
+const IDLE_SESSION_MS = 30 * 60 * 1000;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
+export type AdminIdentity = {
+  id: string;
+  username: string;
+  role: "owner_admin" | "barber_operator";
+};
+
+export class AdminAuthError extends Error {
+  constructor(readonly code: string, readonly status: number, message: string) {
+    super(message);
+    this.name = "AdminAuthError";
+  }
+}
+
+function sha256(value: string) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function getRateLimitSecret() {
+  const secret = process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"];
+  if (!secret || secret.length < 32) {
+    throw new AdminAuthError("AUTH_UNAVAILABLE", 503, "ورود مدیریت موقتاً در دسترس نیست.");
+  }
+  return secret;
+}
+
+function getTrustedPublicOrigin() {
+  const configured = process.env["APP_PUBLIC_ORIGIN"];
+  if (!configured) return null;
+  try {
+    const url = new URL(configured);
+    if (
+      (url.protocol !== "https:" && url.protocol !== "http:") ||
+      url.username || url.password || url.pathname !== "/" || url.search || url.hash
+    ) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+export function isTrustedAdminOrigin(request: Request) {
+  const expected = getTrustedPublicOrigin();
+  return Boolean(expected && request.headers.get("origin") === expected);
+}
+
+function getCookie(request: Request, name: string) {
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  for (const part of cookieHeader.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    if (part.slice(0, separator).trim() === name) {
+      return part.slice(separator + 1).trim();
+    }
+  }
+  return null;
+}
+
+function cookieOptions(secure: boolean) {
+  return `Path=/; HttpOnly; SameSite=Strict${secure ? "; Secure" : ""}`;
+}
+
+function csrfCookieOptions(secure: boolean) {
+  return `Path=/; SameSite=Strict${secure ? "; Secure" : ""}`;
+}
+
+function getSecureCookieFlag() {
+  return getTrustedPublicOrigin()?.startsWith("https://") ?? false;
+}
+
+function setAuthCookies(sessionToken: string, csrfToken: string) {
+  const secure = getSecureCookieFlag();
+  return [
+    `${SESSION_COOKIE}=${sessionToken}; ${cookieOptions(secure)}; Max-Age=${Math.floor(ABSOLUTE_SESSION_MS / 1000)}`,
+    `${CSRF_COOKIE}=${csrfToken}; ${csrfCookieOptions(secure)}; Max-Age=${Math.floor(ABSOLUTE_SESSION_MS / 1000)}`,
+  ];
+}
+
+export function clearAuthCookies() {
+  const secure = getSecureCookieFlag();
+  return [
+    `${SESSION_COOKIE}=; ${cookieOptions(secure)}; Max-Age=0`,
+    `${CSRF_COOKIE}=; ${csrfCookieOptions(secure)}; Max-Age=0`,
+  ];
+}
+
+function genericLoginFailure() {
+  return new AdminAuthError("INVALID_CREDENTIALS", 401, "نام کاربری، رمز عبور یا کد تأیید معتبر نیست.");
+}
+
+async function consumeLoginAttempt(username: string) {
+  const secret = getRateLimitSecret();
+  const usernameHash = createHmac("sha256", secret).update(username).digest("hex");
+  const windowStart = new Date(Math.floor(Date.now() / LOGIN_WINDOW_MS) * LOGIN_WINDOW_MS);
+  const windowEnd = new Date(windowStart.getTime() + LOGIN_WINDOW_MS);
+  const db = getDatabase();
+  await db`DELETE FROM admin_login_attempts WHERE expires_at < NOW() - INTERVAL '24 hours'`;
+  const result = await db`
+    INSERT INTO admin_login_attempts (username_hash, window_start_utc, attempts, expires_at)
+    VALUES (${usernameHash}, ${windowStart}, 1, ${windowEnd})
+    ON CONFLICT (username_hash, window_start_utc)
+    DO UPDATE
+      SET attempts = admin_login_attempts.attempts + 1,
+          expires_at = EXCLUDED.expires_at
+      WHERE admin_login_attempts.attempts < 10
+    RETURNING attempts
+  `;
+  if (result.length === 0) {
+    throw new AdminAuthError("RATE_LIMITED", 429, "تعداد تلاش‌های ورود بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.");
+  }
+  return { usernameHash, windowStart };
+}
+
+export async function loginAdmin(input: { username: string; password: string; totpCode: string }) {
+  const username = input.username.normalize("NFKC").trim().toLowerCase();
+  if (username.length < 3 || username.length > 64 || input.password.length < 1 || input.password.length > 256) {
+    throw genericLoginFailure();
+  }
+  const rateLimit = await consumeLoginAttempt(username);
+  const db = getDatabase();
+  const rows = await db`
+    SELECT id, username, username_normalized, password_hash, password_salt, role, is_active,
+           mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at, mfa_last_totp_step
+    FROM admin_users
+    WHERE username_normalized = ${username}
+    LIMIT 1
+  `;
+  const user = rows[0] as {
+    id: string; username: string; username_normalized: string; password_hash: string;
+    password_salt: string; role: "owner_admin" | "barber_operator"; is_active: boolean;
+    mfa_secret_ciphertext: Buffer | null; mfa_secret_iv: Buffer | null; mfa_secret_tag: Buffer | null;
+    mfa_enrolled_at: Date | null; mfa_last_totp_step: string | number | null;
+  } | undefined;
+
+  if (!user || !user.is_active) throw genericLoginFailure();
+  const passwordValid = await verifyAdminPassword(input.password, user.password_salt, user.password_hash);
+  if (!passwordValid || !user.mfa_enrolled_at || !user.mfa_secret_ciphertext || !user.mfa_secret_iv || !user.mfa_secret_tag) {
+    throw genericLoginFailure();
+  }
+
+  let matchedStep: number | null;
+  try {
+    const secret = decryptTotpSecret(user.mfa_secret_ciphertext, user.mfa_secret_iv, user.mfa_secret_tag);
+    matchedStep = verifyTotp(secret, input.totpCode);
+  } catch {
+    throw genericLoginFailure();
+  }
+  if (matchedStep === null) throw genericLoginFailure();
+
+  const sessionToken = randomBytes(32).toString("base64url");
+  const csrfToken = randomBytes(32).toString("base64url");
+  const sessionId = randomUUID();
+  const now = new Date();
+  const idleExpiry = new Date(now.getTime() + IDLE_SESSION_MS);
+  const absoluteExpiry = new Date(now.getTime() + ABSOLUTE_SESSION_MS);
+
+  const identity = await db.begin(async (tx) => {
+    const consumed = await tx`
+      UPDATE admin_users
+      SET mfa_last_totp_step = ${matchedStep}, last_login_at = NOW(), updated_at = NOW()
+      WHERE id = ${user.id}
+        AND is_active = TRUE
+        AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${matchedStep})
+      RETURNING id, username, role
+    `;
+    if (consumed.length !== 1) throw genericLoginFailure();
+
+    await tx`
+      INSERT INTO admin_sessions (
+        id, admin_user_id, token_hash, csrf_token_hash,
+        created_at, last_seen_at, idle_expires_at, absolute_expires_at, mfa_verified_at
+      )
+      VALUES (
+        ${sessionId}, ${user.id}, ${sha256(sessionToken)}, ${sha256(csrfToken)},
+        ${now}, ${now}, ${idleExpiry}, ${absoluteExpiry}, ${now}
+      )
+    `;
+    await tx`
+      INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
+      VALUES (${randomUUID()}, ${user.id}, 'admin.login.success', 'admin_session', ${sessionId})
+    `;
+    return consumed[0] as AdminIdentity;
+  });
+
+  await db`
+    DELETE FROM admin_login_attempts
+    WHERE username_hash = ${rateLimit.usernameHash}
+      AND window_start_utc = ${rateLimit.windowStart}
+  `;
+  return { identity, cookies: setAuthCookies(sessionToken, csrfToken) };
+}
+
+export async function getAdminSession(request: Request) {
+  const token = getCookie(request, SESSION_COOKIE);
+  if (!token || token.length > 128) return null;
+  const tokenHash = sha256(token);
+  const db = getDatabase();
+  const rows = await db`
+    SELECT s.id AS session_id, s.admin_user_id, s.csrf_token_hash, s.absolute_expires_at,
+           u.username, u.role, u.is_active
+    FROM admin_sessions s
+    INNER JOIN admin_users u ON u.id = s.admin_user_id
+    WHERE s.token_hash = ${tokenHash}
+      AND s.revoked_at IS NULL
+      AND s.idle_expires_at > NOW()
+      AND s.absolute_expires_at > NOW()
+      AND u.is_active = TRUE
+      AND s.mfa_verified_at IS NOT NULL
+    LIMIT 1
+  `;
+  if (rows.length !== 1) return null;
+  const row = rows[0] as {
+    session_id: string; admin_user_id: string; csrf_token_hash: string;
+    absolute_expires_at: Date; username: string; role: "owner_admin" | "barber_operator";
+    is_active: boolean;
+  };
+  await db`
+    UPDATE admin_sessions
+    SET last_seen_at = NOW(),
+        idle_expires_at = LEAST(NOW() + INTERVAL '30 minutes', absolute_expires_at)
+    WHERE id = ${row.session_id}
+      AND revoked_at IS NULL
+  `;
+  return {
+    sessionId: row.session_id,
+    identity: { id: row.admin_user_id, username: row.username, role: row.role } as AdminIdentity,
+    csrfTokenHash: row.csrf_token_hash,
+  };
+}
+
+export async function verifyAdminCsrf(request: Request, session: Awaited<ReturnType<typeof getAdminSession>>) {
+  if (!session || !isTrustedAdminOrigin(request)) return false;
+  const cookieToken = getCookie(request, CSRF_COOKIE);
+  const headerToken = request.headers.get("x-csrf-token");
+  if (!cookieToken || !headerToken || cookieToken.length > 128 || headerToken.length > 128) return false;
+  const cookieHash = sha256(cookieToken);
+  const headerHash = sha256(headerToken);
+  const storedHash = session.csrfTokenHash;
+  const expected = Buffer.from(storedHash, "hex");
+  const cookieDigest = Buffer.from(cookieHash, "hex");
+  const headerDigest = Buffer.from(headerHash, "hex");
+  return expected.length === 32 &&
+    timingSafeEqual(expected, cookieDigest) &&
+    timingSafeEqual(expected, headerDigest);
+}
+
+export async function logoutAdmin(sessionId: string, adminUserId: string) {
+  const db = getDatabase();
+  await db.begin(async (tx) => {
+    await tx`
+      UPDATE admin_sessions SET revoked_at = NOW()
+      WHERE id = ${sessionId} AND revoked_at IS NULL
+    `;
+    await tx`
+      INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
+      VALUES (${randomUUID()}, ${adminUserId}, 'admin.logout', 'admin_session', ${sessionId})
+    `;
+  });
+}
