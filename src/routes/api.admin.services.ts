@@ -80,7 +80,8 @@ export const Route = createFileRoute("/api/admin/services")({
               s.sort_order AS "sortOrder",
               COALESCE(
                 array_agg(bs.barber_id ORDER BY bs.barber_id)
-                  FILTER (WHERE bs.barber_id IS NOT NULL),
+                  FILTER (WHERE bs.barber_id IS NOT NULL
+                    AND (${session.identity.barberId}::text IS NULL OR bs.barber_id = ${session.identity.barberId})),
                 ARRAY[]::text[]
               ) AS "barberIds"
             FROM services s
