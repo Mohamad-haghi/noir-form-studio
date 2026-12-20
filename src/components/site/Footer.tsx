@@ -43,7 +43,11 @@ export function Footer() {
                 </a>
               </li>
               <li>{business.address.line1}، {business.address.city}</li>
-              <li>{business.openingHours[0]?.label}: <bdi dir="ltr">{business.openingHours[0]?.value}</bdi></li>
+              {business.openingHours.map((row) => (
+                <li key={row.label}>
+                  {row.label}: <bdi dir={row.value.includes("–") ? "ltr" : "rtl"}>{row.value}</bdi>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
