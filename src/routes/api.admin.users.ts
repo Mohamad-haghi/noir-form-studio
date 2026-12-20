@@ -69,8 +69,8 @@ export const Route = createFileRoute("/api/admin/users")({
               u.barber_id AS "barberId",
               barber.display_name AS "barberName",
               u.is_active AS "isActive",
-              created_at AS "createdAt",
-              last_login_at AS "lastLoginAt",
+              u.created_at AS "createdAt",
+              u.last_login_at AS "lastLoginAt",
               (u.mfa_enrolled_at IS NOT NULL) AS "mfaEnrolled"
             FROM admin_users u
             LEFT JOIN barbers barber ON barber.id = u.barber_id
