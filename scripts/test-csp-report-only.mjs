@@ -26,18 +26,18 @@ async function fetchDocument(pathname) {
   assert(policy.includes("https://fonts.googleapis.com"), `CSP must allow Google Fonts stylesheet origin on ${pathname}`);
   assert(policy.includes("https://fonts.gstatic.com"), `CSP must allow Google Fonts font origin on ${pathname}`);
 
-  const scriptTags = html.match(/<script\\b[^>]*>/gi) ?? [];
+  const scriptTags = html.match(/<script\b[^>]*>/gi) ?? [];
   assert(scriptTags.length > 0, `SSR document must contain framework script tags on ${pathname}`);
   for (const tag of scriptTags) {
     assert(hasNonceAttribute(tag, nonce), `SSR script tag is missing the response nonce on ${pathname}: ${tag.slice(0, 180)}`);
   }
 
-  const styleTags = html.match(/<style\\b[^>]*>/gi) ?? [];
+  const styleTags = html.match(/<style\b[^>]*>/gi) ?? [];
   for (const tag of styleTags) {
     assert(hasNonceAttribute(tag, nonce), `SSR style tag is missing the response nonce on ${pathname}: ${tag.slice(0, 180)}`);
   }
 
-  const nonceMeta = html.match(/<meta\\b[^>]*property=["']csp-nonce["'][^>]*>/i);
+  const nonceMeta = html.match(/<meta\b[^>]*property=["']csp-nonce["'][^>]*>/i);
   assert(nonceMeta, `HeadContent must expose the nonce meta tag on ${pathname}`);
   assert(nonceMeta[0].includes(nonce), `The nonce meta tag must contain the response nonce on ${pathname}`);
 
