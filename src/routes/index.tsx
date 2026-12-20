@@ -9,13 +9,12 @@ import { Gallery } from "@/components/site/Gallery";
 import { Hero } from "@/components/site/Hero";
 import { Services } from "@/components/site/Services";
 import { StudioIntro } from "@/components/site/StudioIntro";
-import { Testimonials } from "@/components/site/Testimonials";
 import { WhyUs } from "@/components/site/WhyUs";
-import { business, services } from "@/data/site";
+import { business } from "@/data/site";
 
-const title = "Noir & Form — Premium Men's Grooming Studio, London";
+const title = "NOIR & FORM — آرایشگاه مردانه در مشهد";
 const description =
-  "Precision haircuts, skin fades and beard sculpting at Noir & Form, a premium men's grooming studio in London. Book with Alex or Daniel online.";
+  "NOIR & FORM، آرایشگاه مردانه در مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان. برای هماهنگی نوبت با مجموعه تماس بگیرید.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -41,15 +40,14 @@ export const Route = createFileRoute("/")({
           slogan: business.tagline,
           description: business.shortDescription,
           telephone: business.phone,
-          email: business.email,
           address: {
             "@type": "PostalAddress",
             streetAddress: business.address.line1,
             addressLocality: business.address.city,
-            postalCode: business.address.postcode,
-            addressCountry: "GB",
+            ...(business.address.postcode ? { postalCode: business.address.postcode } : {}),
+            addressCountry: "IR",
           },
-          sameAs: [business.instagramUrl],
+          ...(business.instagramUrl ? { sameAs: [business.instagramUrl] } : {}),
           openingHoursSpecification: [
             {
               "@type": "OpeningHoursSpecification",
@@ -58,15 +56,7 @@ export const Route = createFileRoute("/")({
               closes: "23:00",
             },
           ],
-          hasOfferCatalog: {
-            "@type": "OfferCatalog",
-            name: "Grooming services",
-            itemListElement: services.map((service) => ({
-              "@type": "Service",
-              name: service.name,
-              description: service.description,
-            })),
-          },
+          // Service catalog omitted until the owner confirms the real services.
         }),
       },
     ],
@@ -78,7 +68,7 @@ function HomePage() {
   return (
     <>
       <h1 className="sr-only">
-        Noir &amp; Form — premium men&apos;s grooming studio in London
+        NOIR &amp; FORM — آرایشگاه مردانه در مشهد
       </h1>
       <Hero />
       <StudioIntro />
@@ -88,7 +78,6 @@ function HomePage() {
       <Gallery />
       <BeforeAfter />
       <WhyUs />
-      <Testimonials />
       <BookingCta />
       <Contact />
     </>
