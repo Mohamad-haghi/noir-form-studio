@@ -215,7 +215,11 @@ export async function loginAdmin(input: { username: string; password: string } &
       consumed = await tx`
         UPDATE admin_users
         SET last_login_at = NOW(), updated_at = NOW()
-        WHERE id = ${user.id} AND is_active = TRUE
+        WHERE id = ${user.id}
+          AND is_active = TRUE
+          AND (role = 'owner_admin' OR EXISTS (
+            SELECT 1 FROM barbers WHERE id = admin_users.barber_id AND is_active = TRUE
+          ))
         RETURNING id, username, role, barber_id AS "barberId"
       `;
     } else {
@@ -224,6 +228,9 @@ export async function loginAdmin(input: { username: string; password: string } &
         SET mfa_last_totp_step = ${matchedStep}, last_login_at = NOW(), updated_at = NOW()
         WHERE id = ${user.id}
           AND is_active = TRUE
+          AND (role = 'owner_admin' OR EXISTS (
+            SELECT 1 FROM barbers WHERE id = admin_users.barber_id AND is_active = TRUE
+          ))
           AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${matchedStep})
         RETURNING id, username, role, barber_id AS "barberId"
       `;
