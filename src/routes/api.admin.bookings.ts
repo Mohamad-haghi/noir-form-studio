@@ -36,7 +36,7 @@ export const Route = createFileRoute("/api/admin/bookings")({
       GET: async ({ request }) => {
         const headers = { "Cache-Control": "no-store", Pragma: "no-cache" };
         try {
-          await requireOperationalAdmin(request);
+          const session = await requireOperationalAdmin(request);
           const url = new URL(request.url);
           const parsed = querySchema.safeParse({
             from: url.searchParams.get("from") ?? undefined,
@@ -101,6 +101,7 @@ export const Route = createFileRoute("/api/admin/bookings")({
               (${from ?? null}::text IS NULL OR b.starts_at_utc >= (${from ?? null}::date::timestamp AT TIME ZONE 'Asia/Tehran'))
               AND (${to ?? null}::text IS NULL OR b.starts_at_utc < ((${to ?? null}::date + 1)::timestamp AT TIME ZONE 'Asia/Tehran'))
               AND (${status} = 'all' OR b.status = ${status})
+              AND (${session.identity.barberId}::text IS NULL OR b.barber_id = ${session.identity.barberId})
             GROUP BY b.id, barber.display_name
             ORDER BY b.starts_at_utc ASC
             LIMIT 200
@@ -144,7 +145,10 @@ export const Route = createFileRoute("/api/admin/bookings")({
                 (starts_at_utc >= NOW() + INTERVAL '12 hours') AS "canCancel",
                 (ends_at_utc <= NOW()) AS "canComplete",
                 (starts_at_utc <= NOW() - INTERVAL '10 minutes') AS "canMarkNoShow"
-              FROM bookings WHERE id = ${bookingId} FOR UPDATE
+              FROM bookings
+              WHERE id = ${bookingId}
+                AND (${session.identity.barberId}::text IS NULL OR barber_id = ${session.identity.barberId})
+              FOR UPDATE
             `;
             const booking = rows[0];
             if (!booking) throw new BookingMutationError("BOOKING_NOT_FOUND", 404, "رزرو موردنظر پیدا نشد.");
