@@ -24,7 +24,7 @@ export function BookingOverlay() {
       <button
         type="button"
         tabIndex={isOpen ? 0 : -1}
-        aria-label="Close booking"
+        aria-label="بستن پنجره"
         onClick={close}
         className="absolute inset-0 h-full w-full cursor-default bg-background/85 backdrop-blur-sm"
       />
@@ -32,7 +32,7 @@ export function BookingOverlay() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Book an appointment"
+        aria-label="هماهنگی نوبت"
         tabIndex={-1}
         ref={panelRef}
         className={cn(
@@ -42,7 +42,7 @@ export function BookingOverlay() {
       >
         <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4 sm:px-8">
           <p className="label text-muted-foreground">
-            Noir <span className="text-brand">&</span> Form — Booking
+            <bdi dir="ltr">NOIR & FORM</bdi> — هماهنگی نوبت
           </p>
           <button
             type="button"
