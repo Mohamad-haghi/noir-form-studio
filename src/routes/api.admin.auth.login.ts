@@ -7,8 +7,12 @@ const MAX_BODY_BYTES = 16 * 1024;
 const loginSchema = z.object({
   username: z.string().trim().min(3).max(64),
   password: z.string().min(1).max(256),
-  totpCode: z.string().regex(/^\d{6}$/),
-}).strict();
+  totpCode: z.string().regex(/^\d{6}$/).optional(),
+  recoveryCode: z.string().min(32).max(64).optional(),
+}).strict().refine(
+  (value) => (typeof value.totpCode === "string") !== (typeof value.recoveryCode === "string"),
+  { message: "Exactly one MFA factor is required." },
+);
 
 async function readJson(request: Request) {
   const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
