@@ -4,13 +4,11 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui-kit/Button";
 import { business, navigation } from "@/data/site";
-import { useBooking } from "@/lib/booking/BookingProvider";
 import { cn } from "@/lib/utils";
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { open } = useBooking();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -67,13 +65,8 @@ export function Header() {
         </nav>
 
         <div className="flex items-center justify-end gap-2">
-          <Button
-            size="sm"
-            className="hidden sm:inline-flex"
-            onClick={() => open()}
-            variant="solid"
-          >
-            Book Now
+          <Button size="sm" className="hidden sm:inline-flex" variant="solid" asChild>
+            <a href={business.phoneHref}>تماس برای نوبت</a>
           </Button>
           <button
             type="button"
@@ -133,15 +126,8 @@ export function Header() {
           </ul>
 
           <div className="mt-10 space-y-6">
-            <Button
-              size="lg"
-              block
-              onClick={() => {
-                setMenuOpen(false);
-                open();
-              }}
-            >
-              Book an appointment
+            <Button size="lg" block asChild>
+              <a href={business.phoneHref} onClick={() => setMenuOpen(false)}>تماس برای نوبت</a>
             </Button>
             <div className="space-y-1 text-sm text-muted-foreground">
               <a href={business.phoneHref} className="block hover:text-brand">
