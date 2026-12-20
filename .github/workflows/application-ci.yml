@@ -100,6 +100,7 @@ jobs:
               bun scripts/test-admin-auth-api.mjs
               bun scripts/test-admin-bootstrap.mjs
               node --check scripts/bootstrap-owner-admin.mjs
+              node --check scripts/create-barber-admin.mjs
               exit 0
             fi
             sleep 1
