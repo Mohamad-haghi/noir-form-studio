@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui-kit/Button";
 import { Reveal } from "@/components/ui-kit/Reveal";
@@ -47,7 +47,7 @@ function BarberProfilePage() {
           to="/"
           className="label inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-brand"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
           بازگشت به صفحه اصلی
         </Link>
         <div className="mt-12 grid gap-10 sm:grid-cols-[0.7fr_1.3fr] sm:items-end">
