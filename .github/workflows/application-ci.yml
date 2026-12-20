@@ -23,6 +23,22 @@ jobs:
   quality:
     name: Typecheck, lint, and build
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: noir
+          POSTGRES_PASSWORD: noir_test
+          POSTGRES_DB: noir_form_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U noir -d noir_form_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://noir:noir_test@127.0.0.1:5432/noir_form_test
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -44,7 +60,23 @@ jobs:
       - name: Production build
         run: bun run build
 
-      - name: Node server smoke test
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run migrations and seeds through the Node PostgreSQL driver
+        run: |
+          bun run db:migrate
+          bun run db:seed
+
+      - name: Verify SQL migration and seed idempotency plus booking constraints
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_booking_schema.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/001_verified_business.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/booking_constraints.sql
+
+      - name: Node server and database health smoke test
         run: |
           NITRO_HOST=127.0.0.1 NITRO_PORT=3000 bun run start > /tmp/noir-form-server.log 2>&1 &
           server_pid=$!
@@ -52,48 +84,11 @@ jobs:
           for attempt in $(seq 1 20); do
             if curl --fail --silent http://127.0.0.1:3000/ > /tmp/noir-form-home.html; then
               grep -q 'lang="fa-IR" dir="rtl"' /tmp/noir-form-home.html
+              curl --fail --silent http://127.0.0.1:3000/api/health > /tmp/noir-form-health.json
+              grep -q '"database":"connected"' /tmp/noir-form-health.json
               exit 0
             fi
             sleep 1
           done
           cat /tmp/noir-form-server.log
           exit 1
-
-  database-schema:
-    name: PostgreSQL schema and booking constraints
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: noir
-          POSTGRES_PASSWORD: noir_test
-          POSTGRES_DB: noir_form_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U noir -d noir_form_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgresql://noir:noir_test@127.0.0.1:5432/noir_form_test
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-
-      - name: Apply idempotent schema migration twice
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_booking_schema.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_booking_schema.sql
-
-      - name: Seed verified business records and test booking constraints
-        run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/001_verified_business.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/001_verified_business.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/booking_constraints.sql
