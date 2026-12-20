@@ -1,19 +1,11 @@
 import type { BookingDraft, BookingTransport, ConfirmedBooking } from "./types";
-import { makeReference } from "./availability";
 
 /**
- * Demo transport: resolves client-side after a short delay.
- *
- * To go live, implement the same `BookingTransport` interface against a server
- * function / booking API / calendar and pass it to `BookingProvider`.
+ * Safe placeholder until a persistent server-side booking backend is connected.
+ * Never manufacture a confirmation or reference in the browser.
  */
 export const localTransport: BookingTransport = {
-  async submit(draft: BookingDraft): Promise<ConfirmedBooking> {
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    return {
-      ...draft,
-      reference: makeReference(),
-      createdAt: new Date().toISOString(),
-    };
+  async submit(_draft: BookingDraft): Promise<ConfirmedBooking> {
+    throw new Error("Online booking is unavailable until a live backend is connected.");
   },
 };
