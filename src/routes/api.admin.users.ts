@@ -157,7 +157,7 @@ export const Route = createFileRoute("/api/admin/users")({
           if (error instanceof AdminAuthError || error instanceof AdminUserMutationError) {
             return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status, headers });
           }
-          return Response.json({ error: { code: "ADMIN_USER_UPDATE_UNAVAILABLE", message: "تغییر حساب مدیریت موقتاً ممکن نیست." }, status: 503, headers });
+          return Response.json({ error: { code: "ADMIN_USER_UPDATE_UNAVAILABLE", message: "تغییر حساب مدیریت موقتاً ممکن نیست." } }, { status: 503, headers });
         }
       },
     },
