@@ -59,7 +59,35 @@ Successful logins and selected privileged actions are audited, but failed login 
 
 Before launch, decide whether failed attempts should be recorded as aggregated events or individual events, define retention and access restrictions, and ensure logs never contain passwords, TOTP values, recovery codes, session tokens, raw IP addresses, or raw usernames. Any implementation must preserve generic authentication responses and avoid creating an unbounded audit-write path.
 
-### 5. Maintenance and monitoring
+### 5. Error reporting and log data minimization
+
+The current browser error reporter calls optional `window.__lovableEvents` and `window.__lovableReportRuntimeError` hooks. Repository code documents the latter as editor-preview-only; the presence and operation of either hook in the eventual production runtime have not been verified. Do not treat these optional hooks as production monitoring or alerting.
+
+The server-side error capture wrapper expands Error objects into messages, stacks, and cause chains (up to five levels and 8,000 characters) before sending them to `console.error`. This preserves diagnostic detail, but error messages, stack frames, and nested causes can contain request-derived or other sensitive values depending on the failure source. No blanket redaction policy has been verified.
+
+Before launch:
+- Identify the actual production log destination, access controls, retention, and any third-party processing.
+- Review error sources and establish a structured, redacted logging policy that excludes credentials, tokens, customer contact details, and request bodies.
+- Preserve a useful correlation identifier and safe error category while avoiding raw usernames, raw IP addresses, and customer data.
+- Verify production error capture and alert delivery with a controlled non-sensitive test event.
+- Do not claim monitoring coverage until the complete path from application error to an owned alert has been demonstrated.
+
+Do not remove stack/cause diagnostics indiscriminately; implement and test source-aware redaction after the log destination and policy are known.
+
+### 6. Content Security Policy (CSP)
+
+No Content Security Policy is currently set. The root document uses TanStack Start's `<Scripts />` for client hydration and loads Google Fonts from `fonts.googleapis.com` and `fonts.gstatic.com`. A strict policy cannot safely be selected from the current source inspection alone: the built SSR document and runtime script requirements, including whether inline scripts need a nonce or hashes, must first be verified.
+
+Before adding CSP:
+- Inspect the generated production HTML and all script/style/resource origins in the supported Node.js build.
+- Confirm framework support for per-response nonces or derive stable hashes only for genuinely static inline content.
+- Define the minimum required `script-src`, `style-src`, `font-src`, `img-src`, `connect-src`, and other directives from observed application behavior.
+- Start with a tested report-only policy, review violations on representative public and admin routes, then enforce only after false positives are resolved.
+- Add automated tests that verify the policy and ensure SSR, hydration, admin login, and booking-disabled behavior continue to work.
+
+Do not add `unsafe-inline` or broad wildcards merely to silence violations, and do not enable an untested restrictive policy that could break the application.
+
+### 7. Maintenance and monitoring
 
 There is no scheduled maintenance runner configured in the repository. The following operational tasks therefore remain to be designed after the hosting topology is approved:
 - Cleanup of expired sessions and rate-limit state.
@@ -78,8 +106,10 @@ Do not enable public booking or declare the site production-ready until:
 3. Backup and restore have been demonstrated in an isolated environment.
 4. The trusted-proxy and abuse-control model is defined and tested.
 5. Failed-login audit handling and audit retention are resolved.
-6. Scheduled maintenance, monitoring, alert ownership, and incident procedures are documented.
-7. Staging acceptance is completed and the owner explicitly approves launch.
+6. Production logging, error capture, alert ownership, and incident procedures are verified and documented.
+7. CSP has been safely evaluated and tested, or its temporary deferral is explicitly accepted with compensating controls.
+8. Scheduled maintenance, monitoring, and incident procedures are documented.
+9. Staging acceptance is completed and the owner explicitly approves launch.
 
 ## Scope and non-actions
 
