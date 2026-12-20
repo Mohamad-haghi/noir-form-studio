@@ -33,8 +33,7 @@ export function BookingSuccess() {
       </span>
       <h2 className="display-xl mt-7 text-balance">Appointment request received</h2>
       <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground">
-        We've got your request, {confirmation.customer.name.split(" ")[0]}. The studio will confirm
-        by text shortly. Keep your reference handy — quote it if you need to move the appointment.
+        Your appointment details have been recorded, {confirmation.customer.name.split(" ")[0]}. The studio may contact you by phone or text if coordination is needed. Keep your reference handy if you need to discuss your appointment.
       </p>
 
       <dl className="mt-10 border-t border-border">
