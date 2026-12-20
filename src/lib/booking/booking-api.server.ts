@@ -91,11 +91,11 @@ function nextCalendarDate(date: string) {
 
 function normalizePhone(value: string) {
   const compact = value.replace(/[ \t()-]/g, "");
-  if (/^09\d{9}$/.test(compact)) return \`+98\${compact.slice(1)}\`;
-  if (/^9\d{9}$/.test(compact)) return \`+98\${compact}\`;
+  if (/^09\d{9}$/.test(compact)) return `+98${compact.slice(1)}`;
+  if (/^9\d{9}$/.test(compact)) return `+98${compact}`;
   if (/^\+98\d{10}$/.test(compact)) return compact;
   if (/^\+?[1-9]\d{7,14}$/.test(compact)) {
-    return compact.startsWith("+") ? compact : \`+\${compact}\`;
+    return compact.startsWith("+") ? compact : `+${compact}`;
   }
   throw new BookingApiError("INVALID_PHONE", 400, "شماره تماس معتبر نیست.");
 }
@@ -116,15 +116,15 @@ async function getActiveServices(
 ) {
   const services: { id: string; name: string; duration_minutes: number }[] = [];
   for (const serviceId of serviceIds) {
-    const rows = await query\`
+    const rows = await query`
       SELECT s.id, s.name, s.duration_minutes
       FROM services s
       INNER JOIN barber_services bs
         ON bs.service_id = s.id
-       AND bs.barber_id = \${barberId}
-      WHERE s.id = \${serviceId}
+       AND bs.barber_id = ${barberId}
+      WHERE s.id = ${serviceId}
         AND s.is_active = TRUE
-    \`;
+    `;
     if (rows.length !== 1) {
       throw new BookingApiError(
         "SERVICE_NOT_AVAILABLE",
@@ -143,12 +143,12 @@ async function getWorkingHours(
   date: string,
 ) {
   const { weekday } = parseCalendarDate(date);
-  const rows = await query\`
+  const rows = await query`
     SELECT is_open, opens_at, closes_at, timezone
     FROM barber_working_hours
-    WHERE barber_id = \${barberId}
-      AND weekday = \${weekday}
-  \`;
+    WHERE barber_id = ${barberId}
+      AND weekday = ${weekday}
+  `;
   return rows[0] as
     | { is_open: boolean; opens_at: string | null; closes_at: string | null; timezone: string }
     | undefined;
@@ -193,12 +193,12 @@ export async function getAvailableSlots(
   }
 
   const db = getDatabase();
-  const [barber] = await db\`
+  const [barber] = await db`
     SELECT id
     FROM barbers
-    WHERE id = \${barberId}
+    WHERE id = ${barberId}
       AND is_active = TRUE
-  \`;
+  `;
   if (!barber) {
     throw new BookingApiError("BARBER_NOT_FOUND", 404, "آرایشگر موردنظر پیدا نشد.");
   }
@@ -226,20 +226,20 @@ export async function getAvailableSlots(
   const dayEnd = localDateTimeToUtc(nextCalendarDate(date), "00:00");
 
   const [exceptions, claims] = await Promise.all([
-    db\`
+    db`
       SELECT starts_at_utc, ends_at_utc
       FROM schedule_exceptions
-      WHERE (barber_id IS NULL OR barber_id = \${barberId})
-        AND starts_at_utc < \${dayEnd}
-        AND ends_at_utc > \${dayStart}
-    \`,
-    db\`
+      WHERE (barber_id IS NULL OR barber_id = ${barberId})
+        AND starts_at_utc < ${dayEnd}
+        AND ends_at_utc > ${dayStart}
+    `,
+    db`
       SELECT slot_start_utc
       FROM booking_slot_claims
-      WHERE barber_id = \${barberId}
-        AND slot_start_utc >= \${dayStart}
-        AND slot_start_utc < \${dayEnd}
-    \`,
+      WHERE barber_id = ${barberId}
+        AND slot_start_utc >= ${dayStart}
+        AND slot_start_utc < ${dayEnd}
+    `,
   ]);
 
   const busyMinutes = new Set(
@@ -300,11 +300,11 @@ export async function createBooking(input: BookingRequest) {
 
   try {
     return await db.begin(async (tx) => {
-      const existing = await tx\`
+      const existing = await tx`
         SELECT reference, barber_id, starts_at_utc, ends_at_utc, status, request_hash
         FROM bookings
-        WHERE idempotency_key = \${input.idempotencyKey}
-      \`;
+        WHERE idempotency_key = ${input.idempotencyKey}
+      `;
       if (existing.length) {
         if (existing[0].request_hash !== requestHash) {
           throw new BookingApiError(
@@ -316,27 +316,27 @@ export async function createBooking(input: BookingRequest) {
         return { booking: mapExistingBooking(existing[0] as Parameters<typeof mapExistingBooking>[0]), replayed: true };
       }
 
-      const [barber] = await tx\`
+      const [barber] = await tx`
         SELECT id
         FROM barbers
-        WHERE id = \${input.barberId}
+        WHERE id = ${input.barberId}
           AND is_active = TRUE
-      \`;
+      `;
       if (!barber) {
         throw new BookingApiError("BARBER_NOT_FOUND", 404, "آرایشگر موردنظر پیدا نشد.");
       }
 
       const services: { id: string; name: string; duration_minutes: number }[] = [];
       for (const serviceId of input.serviceIds) {
-        const rows = await tx\`
+        const rows = await tx`
           SELECT s.id, s.name, s.duration_minutes
           FROM services s
           INNER JOIN barber_services bs
             ON bs.service_id = s.id
-           AND bs.barber_id = \${input.barberId}
-          WHERE s.id = \${serviceId}
+           AND bs.barber_id = ${input.barberId}
+          WHERE s.id = ${serviceId}
             AND s.is_active = TRUE
-        \`;
+        `;
         if (rows.length !== 1) {
           throw new BookingApiError(
             "SERVICE_CATALOG_UNAVAILABLE",
@@ -348,12 +348,12 @@ export async function createBooking(input: BookingRequest) {
       }
 
       const { weekday } = parseCalendarDate(input.date);
-      const hoursRows = await tx\`
+      const hoursRows = await tx`
         SELECT is_open, opens_at, closes_at, timezone
         FROM barber_working_hours
-        WHERE barber_id = \${input.barberId}
-          AND weekday = \${weekday}
-      \`;
+        WHERE barber_id = ${input.barberId}
+          AND weekday = ${weekday}
+      `;
       const hours = hoursRows[0] as
         | { is_open: boolean; opens_at: string | null; closes_at: string | null; timezone: string }
         | undefined;
@@ -382,51 +382,51 @@ export async function createBooking(input: BookingRequest) {
         throw new BookingApiError("INVALID_SLOT", 409, "زمان انتخاب‌شده در دسترس نیست.");
       }
 
-      const [exception] = await tx\`
+      const [exception] = await tx`
         SELECT id
         FROM schedule_exceptions
-        WHERE (barber_id IS NULL OR barber_id = \${input.barberId})
-          AND starts_at_utc < \${endsAt}
-          AND ends_at_utc > \${startsAt}
+        WHERE (barber_id IS NULL OR barber_id = ${input.barberId})
+          AND starts_at_utc < ${endsAt}
+          AND ends_at_utc > ${startsAt}
         LIMIT 1
-      \`;
+      `;
       if (exception) {
         throw new BookingApiError("SCHEDULE_BLOCKED", 409, "این بازه زمانی قابل رزرو نیست.");
       }
 
       const bookingId = randomUUID();
-      const reference = \`NF-\${input.date.replaceAll("-", "")}-\${randomBytes(3).toString("hex").toUpperCase()}\`;
+      const reference = `NF-${input.date.replaceAll("-", "")}-${randomBytes(3).toString("hex").toUpperCase()}`;
 
-      await tx\`
+      await tx`
         INSERT INTO bookings (
           id, reference, barber_id, customer_name, customer_phone, customer_note,
           starts_at_utc, ends_at_utc, business_timezone, status, idempotency_key, request_hash
         )
         VALUES (
-          \${bookingId}, \${reference}, \${input.barberId}, \${input.customerName},
-          \${normalizedPhone}, \${input.customerNote}, \${startsAt}, \${endsAt},
-          \${BUSINESS_TIME_ZONE}, 'confirmed', \${input.idempotencyKey}, \${requestHash}
+          ${bookingId}, ${reference}, ${input.barberId}, ${input.customerName},
+          ${normalizedPhone}, ${input.customerNote}, ${startsAt}, ${endsAt},
+          ${BUSINESS_TIME_ZONE}, 'confirmed', ${input.idempotencyKey}, ${requestHash}
         )
-      \`;
+      `;
 
       for (const [index, service] of services.entries()) {
-        await tx\`
+        await tx`
           INSERT INTO booking_services (
             booking_id, position, service_id, service_name_snapshot, duration_minutes_snapshot
           )
           VALUES (
-            \${bookingId}, \${index + 1}, \${service.id}, \${service.name}, \${service.duration_minutes}
+            ${bookingId}, ${index + 1}, ${service.id}, ${service.name}, ${service.duration_minutes}
           )
-        \`;
+        `;
       }
 
-      await tx\`
+      await tx`
         INSERT INTO booking_slot_claims (barber_id, slot_start_utc, booking_id)
-        SELECT \${input.barberId},
-               \${startsAt} + (minute_offset * INTERVAL '1 minute'),
-               \${bookingId}
-        FROM generate_series(0, \${durationMinutes - 1}) AS minute_offsets(minute_offset)
-      \`;
+        SELECT ${input.barberId},
+               ${startsAt} + (minute_offset * INTERVAL '1 minute'),
+               ${bookingId}
+        FROM generate_series(0, ${durationMinutes - 1}) AS minute_offsets(minute_offset)
+      `;
 
       return {
         booking: {
@@ -442,11 +442,11 @@ export async function createBooking(input: BookingRequest) {
   } catch (error) {
     if (error instanceof BookingApiError) throw error;
     if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
-      const existing = await db\`
+      const existing = await db`
         SELECT reference, barber_id, starts_at_utc, ends_at_utc, status, request_hash
         FROM bookings
-        WHERE idempotency_key = \${input.idempotencyKey}
-      \`;
+        WHERE idempotency_key = ${input.idempotencyKey}
+      `;
       if (existing.length) {
         if (existing[0].request_hash !== requestHash) {
           throw new BookingApiError(
