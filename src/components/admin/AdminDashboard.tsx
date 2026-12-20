@@ -44,7 +44,7 @@ function tehranDate(offsetDays = 0) {
 }
 
 function addCalendarDays(date: string, offset: number) {
-  const [year, month, day] = date.split("-").map(Number);
+  const [year = 1970, month = 1, day = 1] = date.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
 }
 function tehranWeekStart(offsetWeeks = 0) {
