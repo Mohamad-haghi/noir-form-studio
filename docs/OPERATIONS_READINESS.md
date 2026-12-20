@@ -51,7 +51,7 @@ No provider, paid plan, production database, or backup service is selected or ac
 
 ### 3. Automated abuse controls and trusted proxy
 
-The current booking write limit is keyed by HMAC of the normalized customer phone number; admin login throttling is keyed by HMAC of the normalized username. Neither is an IP-based limit. The public availability GET endpoint also has no application-level request throttle in the reviewed route.
+The current booking write limit is keyed by HMAC of the normalized customer phone number; admin login throttling is keyed by HMAC of the normalized username. Neither is an IP-based limit. The public availability GET endpoint has no application-level request-frequency throttle. Per-request work is bounded by an 8-service maximum, a single business-day query, and a date window matching the 21-day booking calendar; booking creation enforces the same date window. These bounds reduce query scope but do not prevent repeated requests.
 
 Do not trust `X-Forwarded-For` or similar client-supplied headers as an IP identity. Before implementing IP-based limits, identify the actual hosting/proxy topology and configure an explicit trusted-proxy boundary. Then add limits at the edge and/or application layer with tests for spoofed forwarding headers, IPv4/IPv6 normalization, shared networks, and legitimate customer traffic. Add bounded query/response behavior and abuse monitoring for availability requests.
 
