@@ -54,6 +54,19 @@ export function BarberCard({ barber, delay = 0 }: { barber: Barber; delay?: numb
           {barber.specialties.join(" · ")}
         </p>
 
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+          {barber.phoneNumbers.map((phone) => (
+            <a
+              key={phone.href}
+              href={phone.href}
+              onClick={(event) => event.stopPropagation()}
+              className="text-sm font-semibold text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-brand"
+            >
+              {phone.display}
+            </a>
+          ))}
+        </div>
+
         <p className="mt-5 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
           {barber.bio}
         </p>
