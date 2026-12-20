@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BookRouteImport } from './routes/book'
 import { Route as BarbersBarberIdRouteImport } from './routes/barbers.$barberId'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
+import { Route as ApiBookingAvailabilityRouteImport } from './routes/api.booking.availability'
+import { Route as ApiBookingsRouteImport } from './routes/api.bookings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +36,32 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBookingAvailabilityRoute = ApiBookingAvailabilityRouteImport.update({
+  id: '/api/booking/availability',
+  path: '/api/booking/availability',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBookingsRoute = ApiBookingsRouteImport.update({
+  id: '/api/bookings',
+  path: '/api/bookings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/book': typeof BookRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/booking/availability': typeof ApiBookingAvailabilityRoute
+  '/api/bookings': typeof ApiBookingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/book': typeof BookRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/booking/availability': typeof ApiBookingAvailabilityRoute
+  '/api/bookings': typeof ApiBookingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +69,15 @@ export interface FileRoutesById {
   '/book': typeof BookRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/booking/availability': typeof ApiBookingAvailabilityRoute
+  '/api/bookings': typeof ApiBookingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/book' | '/barbers/$barberId' | '/api/health'
+  fullPaths: '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/book' | '/barbers/$barberId' | '/api/health'
-  id: '__root__' | '/' | '/book' | '/barbers/$barberId' | '/api/health'
+  to: '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings'
+  id: '__root__' | '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +85,8 @@ export interface RootRouteChildren {
   BookRoute: typeof BookRoute
   BarbersBarberIdRoute: typeof BarbersBarberIdRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiBookingAvailabilityRoute: typeof ApiBookingAvailabilityRoute
+  ApiBookingsRoute: typeof ApiBookingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +119,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/booking/availability': {
+      id: '/api/booking/availability'
+      path: '/api/booking/availability'
+      fullPath: '/api/booking/availability'
+      preLoaderRoute: typeof ApiBookingAvailabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bookings': {
+      id: '/api/bookings'
+      path: '/api/bookings'
+      fullPath: '/api/bookings'
+      preLoaderRoute: typeof ApiBookingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +141,8 @@ const rootRouteChildren: RootRouteChildren = {
   BookRoute: BookRoute,
   BarbersBarberIdRoute: BarbersBarberIdRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiBookingAvailabilityRoute: ApiBookingAvailabilityRoute,
+  ApiBookingsRoute: ApiBookingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
