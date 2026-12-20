@@ -473,6 +473,8 @@ try {
 
   const ownerCookies = cookiesFrom(recoveryLogin);
   const ownerCsrf = cookieValue(ownerCookies, "haghi_admin_csrf");
+  const unauthorizedAdminUsers = await fetch(new URL("/api/admin/users", origin));
+  assert.equal(unauthorizedAdminUsers.status, 401, "Administrative account listing must require authentication");
   const ownerUsersResponse = await fetch(new URL("/api/admin/users", origin), {
     headers: { cookie: cookieHeader(ownerCookies) },
   });
