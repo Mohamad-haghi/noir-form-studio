@@ -373,11 +373,13 @@ export async function createBooking(input: BookingRequest) {
         return { booking: mapExistingBooking(existingBooking as Parameters<typeof mapExistingBooking>[0]), replayed: true };
       }
 
+      // Serialize booking creation with working-hours and schedule-exception changes.
       const [barber] = await tx`
         SELECT id
         FROM barbers
         WHERE id = ${input.barberId}
           AND is_active = TRUE
+        FOR UPDATE
       `;
       if (!barber) {
         throw new BookingApiError("BARBER_NOT_FOUND", 404, "آرایشگر موردنظر پیدا نشد.");
