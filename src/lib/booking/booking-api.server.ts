@@ -427,7 +427,7 @@ export async function createBooking(input: BookingRequest) {
       await tx`
         INSERT INTO booking_slot_claims (barber_id, slot_start_utc, booking_id)
         SELECT ${input.barberId},
-               ${startsAt} + (minute_offset * INTERVAL '1 minute'),
+               ${startsAt}::timestamptz + (minute_offset * INTERVAL '1 minute'),
                ${bookingId}
         FROM generate_series(0, ${durationMinutes - 1}) AS minute_offsets(minute_offset)
       `;
