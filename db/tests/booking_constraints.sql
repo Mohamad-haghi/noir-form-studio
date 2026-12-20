@@ -9,7 +9,7 @@ VALUES ('vahid-haghi', 'ci-test-service');
 
 INSERT INTO bookings (
   id, reference, barber_id, customer_name, customer_phone,
-  starts_at_utc, ends_at_utc, business_timezone, status, idempotency_key
+  starts_at_utc, ends_at_utc, business_timezone, status, idempotency_key, request_hash
 )
 VALUES (
   '00000000-0000-4000-8000-000000000001',
@@ -21,7 +21,8 @@ VALUES (
   '2026-12-21 06:30:00+00',
   'Asia/Tehran',
   'confirmed',
-  'ci-idempotency-001'
+  'ci-idempotency-001',
+  'ci-hash-001'
 );
 
 INSERT INTO booking_services (
@@ -62,7 +63,8 @@ BEGIN
       '2026-12-21 06:20:00+00',
       'Asia/Tehran',
       'confirmed',
-      'ci-idempotency-002'
+      'ci-idempotency-002',
+      'ci-hash-002'
     );
 
     INSERT INTO booking_slot_claims (barber_id, slot_start_utc, booking_id)
@@ -100,7 +102,8 @@ BEGIN
       '2026-12-21 07:30:00+00',
       'Asia/Tehran',
       'confirmed',
-      'ci-idempotency-001'
+      'ci-idempotency-001',
+      'ci-hash-003'
     );
 
     RAISE EXCEPTION 'Expected an idempotency conflict but insert succeeded';
