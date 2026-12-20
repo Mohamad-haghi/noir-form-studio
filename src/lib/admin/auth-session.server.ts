@@ -1,7 +1,7 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { getDatabase } from "@/lib/db/client.server";
-import { decryptTotpSecret, hashAdminPassword, verifyAdminPassword, verifyTotp } from "@/lib/admin/auth-crypto.server";
+import { decryptTotpSecret, hashAdminPassword, hashRecoveryCode, verifyAdminPassword, verifyTotp } from "@/lib/admin/auth-crypto.server";
 
 const SESSION_COOKIE = "haghi_admin_session";
 const CSRF_COOKIE = "haghi_admin_csrf";
@@ -137,7 +137,7 @@ async function consumeLoginAttempt(username: string) {
   return { usernameHash, windowStart };
 }
 
-export async function loginAdmin(input: { username: string; password: string; totpCode: string }) {
+export async function loginAdmin(input: { username: string; password: string; totpCode?: string; recoveryCode?: string }) {
   const username = input.username.normalize("NFKC").trim().toLowerCase();
   if (username.length < 3 || username.length > 64 || input.password.length < 1 || input.password.length > 256) {
     throw genericLoginFailure();
@@ -167,14 +167,25 @@ export async function loginAdmin(input: { username: string; password: string; to
     throw genericLoginFailure();
   }
 
-  let matchedStep: number | null;
-  try {
-    const secret = decryptTotpSecret(user.mfa_secret_ciphertext, user.mfa_secret_iv, user.mfa_secret_tag);
-    matchedStep = verifyTotp(secret, input.totpCode);
-  } catch {
+  let matchedStep: number | null = null;
+  let recoveryHash: string | null = null;
+  if (input.totpCode) {
+    try {
+      const secret = decryptTotpSecret(user.mfa_secret_ciphertext, user.mfa_secret_iv, user.mfa_secret_tag);
+      matchedStep = verifyTotp(secret, input.totpCode);
+    } catch {
+      throw genericLoginFailure();
+    }
+    if (matchedStep === null) throw genericLoginFailure();
+  } else if (input.recoveryCode) {
+    try {
+      recoveryHash = hashRecoveryCode(input.recoveryCode);
+    } catch {
+      throw genericLoginFailure();
+    }
+  } else {
     throw genericLoginFailure();
   }
-  if (matchedStep === null) throw genericLoginFailure();
 
   const sessionToken = randomBytes(32).toString("base64url");
   const csrfToken = randomBytes(32).toString("base64url");
@@ -184,15 +195,34 @@ export async function loginAdmin(input: { username: string; password: string; to
   const absoluteExpiry = new Date(now.getTime() + ABSOLUTE_SESSION_MS);
 
   const identity = await db.begin(async (tx) => {
-    const consumed = await tx`
-      UPDATE admin_users
-      SET mfa_last_totp_step = ${matchedStep}, last_login_at = NOW(), updated_at = NOW()
-      WHERE id = ${user.id}
-        AND is_active = TRUE
-        AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${matchedStep})
-      RETURNING id, username, role
-    `;
-    if (consumed.length !== 1) throw genericLoginFailure();
+    let consumed;
+    if (matchedStep !== null) {
+      consumed = await tx`
+        UPDATE admin_users
+        SET mfa_last_totp_step = ${matchedStep}, last_login_at = NOW(), updated_at = NOW()
+        WHERE id = ${user.id}
+          AND is_active = TRUE
+          AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${matchedStep})
+        RETURNING id, username, role
+      `;
+    } else if (recoveryHash) {
+      const recovery = await tx`
+        UPDATE admin_mfa_recovery_codes
+        SET consumed_at = NOW()
+        WHERE admin_user_id = ${user.id}
+          AND code_hash = ${recoveryHash}
+          AND consumed_at IS NULL
+        RETURNING id
+      `;
+      if (recovery.length !== 1) throw genericLoginFailure();
+      consumed = await tx`
+        UPDATE admin_users
+        SET last_login_at = NOW(), updated_at = NOW()
+        WHERE id = ${user.id} AND is_active = TRUE
+        RETURNING id, username, role
+      `;
+    }
+    if (!consumed || consumed.length !== 1) throw genericLoginFailure();
 
     await tx`
       INSERT INTO admin_sessions (
@@ -206,7 +236,11 @@ export async function loginAdmin(input: { username: string; password: string; to
     `;
     await tx`
       INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
-      VALUES (${randomUUID()}, ${user.id}, 'admin.login.success', 'admin_session', ${sessionId})
+      VALUES (
+        ${randomUUID()}, ${user.id},
+        ${recoveryHash ? "admin.login.recovery_code" : "admin.login.success"},
+        'admin_session', ${sessionId}
+      )
     `;
     return consumed[0] as AdminIdentity;
   });
