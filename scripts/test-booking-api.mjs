@@ -29,6 +29,7 @@ async function postBooking(idempotencyKey, body = requestBody) {
   return fetch(`${baseUrl}/api/bookings`, {
     method: "POST",
     headers: {
+      origin: baseUrl,
       "content-type": "application/json",
       "Idempotency-Key": idempotencyKey,
     },
@@ -36,7 +37,48 @@ async function postBooking(idempotencyKey, body = requestBody) {
   });
 }
 
+
+async function assertRequestGuards() {
+  const endpoint = baseUrl + "/api/bookings";
+  const payload = JSON.stringify(requestBody);
+  const crossOrigin = await fetch(endpoint, {
+    method: "POST",
+    headers: { origin: "https://attacker.example", "content-type": "application/json", "Idempotency-Key": randomUUID() },
+    body: payload,
+  });
+  assert.equal(crossOrigin.status, 403, "cross-origin requests must be rejected");
+
+  const missingOrigin = await fetch(endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json", "Idempotency-Key": randomUUID() },
+    body: payload,
+  });
+  assert.equal(missingOrigin.status, 403, "requests without Origin must be rejected");
+
+  const wrongType = await fetch(endpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/x-www-form-urlencoded", "Idempotency-Key": randomUUID() },
+    body: "barberId=vahid-haghi",
+  });
+  assert.equal(wrongType.status, 415, "non-JSON requests must be rejected");
+
+  const malformedJson = await fetch(endpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/json", "Idempotency-Key": randomUUID() },
+    body: "{",
+  });
+  assert.equal(malformedJson.status, 400, "malformed JSON must be rejected");
+
+  const oversized = await fetch(endpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/json", "Idempotency-Key": randomUUID() },
+    body: JSON.stringify({ note: "x".repeat(20 * 1024) }),
+  });
+  assert.equal(oversized.status, 413, "oversized requests must be rejected");
+}
+
 try {
+  await assertRequestGuards();
   await sql`
     INSERT INTO services (id, name, description, duration_minutes, is_active)
     VALUES (${serviceId}, 'خدمت تست API', 'فقط برای تست CI', 30, TRUE)
