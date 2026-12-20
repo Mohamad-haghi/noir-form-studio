@@ -1,5 +1,5 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "noir-form-studio",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "start": "node .output/server/index.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"
