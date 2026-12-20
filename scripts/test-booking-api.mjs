@@ -24,7 +24,10 @@ const businessDateOffset = (offsetDays) => {
     Number(values.year), Number(values.month) - 1, Number(values.day) + offsetDays,
   )).toISOString().slice(0, 10);
 };
-const bookingDate = businessDateOffset(1);
+const bookingDate = [1, 2, 3]
+  .map(businessDateOffset)
+  .find((date) => new Date(`${date}T12:00:00Z`).getUTCDay() !== 5);
+if (!bookingDate) throw new Error("Could not find a working test date in the next three days.");
 const pastBookingDate = businessDateOffset(-1);
 const tooFarBookingDate = businessDateOffset(21);
 const requestBody = {
