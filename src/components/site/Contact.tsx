@@ -45,7 +45,7 @@ export function Contact() {
               <Button variant="solid" asChild>
                 <a href={business.phoneHref}>
                   <Phone className="h-4 w-4" strokeWidth={1.5} />
-                  Call the studio
+                  Call the studio · <bdi dir="ltr">{business.phone}</bdi>
                 </a>
               </Button>
               <Button variant="outline" asChild>
