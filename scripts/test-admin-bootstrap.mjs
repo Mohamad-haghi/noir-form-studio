@@ -10,7 +10,9 @@ import {
 } from "../src/lib/admin/auth-crypto.server.ts";
 import {
   createInitialOwnerAdmin,
+  createBarberOperatorAdmin,
   OwnerBootstrapError,
+  BarberProvisionError,
 } from "../src/lib/admin/owner-bootstrap.server.ts";
 import { closeDatabase } from "../src/lib/db/client.server.ts";
 
@@ -24,6 +26,7 @@ const password = "CI-only-owner-passphrase-2026!";
 const totpSecret = generateTotpSecret();
 const totpCode = generateTotp(totpSecret);
 let createdUserId;
+let createdBarberId;
 
 try {
   const attempts = await Promise.allSettled([
@@ -70,6 +73,54 @@ try {
     assert.ok(recoveryRows.every((row) => row.code_hash !== code));
   }
 
+  const actorTotpStep = Math.floor(Date.now() / 30_000) + 1;
+  const actorTotpCode = generateTotp(totpSecret, actorTotpStep * 30_000);
+  const barberTotpSecret = generateTotpSecret();
+  const barberTotpCode = generateTotp(barberTotpSecret);
+  const barber = await createBarberOperatorAdmin({
+    actorId: createdUserId,
+    actorTotpStep,
+    username: `${username}-barber`,
+    password,
+    totpSecret: barberTotpSecret,
+    totpCode: barberTotpCode,
+  });
+  createdBarberId = barber.identity.id;
+  assert.equal(barber.identity.role, "barber_operator");
+  assert.equal(barber.recoveryCodes.length, 10);
+  const [storedBarber] = await sql`
+    SELECT password_hash, password_salt, mfa_secret_ciphertext, mfa_secret_iv,
+           mfa_secret_tag, mfa_enrolled_at, mfa_last_totp_step
+    FROM admin_users
+    WHERE id = ${createdBarberId}
+  `;
+  assert.ok(storedBarber.mfa_enrolled_at);
+  assert.ok(storedBarber.mfa_last_totp_step !== null);
+  assert.equal(
+    await verifyAdminPassword(password, storedBarber.password_salt, storedBarber.password_hash),
+    true,
+  );
+  assert.equal(
+    decryptTotpSecret(storedBarber.mfa_secret_ciphertext, storedBarber.mfa_secret_iv, storedBarber.mfa_secret_tag),
+    barberTotpSecret,
+  );
+  const barberRecoveryRows = await sql`
+    SELECT code_hash FROM admin_mfa_recovery_codes WHERE admin_user_id = ${createdBarberId}
+  `;
+  assert.equal(barberRecoveryRows.length, 10);
+  const duplicateTotpSecret = generateTotpSecret();
+  await assert.rejects(
+    () => createBarberOperatorAdmin({
+      actorId: createdUserId,
+      actorTotpStep: actorTotpStep + 1,
+      username: `${username}-barber`,
+      password,
+      totpSecret: duplicateTotpSecret,
+      totpCode: generateTotp(duplicateTotpSecret),
+    }),
+    (error) => error instanceof BarberProvisionError && error.code === "USERNAME_TAKEN",
+  );
+
   await assert.rejects(
     () => createInitialOwnerAdmin({
       username: `${username}-second`,
@@ -82,6 +133,7 @@ try {
 
   console.log("Secure owner bootstrap integration tests passed.");
 } finally {
+  if (createdBarberId) await sql`DELETE FROM admin_users WHERE id = ${createdBarberId}`;
   if (createdUserId) await sql`DELETE FROM admin_users WHERE id = ${createdUserId}`;
   await sql.end();
   await closeDatabase();
