@@ -151,21 +151,4 @@ jobs:
           bun scripts/test-admin-auth-api.mjs
           bun scripts/test-admin-bootstrap.mjs
           node --check scripts/bootstrap-owner-admin.mjs
-          node --check scripts/create-barber-admin.mjs              fi
-              curl --fail --silent http://127.0.0.1:3000/api/health -D /tmp/noir-form-health.headers -o /tmp/noir-form-health.json
-              grep -q '"database":"connected"' /tmp/noir-form-health.json
-              grep -Eiq '^X-Content-Type-Options:[[:space:]]*nosniff' /tmp/noir-form-health.headers
-              grep -Eiq '^X-Frame-Options:[[:space:]]*SAMEORIGIN' /tmp/noir-form-health.headers
-              grep -Eiq '^Referrer-Policy:[[:space:]]*strict-origin-when-cross-origin' /tmp/noir-form-health.headers
-              grep -Eiq '^Permissions-Policy:.*camera=\(\).*geolocation=\(\).*microphone=\(\)' /tmp/noir-form-health.headers
-              node scripts/test-booking-api.mjs
-              bun scripts/test-admin-auth-api.mjs
-              bun scripts/test-admin-bootstrap.mjs
-              node --check scripts/bootstrap-owner-admin.mjs
-              node --check scripts/create-barber-admin.mjs
-              exit 0
-            fi
-            sleep 1
-          done
-          cat /tmp/noir-form-server.log
-          exit 1
+          node --check scripts/create-barber-admin.mjs
