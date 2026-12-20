@@ -44,11 +44,15 @@ DO $$
 DECLARE
   test_user_id UUID := gen_random_uuid();
   test_session_id UUID := gen_random_uuid();
+  test_barber_id TEXT;
 BEGIN
+  SELECT id INTO test_barber_id FROM barbers WHERE is_active = TRUE ORDER BY id LIMIT 1;
+  IF test_barber_id IS NULL THEN RAISE EXCEPTION 'An active barber is required for admin scope schema tests'; END IF;
+
   INSERT INTO admin_users (
-    id, username, username_normalized, password_hash, password_salt, role
+    id, username, username_normalized, password_hash, password_salt, role, barber_id
   ) VALUES (
-    test_user_id, 'CI Admin', 'ci-admin', repeat('a', 128), repeat('b', 32), 'barber_operator'
+    test_user_id, 'CI Admin', 'ci-admin', repeat('a', 128), repeat('b', 32), 'barber_operator', test_barber_id
   );
 
   INSERT INTO admin_sessions (
@@ -66,6 +70,11 @@ BEGIN
     SELECT 1 FROM admin_sessions
     WHERE id = test_session_id AND admin_user_id = test_user_id
   ) THEN RAISE EXCEPTION 'admin session foreign key test failed'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM admin_users
+    WHERE id = test_user_id AND barber_id = test_barber_id
+  ) THEN RAISE EXCEPTION 'admin barber scope association test failed'; END IF;
 
   DELETE FROM admin_users WHERE id = test_user_id;
 END $$;
