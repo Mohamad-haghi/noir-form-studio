@@ -44,9 +44,9 @@ export function Header() {
         <Link
           to="/"
           className="min-w-0 font-display text-base font-extrabold tracking-[0.08em] transition-colors hover:text-brand sm:text-lg"
-          aria-label="صفحه اصلی NOIR & FORM"
+          aria-label="صفحه اصلی سالن حقی، HAGHI STUDIO"
         >
-          <bdi dir="ltr">NOIR <span className="text-brand">&</span> FORM</bdi>
+          <bdi dir="ltr">{business.brandName}</bdi>
         </Link>
 
         <nav aria-label="منوی اصلی" className="hidden justify-center lg:flex">
@@ -92,7 +92,7 @@ export function Header() {
       >
         <div className="flex h-16 items-center justify-between px-5 sm:h-20 sm:px-8">
           <span className="font-display text-base font-extrabold tracking-[0.08em]">
-            <bdi dir="ltr">NOIR <span className="text-brand">&</span> FORM</bdi>
+            <bdi dir="ltr">{business.brandName}</bdi>
           </span>
           <button
             type="button"
@@ -132,7 +132,7 @@ export function Header() {
               <a href={business.phoneHref} dir="ltr" className="block text-right hover:text-brand">
                 {business.phone}
               </a>
-              <p>{business.address.line1}، {business.address.city}</p>
+              <p>{business.name} · {business.address.line1}، {business.address.city}</p>
             </div>
           </div>
         </nav>

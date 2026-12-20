@@ -62,7 +62,7 @@ export function Hero() {
       >
         <p className="anim-fade-up label mb-6 flex items-center gap-3 text-brand [animation-delay:120ms]">
           <span className="h-px w-8 bg-brand" aria-hidden="true" />
-          <bdi dir="ltr">{business.name}</bdi>
+          <bdi dir="ltr">{business.brandName}</bdi>
         </p>
 
         <h1 className="display-hero text-balance">

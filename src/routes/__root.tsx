@@ -16,6 +16,7 @@ import { BookingOverlay } from "@/components/booking/BookingOverlay";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { FloatingBookButton } from "@/components/site/FloatingBookButton";
+import { business } from "@/data/site";
 
 function NotFoundComponent() {
   return (
@@ -79,14 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "NOIR & FORM — آرایشگاه مردانه در مشهد" },
+      { title: `${business.name} | ${business.brandName} — آرایشگاه مردانه در ${business.address.city}` },
       {
         name: "description",
-        content:
-          "NOIR & FORM، آرایشگاه مردانه در مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان.",
+        content: business.shortDescription,
       },
       { name: "theme-color", content: "#141312" },
-      { property: "og:site_name", content: "NOIR & FORM" },
+      { property: "og:site_name", content: `${business.brandName} | ${business.name}` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

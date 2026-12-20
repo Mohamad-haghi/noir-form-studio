@@ -15,10 +15,10 @@ export const Route = createFileRoute("/barbers/$barberId")({
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
-      return { meta: [{ title: "آرایشگر پیدا نشد | NOIR & FORM" }, { name: "robots", content: "noindex" }] };
+      return { meta: [{ title: `آرایشگر پیدا نشد | ${business.name}` }, { name: "robots", content: "noindex" }] };
     }
-    const title = `${loaderData.name} | NOIR & FORM`;
-    const description = `${loaderData.name}، آرایشگر مجموعه NOIR & FORM در مشهد. برای هماهنگی نوبت تماس بگیرید.`;
+    const title = `${loaderData.name} | ${business.name} — ${business.brandName}`;
+    const description = `${loaderData.name}، آرایشگر سالن حقی با برند HAGHI STUDIO در مشهد. برای هماهنگی نوبت تماس بگیرید.`;
     return {
       meta: [
         { title },
@@ -57,7 +57,7 @@ function BarberProfilePage() {
             </span>
           </Reveal>
           <Reveal delay={90}>
-            <p className="label text-brand">آرایشگر <bdi dir="ltr">NOIR & FORM</bdi></p>
+            <p className="label text-brand">آرایشگر <bdi dir="ltr">{business.brandName}</bdi></p>
             <h1 className="display-xl mt-5">{barber.name}</h1>
             <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
               برای هماهنگی نوبت و دریافت اطلاعات بیشتر، مستقیماً تماس بگیرید.
@@ -91,7 +91,7 @@ function BarberProfilePage() {
           </div>
         </div>
         <p className="mt-10 text-sm text-muted-foreground">
-          {business.address.line1}، {business.address.city}
+          {business.name} · {business.address.line1}، {business.address.city}
         </p>
       </div>
     </section>

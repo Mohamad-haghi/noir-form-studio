@@ -9,9 +9,9 @@ import { StudioIntro } from "@/components/site/StudioIntro";
 import { WhyUs } from "@/components/site/WhyUs";
 import { business, services } from "@/data/site";
 
-const title = "NOIR & FORM — آرایشگاه مردانه در مشهد";
+const title = "سالن حقی | HAGHI STUDIO — آرایشگاه مردانه در مشهد";
 const description =
-  "NOIR & FORM، آرایشگاه مردانه در مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان. برای هماهنگی نوبت با مجموعه تماس بگیرید.";
+  "سالن حقی با برند HAGHI STUDIO، آرایشگاه مردانه در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان. برای هماهنگی نوبت با مجموعه تماس بگیرید.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/")({
           "@type": "HairSalon",
           additionalType: "https://schema.org/BarberShop",
           name: business.name,
+          alternateName: business.brandName,
           slogan: business.tagline,
           description: business.shortDescription,
           telephone: business.phone,
@@ -55,7 +56,7 @@ export const Route = createFileRoute("/")({
           ],
           hasOfferCatalog: {
             "@type": "OfferCatalog",
-            name: "فهرست خدمات NOIR & FORM",
+            name: "فهرست خدمات سالن حقی",
             itemListElement: services.map((service) => ({
               "@type": "Offer",
               itemOffered: {
@@ -76,7 +77,7 @@ function HomePage() {
   return (
     <>
       <h1 className="sr-only">
-        NOIR &amp; FORM — آرایشگاه مردانه در مشهد
+        سالن حقی | HAGHI STUDIO — آرایشگاه مردانه در مشهد
       </h1>
       <Hero />
       <StudioIntro />

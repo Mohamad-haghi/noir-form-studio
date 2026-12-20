@@ -10,9 +10,9 @@ export function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr] lg:gap-16">
           <div>
             <p className="font-display text-2xl font-extrabold tracking-[0.08em]">
-              <bdi dir="ltr">NOIR <span className="text-brand">&</span> FORM</bdi>
+              <bdi dir="ltr">{business.brandName}</bdi>
             </p>
-            <p className="label mt-4 text-muted-foreground">{business.tagline}</p>
+            <p className="label mt-4 text-muted-foreground">{business.name} · {business.tagline}</p>
             <Button className="mt-8" asChild>
               <a href={business.phoneHref}>تماس برای هماهنگی نوبت</a>
             </Button>
@@ -42,7 +42,7 @@ export function Footer() {
                   <bdi dir="ltr">{business.phone}</bdi>
                 </a>
               </li>
-              <li>{business.address.line1}، {business.address.city}</li>
+              <li>{business.name} · {business.address.line1}، {business.address.city}</li>
               {business.openingHours.map((row) => (
                 <li key={row.label}>
                   {row.label}: <bdi dir={row.value.includes("–") ? "ltr" : "rtl"}>{row.value}</bdi>
@@ -54,7 +54,7 @@ export function Footer() {
 
         <div className="mt-14 flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="label text-muted-foreground">
-            © {year} <bdi dir="ltr">{business.name}</bdi>
+            © {year} <bdi dir="ltr">{business.brandName}</bdi> · {business.name}
           </p>
           <p className="label text-muted-foreground">تمامی حقوق محفوظ است.</p>
         </div>
