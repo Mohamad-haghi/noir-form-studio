@@ -111,7 +111,78 @@ export const formatDuration = (minutes: number) =>
     ? `${Math.floor(minutes / 60)} ساعت${minutes % 60 ? ` و ${minutes % 60} دقیقه` : ""}`
     : `${minutes} دقیقه`;
 
-export const services: Service[] = [];
+export const services: Service[] = [
+  {
+    id: "haircut",
+    index: "01",
+    name: "کوتاهی کلاسیک و مدرن",
+    description: "کوتاهی مو متناسب با فرم سر و سلیقه مشتری.",
+    duration: 60,
+    category: "classic",
+    barberIds: ["vahid-haghi", "omid-haghi"],
+    image: "",
+  },
+  {
+    id: "fade",
+    index: "02",
+    name: "انواع فید",
+    description: "اجرای مدل‌های Low، Mid، High و Skin Fade.",
+    duration: 60,
+    category: "fade",
+    barberIds: ["vahid-haghi", "omid-haghi"],
+    image: "",
+  },
+  {
+    id: "clipper-cut",
+    index: "03",
+    name: "اصلاح یکدست با ماشین",
+    description: "کوتاهی و یکدست‌کردن مو با ماشین اصلاح.",
+    duration: 60,
+    category: "classic",
+    barberIds: ["vahid-haghi", "omid-haghi"],
+    image: "",
+  },
+  {
+    id: "beard-trim",
+    index: "04",
+    name: "مرتب‌سازی و فرم‌دهی ریش",
+    description: "اصلاح خطوط و مرتب‌کردن فرم ریش.",
+    duration: 60,
+    category: "beard",
+    barberIds: ["vahid-haghi", "omid-haghi"],
+    image: "",
+  },
+  {
+    id: "clean-shave",
+    index: "05",
+    name: "اصلاح کامل صورت با تیغ",
+    description: "اصلاح کامل صورت یا ریش با تیغ.",
+    duration: 60,
+    category: "grooming",
+    barberIds: ["vahid-haghi", "omid-haghi"],
+    image: "",
+  },
+  {
+    id: "hair-and-beard",
+    index: "06",
+    name: "کوتاهی مو و اصلاح ریش",
+    description: "ترکیب کوتاهی مو با مرتب‌سازی و فرم‌دهی ریش.",
+    duration: 60,
+    category: "beard",
+    barberIds: ["vahid-haghi", "omid-haghi"],
+    image: "",
+  },
+  {
+    id: "wash-style",
+    index: "07",
+    name: "شست‌وشو و حالت‌دهی مو",
+    description: "شست‌وشو، سشوار و حالت‌دهی ساده مو.",
+    duration: 60,
+    category: "styling",
+    barberIds: ["vahid-haghi", "omid-haghi"],
+    image: "",
+  },
+];
 
 export const barbers: Barber[] = [
   {
