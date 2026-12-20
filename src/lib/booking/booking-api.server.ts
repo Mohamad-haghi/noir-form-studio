@@ -332,6 +332,7 @@ export async function createBooking(input: BookingRequest) {
   }
 
   const phoneHash = createHmac("sha256", rateLimitSecret).update(normalizedPhone).digest("hex");
+  await db`DELETE FROM booking_rate_limits WHERE expires_at < NOW() - INTERVAL '24 hours'`;
   const windowMilliseconds = 15 * 60 * 1000;
   const windowStart = new Date(Math.floor(Date.now() / windowMilliseconds) * windowMilliseconds);
   const windowEnd = new Date(windowStart.getTime() + windowMilliseconds);
