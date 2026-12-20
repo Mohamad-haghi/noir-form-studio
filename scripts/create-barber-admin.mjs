@@ -1,6 +1,5 @@
-import { generateTotpSecret } from "../src/lib/admin/auth-crypto.server.ts";
+import { generateTotpSecret, verifyTotp } from "../src/lib/admin/auth-crypto.server.ts";
 import {
-  BarberProvisionError,
   createBarberOperatorAdmin,
 } from "../src/lib/admin/owner-bootstrap.server.ts";
 import { closeDatabase } from "../src/lib/db/client.server.ts";
@@ -57,7 +56,6 @@ async function main() {
 
   const ownerUsername = await readTerminal("Active owner username: ");
   const ownerPassword = await readTerminal("Owner password: ", true);
-  const ownerTotpCode = await readTerminal("Current owner Authenticator code: ");
   const username = await readTerminal("New barber username (Latin letters, numbers, . _ -): ");
   const password = await readTerminal("Set barber password (12–256 characters): ", true);
   const confirmation = await readTerminal("Confirm barber password: ", true);
@@ -72,24 +70,23 @@ async function main() {
   console.log(`Provisioning URI: ${provisioningUri}`);
   console.log("The secret will be stored encrypted only after the barber verifies a current code.");
 
-  let result;
+  let barberTotpCode = "";
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const totpCode = await readTerminal(`Enter the barber's current 6-digit code (attempt ${attempt}/3): `);
-    try {
-      result = await createBarberOperatorAdmin({
-        actorUsername: ownerUsername, actorPassword: ownerPassword, actorTotpCode: ownerTotpCode,
-        username, password, totpSecret, totpCode,
-      });
+    const candidate = await readTerminal(`Enter the barber's current 6-digit code (attempt ${attempt}/3): `);
+    if (verifyTotp(totpSecret, candidate) !== null) {
+      barberTotpCode = candidate;
       break;
-    } catch (error) {
-      if (error instanceof BarberProvisionError && error.code === "INVALID_OPERATOR_TOTP" && attempt < 3) {
-        console.error("The barber's code was not accepted. Check authenticator time and try again.");
-        continue;
-      }
-      throw error;
     }
+    console.error("The barber's code was not accepted. Check authenticator time and try again.");
   }
-  if (!result) throw new Error("Barber account provisioning was not completed.");
+  if (!barberTotpCode) throw new Error("The barber's MFA enrollment could not be verified.");
+
+  // Ask for the owner's short-lived TOTP only after the barber has finished enrollment.
+  const ownerTotpCode = await readTerminal("Current owner Authenticator code: ");
+  const result = await createBarberOperatorAdmin({
+    actorUsername: ownerUsername, actorPassword: ownerPassword, actorTotpCode: ownerTotpCode,
+    username, password, totpSecret, totpCode: barberTotpCode,
+  });
 
   console.log("\nBarber account created and MFA enrollment verified.");
   console.log(`Username: ${result.identity.username}`);
