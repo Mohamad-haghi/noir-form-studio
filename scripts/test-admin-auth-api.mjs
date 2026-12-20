@@ -23,6 +23,8 @@ assert.ok(process.env["ADMIN_MFA_ENCRYPTION_KEY"], "CI MFA encryption key is req
 const sql = postgres(databaseUrl, { max: 2, prepare: false });
 const userId = randomUUID();
 const barberUserId = randomUUID();
+const barberAId = `ci-auth-a-${barberUserId.slice(0, 8)}`;
+const barberBId = `ci-auth-b-${barberUserId.slice(0, 8)}`;
 const lifecycleBookingIds = [];
 const barberUsername = `ci-barber-${barberUserId.slice(0, 8)}`;
 const barberPassword = "CI-only-barber-passphrase-2026!";
@@ -72,8 +74,14 @@ async function login(totpCode, requestOrigin = origin) {
 
 try {
   await sql`
+    INSERT INTO barbers (id, display_name) VALUES
+      (${barberAId}, 'CI Barber A'),
+      (${barberBId}, 'CI Barber B')
+  `;
+
+  await sql`
     INSERT INTO admin_users (
-      id, username, username_normalized, password_hash, password_salt, role,
+      id, username, username_normalized, password_hash, password_salt, role, barber_id,
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
     ) VALUES (
       ${userId}, ${username}, ${username}, ${passwordRecord.hash}, ${passwordRecord.salt}, 'owner_admin',
@@ -87,7 +95,7 @@ try {
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
     ) VALUES (
       ${barberUserId}, ${barberUsername}, ${barberUsername},
-      ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator',
+      ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator', ${barberAId},
       ${barberEncrypted.ciphertext}, ${barberEncrypted.iv}, ${barberEncrypted.tag}, NOW()
     )
   `;
