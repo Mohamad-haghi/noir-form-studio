@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BookRouteImport } from './routes/book'
+import { Route as CancelRouteImport } from './routes/cancel'
 import { Route as BarbersBarberIdRouteImport } from './routes/barbers.$barberId'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiBookingAvailabilityRouteImport } from './routes/api.booking.availability'
@@ -36,8 +37,13 @@ const AdminRoute = AdminRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const BookRoute = BookRouteImport.update({
-  id: '/book',
+  id: '/book' | '/cancel',
   path: '/book',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CancelRoute = CancelRouteImport.update({
+  id: '/cancel',
+  path: '/cancel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BarbersBarberIdRoute = BarbersBarberIdRouteImport.update({
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/book': typeof BookRoute
+  '/cancel': typeof CancelRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
@@ -161,9 +168,9 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
+  fullPaths: '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
+  to: '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
   id: '__root__' | '/' | '/admin' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
   fileRoutesById: FileRoutesById
 }
@@ -171,6 +178,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   BookRoute: typeof BookRoute
+  CancelRoute: typeof CancelRoute
   BarbersBarberIdRoute: typeof BarbersBarberIdRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiBookingAvailabilityRoute: typeof ApiBookingAvailabilityRoute
@@ -307,6 +315,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   BookRoute: BookRoute,
+  CancelRoute: CancelRoute,
   BarbersBarberIdRoute: BarbersBarberIdRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiBookingAvailabilityRoute: ApiBookingAvailabilityRoute,
