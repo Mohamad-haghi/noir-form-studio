@@ -66,7 +66,7 @@ export async function createInitialOwnerAdmin(input: {
       FROM admin_users
       WHERE role = 'owner_admin'
     `;
-    if (Number(owners[0]?.count ?? 0) > 0) {
+    if (Number(owners[0]?.["count"] ?? 0) > 0) {
       throw new OwnerBootstrapError("BOOTSTRAP_ALREADY_COMPLETED", "حساب مالک قبلاً ایجاد شده است؛ bootstrap اولیه فقط یک‌بار مجاز است.");
     }
 
