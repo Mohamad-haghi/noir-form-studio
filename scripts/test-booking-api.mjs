@@ -84,7 +84,20 @@ try {
   const after = await afterResponse.json();
   assert.ok(!after.slots.some((slot) => slot.time === "09:00"), "confirmed booking must remove its occupied slot");
 
-  process.stdout.write("Booking API concurrency, idempotency and availability tests passed.\n");
+  const rateLimitBody = { ...requestBody, time: "09:30", customerPhone: rateLimitPhone };
+  const rateResponses = [];
+  for (let index = 0; index < 10; index += 1) {
+    rateResponses.push(await postBooking(rateLimitKeys[index], rateLimitBody));
+  }
+  assert.equal(rateResponses[0].status, 201, "first request in a fresh rate window should be accepted");
+  assert.ok(
+    rateResponses.slice(1).every((response) => response.status === 409),
+    "remaining attempts should be rejected by the occupied slot, not the rate limiter",
+  );
+  const limitedResponse = await postBooking(rateLimitKeys[10], rateLimitBody);
+  assert.equal(limitedResponse.status, 429, "the eleventh attempt in a 15-minute window should be rate limited");
+
+  process.stdout.write("Booking API concurrency, idempotency, availability and rate-limit tests passed.\n");
 } finally {
   for (const key of [...idempotencyKeys, ...rateLimitKeys]) {
     await sql`DELETE FROM bookings WHERE idempotency_key = ${key}`;
