@@ -43,11 +43,11 @@ export async function createInitialOwnerAdmin(input: {
   }
 
   const db = getDatabase();
-  const [existingOwner] = await db\`
+  const [existingOwner] = await db`
     SELECT id FROM admin_users
     WHERE role = 'owner_admin'
     LIMIT 1
-  \`;
+  `;
   if (existingOwner) {
     throw new OwnerBootstrapError("BOOTSTRAP_ALREADY_COMPLETED", "حساب مالک قبلاً ایجاد شده است؛ bootstrap اولیه فقط یک‌بار مجاز است.");
   }
@@ -60,40 +60,40 @@ export async function createInitialOwnerAdmin(input: {
 
   const identity = await db.begin(async (tx) => {
     // Serialize concurrent first-owner creation attempts.
-    await tx\`SELECT pg_advisory_xact_lock(73165036001)\`;
-    const owners = await tx\`
+    await tx`SELECT pg_advisory_xact_lock(73165036001)`;
+    const owners = await tx`
       SELECT COUNT(*)::int AS count
       FROM admin_users
       WHERE role = 'owner_admin'
-    \`;
+    `;
     if (Number(owners[0]?.count ?? 0) > 0) {
       throw new OwnerBootstrapError("BOOTSTRAP_ALREADY_COMPLETED", "حساب مالک قبلاً ایجاد شده است؛ bootstrap اولیه فقط یک‌بار مجاز است.");
     }
 
-    const inserted = await tx\`
+    const inserted = await tx`
       INSERT INTO admin_users (
         id, username, username_normalized, password_hash, password_salt, role,
         mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at,
         mfa_last_totp_step
       )
       VALUES (
-        \${userId}, \${username}, \${usernameNormalized},
-        \${passwordRecord.hash}, \${passwordRecord.salt}, 'owner_admin',
-        \${encryptedSecret.ciphertext}, \${encryptedSecret.iv}, \${encryptedSecret.tag},
-        NOW(), \${matchedStep}
+        ${userId}, ${username}, ${usernameNormalized},
+        ${passwordRecord.hash}, ${passwordRecord.salt}, 'owner_admin',
+        ${encryptedSecret.ciphertext}, ${encryptedSecret.iv}, ${encryptedSecret.tag},
+        NOW(), ${matchedStep}
       )
       RETURNING id, username, role
-    \`;
+    `;
     for (const codeHash of recoveryHashes) {
-      await tx\`
+      await tx`
         INSERT INTO admin_mfa_recovery_codes (id, admin_user_id, code_hash)
-        VALUES (\${randomUUID()}, \${userId}, \${codeHash})
-      \`;
+        VALUES (${randomUUID()}, ${userId}, ${codeHash})
+      `;
     }
-    await tx\`
+    await tx`
       INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
-      VALUES (\${randomUUID()}, \${userId}, 'admin.bootstrap.owner.created', 'admin_user', \${userId})
-    \`;
+      VALUES (${randomUUID()}, ${userId}, 'admin.bootstrap.owner.created', 'admin_user', ${userId})
+    `;
     return inserted[0] as { id: string; username: string; role: "owner_admin" };
   });
 
