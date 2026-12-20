@@ -79,11 +79,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Noir & Form — Premium Men's Grooming Studio, London" },
+      { title: "NOIR & FORM — آرایشگاه مردانه در مشهد" },
       {
         name: "description",
         content:
-          "Noir & Form is a premium men's grooming studio in London. Precision cuts, skin fades and beard sculpting by appointment.",
+          "NOIR & FORM، آرایشگاه مردانه در مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان.",
       },
       { name: "theme-color", content: "#141312" },
       { property: "og:site_name", content: "Noir & Form" },
