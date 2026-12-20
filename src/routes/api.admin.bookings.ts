@@ -141,7 +141,7 @@ export const Route = createFileRoute("/api/admin/bookings")({
           const result = await sql.begin(async (tx) => {
             const rows = await tx`
               SELECT id, status,
-                (starts_at_utc > NOW() + INTERVAL '12 hours') AS "canCancel",
+                (starts_at_utc >= NOW() + INTERVAL '12 hours') AS "canCancel",
                 (ends_at_utc <= NOW()) AS "canComplete",
                 (starts_at_utc <= NOW() - INTERVAL '10 minutes') AS "canMarkNoShow"
               FROM bookings WHERE id = ${bookingId} FOR UPDATE
