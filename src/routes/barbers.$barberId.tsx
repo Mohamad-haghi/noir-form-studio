@@ -3,13 +3,13 @@ import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui-kit/Button";
 import { Reveal } from "@/components/ui-kit/Reveal";
-import { barbers, business } from "@/data/site";
+import { business, getBarber } from "@/data/site";
 
 const weekdayNames = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
 
 export const Route = createFileRoute("/barbers/$barberId")({
   loader: ({ params }) => {
-    const barber = barbers.find((item) => item.id === params.barberId);
+    const barber = getBarber(params.barberId);
     if (!barber) throw notFound();
     return { barberId: barber.id, name: barber.name };
   },
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/barbers/$barberId")({
 
 function BarberProfilePage() {
   const { barberId } = Route.useParams();
-  const barber = barbers.find((item) => item.id === barberId);
+  const barber = getBarber(barberId);
   if (!barber) return null;
   const primaryPhone = barber.phoneNumbers[0];
 
