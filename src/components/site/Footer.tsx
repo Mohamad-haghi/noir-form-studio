@@ -10,7 +10,7 @@ export function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr] lg:gap-16">
           <div>
             <p className="font-display text-2xl font-extrabold tracking-[0.08em]">
-              <bdi dir="ltr">{business.brandName}</bdi>
+              <img src="/brand/haghi-studio-logo.JPG" alt="HAGHI STUDIO" className="h-12 w-auto max-w-[220px] object-contain object-left" />
             </p>
             <p className="label mt-4 text-muted-foreground">{business.name} · {business.tagline}</p>
             <Button className="mt-8" asChild>
