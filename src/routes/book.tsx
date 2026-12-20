@@ -34,7 +34,7 @@ function BookPage() {
           رزرو آنلاین هنوز فعال نیست. تا زمان آماده‌شدن سامانه، برای هماهنگی نوبت مستقیماً با مجموعه تماس بگیرید.
         </p>
         <div className="mt-12">
-          <BookingEngine />
+          <BookingEngine enabled={false} />
         </div>
       </div>
     </section>
