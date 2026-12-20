@@ -43,3 +43,18 @@ jobs:
 
       - name: Production build
         run: bun run build
+
+      - name: Node server smoke test
+        run: |
+          NITRO_HOST=127.0.0.1 NITRO_PORT=3000 bun run start > /tmp/noir-form-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill $server_pid 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:3000/ > /tmp/noir-form-home.html; then
+              grep -q 'lang="fa-IR" dir="rtl"' /tmp/noir-form-home.html
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/noir-form-server.log
+          exit 1
