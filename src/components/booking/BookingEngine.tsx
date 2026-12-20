@@ -15,7 +15,11 @@ export function BookingEngine() {
   if (step === "success") return <BookingSuccess />;
 
   const barber = getBarber(draft.barberId);
-  const service = getService(draft.serviceId);
+  const selectedServices = draft.serviceIds
+    .map((id) => getService(id))
+    .filter((service): service is NonNullable<typeof service> => Boolean(service));
+  const serviceNames = selectedServices.map((service) => service.name).join(" + ");
+  const totalDuration = selectedServices.reduce((total, service) => total + service.duration, 0);
 
   return (
     <div>
@@ -72,10 +76,10 @@ export function BookingEngine() {
         <p className="label text-muted-foreground">
           {[
             barber?.firstName,
-            service?.name,
+            serviceNames || null,
             draft.date ? formatLongDate(draft.date) : null,
             draft.time,
-            service ? formatDuration(service.duration) : null,
+            totalDuration ? formatDuration(totalDuration) : null,
           ]
             .filter(Boolean)
             .join(" · ") || "Nothing selected yet"}
