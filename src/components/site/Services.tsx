@@ -14,7 +14,7 @@ export function Services() {
           {services.map((service) => (
             <article
               key={service.id}
-              className="flex min-h-36 flex-col justify-between border-b border-border py-7 last:border-b-0 sm:odd:border-r sm:odd:pr-6 sm:even:pl-6 lg:border-b lg:odd:border-r-0 lg:even:border-r lg:odd:pr-0 lg:even:pr-6 lg:nth-[3n+1]:border-r-0 lg:nth-[3n+1]:pr-0 lg:nth-[3n+2]:border-r lg:nth-[3n+2]:pr-6"
+              className="flex min-h-36 flex-col justify-between border-b border-border py-7"
             >
               <div>
                 <div className="flex items-center justify-between gap-4">
