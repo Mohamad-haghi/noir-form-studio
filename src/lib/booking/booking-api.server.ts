@@ -4,6 +4,9 @@ import { getDatabase } from "@/lib/db/client.server";
 
 const BUSINESS_TIME_ZONE = "Asia/Tehran";
 const SLOT_INTERVAL_MINUTES = 30;
+const MAX_AVAILABILITY_SLOTS = 48;
+const MAX_BARBER_ID_LENGTH = 64;
+const MAX_SERVICE_ID_LENGTH = 64;
 
 export class BookingApiError extends Error {
   constructor(
@@ -216,7 +219,14 @@ export async function getAvailableSlots(
   date: string,
 ) {
   parseCalendarDate(date);
-  if (!barberId || serviceIds.length === 0 || serviceIds.length > 8 || new Set(serviceIds).size !== serviceIds.length) {
+  if (
+    !barberId ||
+    barberId.length > MAX_BARBER_ID_LENGTH ||
+    serviceIds.length === 0 ||
+    serviceIds.length > 8 ||
+    serviceIds.some((serviceId) => !serviceId || serviceId.length > MAX_SERVICE_ID_LENGTH) ||
+    new Set(serviceIds).size !== serviceIds.length
+  ) {
     throw new BookingApiError("INVALID_QUERY", 400, "آرایشگر و خدمات انتخاب‌شده معتبر نیستند.");
   }
 
@@ -278,7 +288,8 @@ export async function getAvailableSlots(
 
   for (
     let startMs = opening.getTime();
-    startMs + durationMinutes * 60_000 <= closing.getTime();
+    slots.length < MAX_AVAILABILITY_SLOTS &&
+      startMs + durationMinutes * 60_000 <= closing.getTime();
     startMs += SLOT_INTERVAL_MINUTES * 60_000
   ) {
     const start = new Date(startMs);
