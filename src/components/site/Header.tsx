@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui-kit/Button";
 import { business, navigation } from "@/data/site";
@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const menuCloseRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -18,17 +20,43 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setMenuOpen(false);
+    const previousOverflow = document.body.style.overflow;
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    document.body.style.overflow = "hidden";
+    menuCloseRef.current?.focus();
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMenuOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const dialog = document.getElementById("mobile-site-menu");
+      const focusable = dialog?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus();
+    };
   }, [menuOpen]);
 
   return (
@@ -74,6 +102,8 @@ export function Header() {
             className="grid h-11 w-11 shrink-0 place-items-center border border-border-strong text-foreground transition-colors hover:border-brand hover:text-brand lg:hidden"
             aria-label="باز کردن منو"
             aria-expanded={menuOpen}
+            aria-controls="mobile-site-menu"
+            ref={menuTriggerRef}
           >
             <Menu className="h-5 w-5" strokeWidth={1.5} />
           </button>
@@ -81,6 +111,7 @@ export function Header() {
       </div>
 
       <div
+        id="mobile-site-menu"
         className={cn(
           "fixed inset-0 z-50 bg-background transition-[opacity,visibility] duration-500 ease-editorial lg:hidden",
           menuOpen ? "visible opacity-100" : "invisible opacity-0",
@@ -95,8 +126,9 @@ export function Header() {
             <bdi dir="ltr">{business.brandName}</bdi>
           </span>
           <button
+            ref={menuCloseRef}
             type="button"
-            onClick={() => setMenuOpen(false)}
+            onClick={() => setMenuOpen(false)
             className="grid h-11 w-11 place-items-center border border-border-strong transition-colors hover:border-brand hover:text-brand"
             aria-label="بستن منو"
           >
