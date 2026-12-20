@@ -51,9 +51,11 @@ No provider, paid plan, production database, or backup service is selected or ac
 
 ### 3. Automated abuse controls and trusted proxy
 
-The current booking write limit is keyed by HMAC of the normalized customer phone number; admin login throttling is keyed by HMAC of the normalized username. Neither is an IP-based limit. The public availability GET endpoint also has no application-level request throttle in the reviewed route.
+The current booking write limit is keyed by HMAC of the normalized customer phone number; admin login throttling is keyed by HMAC of the normalized username. Neither is an IP-based limit. The public availability GET endpoint still has no application-level request throttle.
 
-Do not trust `X-Forwarded-For` or similar client-supplied headers as an IP identity. Before implementing IP-based limits, identify the actual hosting/proxy topology and configure an explicit trusted-proxy boundary. Then add limits at the edge and/or application layer with tests for spoofed forwarding headers, IPv4/IPv6 normalization, shared networks, and legitimate customer traffic. Add bounded query/response behavior and abuse monitoring for availability requests.
+The availability endpoint now bounds individual request work and response size: barber IDs are limited to 64 characters, at most eight service IDs are accepted (each at most 64 characters), the raw service-ID query is capped at 519 characters, and the response is capped at 48 slots. These controls limit malformed or oversized requests; they do not prevent high request rates and are not a substitute for rate limiting.
+
+Do not trust `X-Forwarded-For` or similar client-supplied headers as an IP identity. Before implementing IP-based limits, identify the actual hosting/proxy topology and configure an explicit trusted-proxy boundary. Then add limits at the edge and/or application layer with tests for spoofed forwarding headers, IPv4/IPv6 normalization, shared networks, and legitimate customer traffic, plus abuse monitoring.
 
 ### 4. Authentication audit completeness
 
