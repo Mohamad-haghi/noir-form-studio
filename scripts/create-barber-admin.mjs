@@ -1,10 +1,4 @@
-import {
-  decryptTotpSecret,
-  generateTotpSecret,
-  normalizeAdminUsername,
-  verifyAdminPassword,
-  verifyTotp,
-} from "../src/lib/admin/auth-crypto.server.ts";
+import { generateTotpSecret } from "../src/lib/admin/auth-crypto.server.ts";
 import {
   BarberProvisionError,
   createBarberOperatorAdmin,
@@ -61,34 +55,10 @@ async function main() {
   console.log("HAGHI STUDIO — secure barber account provisioning");
   console.log("This creates one barber_operator account. No default credentials are generated or logged.");
 
-  const ownerUsername = normalizeAdminUsername(await readTerminal("Active owner username: "));
+  const ownerUsername = await readTerminal("Active owner username: ");
   const ownerPassword = await readTerminal("Owner password: ", true);
   const ownerTotpCode = await readTerminal("Current owner Authenticator code: ");
   const sql = getDatabase();
-  const [owner] = await sql`
-    SELECT id, password_hash, password_salt, mfa_secret_ciphertext,
-           mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
-    FROM admin_users
-    WHERE username_normalized = ${ownerUsername}
-      AND role = 'owner_admin'
-      AND is_active = TRUE
-    LIMIT 1
-  `;
-  if (!owner || !owner.mfa_enrolled_at || !owner.mfa_secret_ciphertext || !owner.mfa_secret_iv || !owner.mfa_secret_tag) {
-    throw new Error("Owner authentication failed.");
-  }
-  if (!await verifyAdminPassword(ownerPassword, owner.password_salt, owner.password_hash)) {
-    throw new Error("Owner authentication failed.");
-  }
-  let ownerTotpStep = null;
-  try {
-    const ownerSecret = decryptTotpSecret(owner.mfa_secret_ciphertext, owner.mfa_secret_iv, owner.mfa_secret_tag);
-    ownerTotpStep = verifyTotp(ownerSecret, ownerTotpCode);
-  } catch {
-    ownerTotpStep = null;
-  }
-  if (ownerTotpStep === null) throw new Error("Owner authentication failed.");
-
   const username = await readTerminal("New barber username (Latin letters, numbers, . _ -): ");
   const password = await readTerminal("Set barber password (12–256 characters): ", true);
   const confirmation = await readTerminal("Confirm barber password: ", true);
@@ -108,7 +78,7 @@ async function main() {
     const totpCode = await readTerminal(`Enter the barber's current 6-digit code (attempt ${attempt}/3): `);
     try {
       result = await createBarberOperatorAdmin({
-        actorId: owner.id, actorTotpStep: ownerTotpStep,
+        actorUsername: ownerUsername, actorPassword: ownerPassword, actorTotpCode: ownerTotpCode,
         username, password, totpSecret, totpCode,
       });
       break;
