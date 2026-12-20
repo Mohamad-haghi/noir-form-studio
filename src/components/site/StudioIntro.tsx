@@ -13,7 +13,7 @@ export function StudioIntro() {
             </Reveal>
             <Reveal delay={80}>
               <h2 className="display-xl mt-8 text-balance">
-                NOIR & FORM
+                <bdi dir="ltr">NOIR & FORM</bdi>
                 <br />
                 <span className="text-brand">آرایشگاه مردانه</span>
               </h2>
