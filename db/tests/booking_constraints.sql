@@ -51,7 +51,7 @@ BEGIN
   BEGIN
     INSERT INTO bookings (
       id, reference, barber_id, customer_name, customer_phone,
-      starts_at_utc, ends_at_utc, business_timezone, status, idempotency_key
+      starts_at_utc, ends_at_utc, business_timezone, status, idempotency_key, request_hash
     )
     VALUES (
       competing_booking_id,
@@ -90,7 +90,7 @@ BEGIN
   BEGIN
     INSERT INTO bookings (
       id, reference, barber_id, customer_name, customer_phone,
-      starts_at_utc, ends_at_utc, business_timezone, status, idempotency_key
+      starts_at_utc, ends_at_utc, business_timezone, status, idempotency_key, request_hash
     )
     VALUES (
       '00000000-0000-4000-8000-000000000003',
