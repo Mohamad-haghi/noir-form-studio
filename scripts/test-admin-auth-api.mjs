@@ -336,6 +336,11 @@ try {
     body: JSON.stringify({ action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday, isOpen: false, opensAt: null, closesAt: null }),
   });
   assert.equal(invalidScheduleCsrf.status, 403, "Schedule changes must reject invalid CSRF tokens");
+  const crossBarberHoursUpdate = await scheduleMutation({
+    action: "set_working_hours", barberId: barberBId, weekday: scheduleWeekday,
+    isOpen: true, opensAt: "09:00", closesAt: "23:00",
+  });
+  assert.equal(crossBarberHoursUpdate.status, 403, "A barber operator must not change another barber schedule");
   const scheduleConflict = await scheduleMutation({
     action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday,
     isOpen: false, opensAt: null, closesAt: null,
