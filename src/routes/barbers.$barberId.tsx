@@ -57,7 +57,7 @@ function BarberProfilePage() {
             </span>
           </Reveal>
           <Reveal delay={90}>
-            <p className="label text-brand">آرایشگر NOIR & FORM</p>
+            <p className="label text-brand">آرایشگر <bdi dir="ltr">NOIR & FORM</bdi></p>
             <h1 className="display-xl mt-5">{barber.name}</h1>
             <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
               برای هماهنگی نوبت و دریافت اطلاعات بیشتر، مستقیماً تماس بگیرید.
