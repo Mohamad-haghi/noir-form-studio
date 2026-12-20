@@ -27,6 +27,7 @@ const totpSecret = generateTotpSecret();
 const totpCode = generateTotp(totpSecret);
 let createdUserId;
 let createdBarberId;
+const createdBarberProfileId = `ci-bootstrap-barber-${randomUUID().slice(0, 8)}`;
 
 try {
   const attempts = await Promise.allSettled([
@@ -77,12 +78,14 @@ try {
   const actorTotpCode = generateTotp(totpSecret, actorTotpStep * 30_000);
   const barberTotpSecret = generateTotpSecret();
   const barberTotpCode = generateTotp(barberTotpSecret);
+  await sql`INSERT INTO barbers (id, display_name) VALUES (${createdBarberProfileId}, 'CI Bootstrap Barber')`;
   const barber = await createBarberOperatorAdmin({
     actorId: createdUserId,
     actorPassword: password,
     actorTotpCode,
     username: `${username}-barber`,
     password,
+    barberId: createdBarberProfileId,
     totpSecret: barberTotpSecret,
     totpCode: barberTotpCode,
   });
@@ -90,12 +93,13 @@ try {
   assert.equal(barber.identity.role, "barber_operator");
   assert.equal(barber.recoveryCodes.length, 10);
   const [storedBarber] = await sql`
-    SELECT password_hash, password_salt, mfa_secret_ciphertext, mfa_secret_iv,
+    SELECT password_hash, password_salt, barber_id, mfa_secret_ciphertext, mfa_secret_iv,
            mfa_secret_tag, mfa_enrolled_at, mfa_last_totp_step
     FROM admin_users
     WHERE id = ${createdBarberId}
   `;
   assert.ok(storedBarber.mfa_enrolled_at);
+  assert.equal(storedBarber.barber_id, createdBarberProfileId);
   assert.ok(storedBarber.mfa_last_totp_step !== null);
   assert.equal(
     await verifyAdminPassword(password, storedBarber.password_salt, storedBarber.password_hash),
@@ -116,6 +120,7 @@ try {
       actorTotpCode,
       username: `${username}-second-barber`,
       password,
+      barberId: createdBarberProfileId,
       totpSecret: barberTotpSecret,
       totpCode: barberTotpCode,
     }),
@@ -136,6 +141,7 @@ try {
 } finally {
   if (createdBarberId) await sql`DELETE FROM admin_users WHERE id = ${createdBarberId}`;
   if (createdUserId) await sql`DELETE FROM admin_users WHERE id = ${createdUserId}`;
+  await sql`DELETE FROM barbers WHERE id = ${createdBarberProfileId}`;
   await sql.end();
   await closeDatabase();
 }

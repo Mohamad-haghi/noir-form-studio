@@ -116,6 +116,7 @@ export async function createBarberOperatorAdmin(input: {
   actorTotpCode: string;
   username: string;
   password: string;
+  barberId: string;
   totpSecret: string;
   totpCode: string;
 }) {
@@ -123,6 +124,9 @@ export async function createBarberOperatorAdmin(input: {
   const usernameNormalized = normalizeAdminUsername(username);
   if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(usernameNormalized)) {
     throw new BarberProvisionError("INVALID_USERNAME", "نام کاربری باید ۳ تا ۶۴ نویسه و شامل حروف لاتین، عدد، نقطه، خط تیره یا زیرخط باشد.");
+  }
+  if (typeof input.barberId !== "string" || input.barberId.trim().length < 1 || input.barberId.length > 64) {
+    throw new BarberProvisionError("INVALID_BARBER", "یک آرایشگر معتبر باید به حساب متصل شود.");
   }
   if (input.password.length < 12 || input.password.length > 256) {
     throw new BarberProvisionError("INVALID_PASSWORD", "رمز عبور باید حداقل ۱۲ و حداکثر ۲۵۶ نویسه داشته باشد.");
@@ -186,6 +190,11 @@ export async function createBarberOperatorAdmin(input: {
         throw new BarberProvisionError("OWNER_REQUIRED", "فقط مالک فعال می‌تواند حساب آرایشگر ایجاد کند.");
       }
 
+      const [barber] = await tx`
+        SELECT id FROM barbers WHERE id = ${input.barberId} AND is_active = TRUE FOR UPDATE
+      `;
+      if (!barber) throw new BarberProvisionError("BARBER_NOT_FOUND", "آرایشگر انتخاب‌شده پیدا نشد یا غیرفعال است.");
+
       const consumedOwnerStep = await tx`
         UPDATE admin_users
         SET mfa_last_totp_step = ${actorTotpStep}, updated_at = NOW()
@@ -201,13 +210,13 @@ export async function createBarberOperatorAdmin(input: {
 
       const inserted = await tx`
         INSERT INTO admin_users (
-          id, username, username_normalized, password_hash, password_salt, role,
+          id, username, username_normalized, password_hash, password_salt, role, barber_id,
           mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at,
           mfa_last_totp_step
         )
         VALUES (
           ${userId}, ${username}, ${usernameNormalized},
-          ${passwordRecord.hash}, ${passwordRecord.salt}, 'barber_operator',
+          ${passwordRecord.hash}, ${passwordRecord.salt}, 'barber_operator', ${input.barberId},
           ${encryptedSecret.ciphertext}, ${encryptedSecret.iv}, ${encryptedSecret.tag},
           NOW(), ${operatorTotpStep}
         )

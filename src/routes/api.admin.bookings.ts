@@ -36,7 +36,7 @@ export const Route = createFileRoute("/api/admin/bookings")({
       GET: async ({ request }) => {
         const headers = { "Cache-Control": "no-store", Pragma: "no-cache" };
         try {
-          await requireOperationalAdmin(request);
+          const session = await requireOperationalAdmin(request);
           const url = new URL(request.url);
           const parsed = querySchema.safeParse({
             from: url.searchParams.get("from") ?? undefined,
@@ -101,6 +101,7 @@ export const Route = createFileRoute("/api/admin/bookings")({
               (${from ?? null}::text IS NULL OR b.starts_at_utc >= (${from ?? null}::date::timestamp AT TIME ZONE 'Asia/Tehran'))
               AND (${to ?? null}::text IS NULL OR b.starts_at_utc < ((${to ?? null}::date + 1)::timestamp AT TIME ZONE 'Asia/Tehran'))
               AND (${status} = 'all' OR b.status = ${status})
+              AND (${session.identity.barberId}::text IS NULL OR b.barber_id = ${session.identity.barberId})
             GROUP BY b.id, barber.display_name
             ORDER BY b.starts_at_utc ASC
             LIMIT 200
@@ -144,7 +145,10 @@ export const Route = createFileRoute("/api/admin/bookings")({
                 (starts_at_utc >= NOW() + INTERVAL '12 hours') AS "canCancel",
                 (ends_at_utc <= NOW()) AS "canComplete",
                 (starts_at_utc <= NOW() - INTERVAL '10 minutes') AS "canMarkNoShow"
-              FROM bookings WHERE id = ${bookingId} FOR UPDATE
+              FROM bookings
+              WHERE id = ${bookingId}
+                AND (${session.identity.barberId}::text IS NULL OR barber_id = ${session.identity.barberId})
+              FOR UPDATE
             `;
             const booking = rows[0];
             if (!booking) throw new BookingMutationError("BOOKING_NOT_FOUND", 404, "رزرو موردنظر پیدا نشد.");
@@ -154,7 +158,8 @@ export const Route = createFileRoute("/api/admin/bookings")({
             if (action === "complete" && !booking["canComplete"]) throw new BookingMutationError("BOOKING_NOT_FINISHED", 409, "ثبت پایان خدمت پیش از زمان پایان نوبت مجاز نیست.");
             if (action === "no_show" && !booking["canMarkNoShow"]) throw new BookingMutationError("NO_SHOW_TOO_EARLY", 409, "ثبت عدم حضور فقط پس از گذشت ۱۰ دقیقه از زمان شروع نوبت مجاز است.");
             if (action === "cancel") await tx`DELETE FROM booking_slot_claims WHERE booking_id = ${bookingId}`;
-            await tx`UPDATE bookings SET status = ${nextStatus}, updated_at = NOW() WHERE id = ${bookingId} AND status = 'confirmed'`;
+            await tx`UPDATE bookings SET status = ${nextStatus}, updated_at = NOW() WHERE id = ${bookingId} AND status = 'confirmed'
+                AND (${session.identity.barberId}::text IS NULL OR barber_id = ${session.identity.barberId})`;
             await tx`
               INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
               VALUES (${randomUUID()}, ${session.identity.id}, ${"admin.booking." + action}, 'booking', ${bookingId})

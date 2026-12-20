@@ -23,6 +23,8 @@ assert.ok(process.env["ADMIN_MFA_ENCRYPTION_KEY"], "CI MFA encryption key is req
 const sql = postgres(databaseUrl, { max: 2, prepare: false });
 const userId = randomUUID();
 const barberUserId = randomUUID();
+const barberAId = `ci-auth-a-${barberUserId.slice(0, 8)}`;
+const barberBId = `ci-auth-b-${barberUserId.slice(0, 8)}`;
 const lifecycleBookingIds = [];
 const barberUsername = `ci-barber-${barberUserId.slice(0, 8)}`;
 const barberPassword = "CI-only-barber-passphrase-2026!";
@@ -72,6 +74,12 @@ async function login(totpCode, requestOrigin = origin) {
 
 try {
   await sql`
+    INSERT INTO barbers (id, display_name) VALUES
+      (${barberAId}, 'CI Barber A'),
+      (${barberBId}, 'CI Barber B')
+  `;
+
+  await sql`
     INSERT INTO admin_users (
       id, username, username_normalized, password_hash, password_salt, role,
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
@@ -83,11 +91,11 @@ try {
 
   await sql`
     INSERT INTO admin_users (
-      id, username, username_normalized, password_hash, password_salt, role,
+      id, username, username_normalized, password_hash, password_salt, role, barber_id,
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
     ) VALUES (
       ${barberUserId}, ${barberUsername}, ${barberUsername},
-      ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator',
+      ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator', ${barberAId},
       ${barberEncrypted.ciphertext}, ${barberEncrypted.iv}, ${barberEncrypted.tag}, NOW()
     )
   `;
@@ -128,6 +136,7 @@ try {
   assert.equal(me.status, 200);
   const mePayload = await me.json();
   assert.equal(mePayload.user.id, userId);
+  assert.equal(mePayload.user.barberId, null, "Owner identity must not be linked to a barber");
 
   const csrfToken = cookieValue(setCookies, "haghi_admin_csrf");
   const invalidCsrf = await fetch(new URL("/api/admin/auth/logout", origin), {
@@ -157,7 +166,33 @@ try {
 
   const barberLogin = await loginAs(barberUsername, barberPassword, generateTotp(barberTotpSecret));
   assert.equal(barberLogin.status, 200);
+  const barberLoginPayload = await barberLogin.clone().json();
+  assert.equal(barberLoginPayload.user.barberId, barberAId, "Login identity must include its linked barber");
   const barberCookies = cookiesFrom(barberLogin);
+
+  const ownBookingId = randomUUID();
+  const foreignBookingId = randomUUID();
+  const scopeDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(Date.now() + 2 * 24 * 60 * 60_000));
+  const scopeBookingStart = new Date(`${scopeDate}T12:00:00+03:30`);
+  const scopeBookingEnd = new Date(scopeBookingStart.getTime() + 60 * 60_000);
+  lifecycleBookingIds.push(ownBookingId, foreignBookingId);
+  for (const [id, barberId, customerName] of [
+    [ownBookingId, barberAId, "CI Own Barber Customer"],
+    [foreignBookingId, barberBId, "CI Other Barber Customer"],
+  ]) {
+    await sql`
+      INSERT INTO bookings (
+        id, reference, barber_id, customer_name, customer_phone, customer_note,
+        starts_at_utc, ends_at_utc, business_timezone, status, idempotency_key, request_hash
+      ) VALUES (
+        ${id}, ${"CI-SCOPE-" + id.slice(0, 12)}, ${barberId}, ${customerName},
+        '+989351112233', 'scope isolation test', ${scopeBookingStart}, ${scopeBookingEnd},
+        'Asia/Tehran', 'confirmed', ${randomUUID()}, 'ci-scope-isolation'
+      )
+    `;
+  }
 
   const unauthorizedBookings = await fetch(new URL("/api/admin/bookings", origin));
   assert.equal(unauthorizedBookings.status, 401, "Admin bookings must reject unauthenticated requests");
@@ -168,6 +203,8 @@ try {
   assert.equal(operationalBookings.headers.get("cache-control"), "no-store");
   const bookingsPayload = await operationalBookings.json();
   assert.ok(Array.isArray(bookingsPayload.bookings));
+  assert.ok(bookingsPayload.bookings.some((booking) => booking.id === ownBookingId), "A barber operator must see their own booking");
+  assert.ok(!bookingsPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber operator must not see another barber booking");
   const invalidBookingsFilter = await fetch(new URL("/api/admin/bookings?from=2026-12-22&to=2026-12-01", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -178,6 +215,12 @@ try {
   const operationalSession = await requireOperationalAdmin(barberRequest);
   assert.equal(operationalSession.identity.role, "barber_operator");
   const barberCsrf = cookieValue(barberCookies, "haghi_admin_csrf");
+  const foreignBookingMutation = await fetch(new URL("/api/admin/bookings", origin), {
+    method: "PATCH",
+    headers: { origin, cookie: cookieHeader(barberCookies), "content-type": "application/json", "x-csrf-token": barberCsrf },
+    body: JSON.stringify({ bookingId: foreignBookingId, action: "cancel" }),
+  });
+  assert.equal(foreignBookingMutation.status, 404, "A barber operator must not mutate another barber booking");
 
   const unauthorizedServices = await fetch(new URL("/api/admin/services", origin));
   assert.equal(unauthorizedServices.status, 401, "Admin services must reject unauthenticated requests");
@@ -213,21 +256,11 @@ try {
     body: JSON.stringify({ serviceId: "haircut", durationMinutes, isActive }),
   });
   const changedServiceResponse = await updateService(75, false);
-  assert.equal(changedServiceResponse.status, 200, "Barber operators may update shared service settings");
-  const changedService = (await changedServiceResponse.json()).service;
-  assert.equal(changedService.durationMinutes, 75);
-  assert.equal(changedService.isActive, false);
-  const serviceAudit = await sql`
-    SELECT id FROM admin_audit_events
-    WHERE action = 'admin.service.update' AND entity_type = 'service' AND entity_id = 'haircut'
-  `;
-  assert.ok(serviceAudit.length > 0, "Service updates must create an admin audit event");
-  const restoredServiceResponse = await updateService(60, true);
-  assert.equal(restoredServiceResponse.status, 200, "Service settings can be restored after the test");
+  assert.equal(changedServiceResponse.status, 403, "Barber operators must not change the shared service catalog");
 
-  const unauthorizedCalendar = await fetch(new URL("/api/admin/calendar?from=2026-12-21&to=2026-12-22", origin));
+  const unauthorizedCalendar = await fetch(new URL(`/api/admin/calendar?from=${scopeDate}&to=${scopeDate}`, origin));
   assert.equal(unauthorizedCalendar.status, 401, "The shared calendar must reject unauthenticated requests");
-  const operationalCalendar = await fetch(new URL("/api/admin/calendar?from=2026-12-21&to=2026-12-22", origin), {
+  const operationalCalendar = await fetch(new URL(`/api/admin/calendar?from=${scopeDate}&to=${scopeDate}`, origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
   assert.equal(operationalCalendar.status, 200, "Barber operators must read the shared calendar");
@@ -235,10 +268,12 @@ try {
   const calendarPayload = await operationalCalendar.json();
   assert.equal(calendarPayload.range.timezone, "Asia/Tehran");
   assert.ok(Array.isArray(calendarPayload.bookings));
+  assert.ok(calendarPayload.bookings.some((booking) => booking.id === ownBookingId), "A barber calendar must include its own booking");
+  assert.ok(!calendarPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber calendar must exclude other barbers bookings");
   assert.ok(Array.isArray(calendarPayload.workingHours));
   assert.ok(Array.isArray(calendarPayload.exceptions));
-  assert.ok(calendarPayload.workingHours.some((hours) => hours.barberId === "vahid-haghi"));
-  assert.ok(calendarPayload.workingHours.some((hours) => hours.barberId === "omid-haghi"));
+  assert.ok(calendarPayload.workingHours.every((hours) => hours.barberId === barberAId), "Operators may only read their own working hours");
+  assert.ok(calendarPayload.exceptions.every((exception) => exception.barberId === null || exception.barberId === barberAId), "Operators may read global and own exceptions only");
   const invalidCalendarRange = await fetch(new URL("/api/admin/calendar?from=2026-12-23&to=2026-12-01", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -248,8 +283,7 @@ try {
   });
   assert.equal(oversizedCalendarRange.status, 400, "The shared calendar must cap date ranges");
 
-  const [testBarber] = await sql`SELECT id FROM barbers ORDER BY id LIMIT 1`;
-  assert.ok(testBarber, "A seeded barber is required for booking lifecycle tests");
+  const testBarber = { id: barberAId };
 
   const scheduleTestBookingId = randomUUID();
   const tehranDateParts = new Intl.DateTimeFormat("en-CA", {
@@ -302,6 +336,11 @@ try {
     body: JSON.stringify({ action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday, isOpen: false, opensAt: null, closesAt: null }),
   });
   assert.equal(invalidScheduleCsrf.status, 403, "Schedule changes must reject invalid CSRF tokens");
+  const crossBarberHoursUpdate = await scheduleMutation({
+    action: "set_working_hours", barberId: barberBId, weekday: scheduleWeekday,
+    isOpen: true, opensAt: "09:00", closesAt: "23:00",
+  });
+  assert.equal(crossBarberHoursUpdate.status, 403, "A barber operator must not change another barber schedule");
   const scheduleConflict = await scheduleMutation({
     action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday,
     isOpen: false, opensAt: null, closesAt: null,
@@ -331,7 +370,7 @@ try {
     endsAt: new Date(scheduleTestEnd.getTime() + 10 * 60_000).toISOString(),
     reason: "CI global conflict check",
   });
-  assert.equal(globalOverlapException.status, 409, "A salon-wide exception must not overlap any barber's confirmed booking");
+  assert.equal(globalOverlapException.status, 403, "An operator must not create salon-wide exceptions");
   const exceptionStart = new Date(Date.now() + 5 * 24 * 60 * 60_000);
   const exceptionEnd = new Date(exceptionStart.getTime() + 60 * 60_000);
   const createdExceptionResponse = await scheduleMutation({
@@ -483,7 +522,37 @@ try {
   const ownerUsersPayload = await ownerUsersResponse.json();
   assert.ok(ownerUsersPayload.users.some((item) => item.id === userId));
   assert.ok(ownerUsersPayload.users.some((item) => item.id === barberUserId));
+  const linkedOperator = ownerUsersPayload.users.find((item) => item.id === barberUserId);
+  assert.equal(linkedOperator.barberId, barberAId, "Owner account listing must show the operator barber association");
   assert.ok(!JSON.stringify(ownerUsersPayload).includes("password_hash"), "Account listing must never expose password hashes");
+
+  const ownerBookingsResponse = await fetch(new URL("/api/admin/bookings", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(ownerBookingsResponse.status, 200);
+  const ownerBookings = (await ownerBookingsResponse.json()).bookings;
+  assert.ok(ownerBookings.some((booking) => booking.id === ownBookingId));
+  assert.ok(ownerBookings.some((booking) => booking.id === foreignBookingId), "Owner must retain visibility across all barbers");
+  const ownerCalendarResponse = await fetch(new URL(`/api/admin/calendar?from=${scopeDate}&to=${scopeDate}`, origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(ownerCalendarResponse.status, 200);
+  const ownerCalendar = await ownerCalendarResponse.json();
+  assert.ok(ownerCalendar.bookings.some((booking) => booking.id === ownBookingId));
+  assert.ok(ownerCalendar.bookings.some((booking) => booking.id === foreignBookingId), "Owner calendar must include all barbers");
+  const ownerServiceUpdate = await fetch(new URL("/api/admin/services", origin), {
+    method: "PATCH",
+    headers: { origin, cookie: cookieHeader(ownerCookies), "content-type": "application/json", "x-csrf-token": ownerCsrf },
+    body: JSON.stringify({ serviceId: "haircut", durationMinutes: 65 }),
+  });
+  assert.equal(ownerServiceUpdate.status, 200, "Owner must retain shared service catalog control");
+  const ownerServiceRestore = await fetch(new URL("/api/admin/services", origin), {
+    method: "PATCH",
+    headers: { origin, cookie: cookieHeader(ownerCookies), "content-type": "application/json", "x-csrf-token": ownerCsrf },
+    body: JSON.stringify({ serviceId: "haircut", durationMinutes: 60 }),
+  });
+  assert.equal(ownerServiceRestore.status, 200);
+
   const barberUsersResponse = await fetch(new URL("/api/admin/users", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -533,6 +602,7 @@ try {
 } finally {
   for (const bookingId of lifecycleBookingIds) await sql`DELETE FROM bookings WHERE id = ${bookingId}`;
   await sql`DELETE FROM admin_users WHERE id IN (${userId}, ${barberUserId})`;
+  await sql`DELETE FROM barbers WHERE id IN (${barberAId}, ${barberBId})`;
   const secret = process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"];
   const usernameHash = createHmac("sha256", secret).update(username).digest("hex");
   const barberUsernameHash = createHmac("sha256", secret).update(barberUsername).digest("hex");
