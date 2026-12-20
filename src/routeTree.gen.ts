@@ -141,6 +141,7 @@ export interface FileRoutesById {
   '/api/admin/bookings': typeof ApiAdminBookingsRoute
   '/api/admin/services': typeof ApiAdminServicesRoute
   '/api/admin/calendar': typeof ApiAdminCalendarRoute
+  '/api/admin/schedule': typeof ApiAdminScheduleRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
