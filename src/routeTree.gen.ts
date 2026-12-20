@@ -75,12 +75,6 @@ export interface FileRoutesByFullPath {
   '/api/admin/auth/login': typeof ApiAdminAuthLoginRoute
   '/api/admin/auth/me': typeof ApiAdminAuthMeRoute
   '/api/admin/auth/logout': typeof ApiAdminAuthLogoutRoute
-  '/api/admin/auth/login': typeof ApiAdminAuthLoginRoute
-  '/api/admin/auth/me': typeof ApiAdminAuthMeRoute
-  '/api/admin/auth/logout': typeof ApiAdminAuthLogoutRoute
-  '/api/admin/auth/login': typeof ApiAdminAuthLoginRoute
-  '/api/admin/auth/me': typeof ApiAdminAuthMeRoute
-  '/api/admin/auth/logout': typeof ApiAdminAuthLogoutRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -89,6 +83,9 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
+  '/api/admin/auth/login': typeof ApiAdminAuthLoginRoute
+  '/api/admin/auth/me': typeof ApiAdminAuthMeRoute
+  '/api/admin/auth/logout': typeof ApiAdminAuthLogoutRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +95,9 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
+  '/api/admin/auth/login': typeof ApiAdminAuthLoginRoute
+  '/api/admin/auth/me': typeof ApiAdminAuthMeRoute
+  '/api/admin/auth/logout': typeof ApiAdminAuthLogoutRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
