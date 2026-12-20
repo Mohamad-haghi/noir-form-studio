@@ -19,7 +19,7 @@ assert.ok(databaseUrl, "DATABASE_URL is required");
 assert.ok(process.env["ADMIN_MFA_ENCRYPTION_KEY"], "CI MFA encryption key is required");
 
 const sql = postgres(databaseUrl, { max: 2, prepare: false });
-const username = \`ci-bootstrap-\${randomUUID().slice(0, 8)}\`;
+const username = `ci-bootstrap-${randomUUID().slice(0, 8)}`;
 const password = "CI-only-owner-passphrase-2026!";
 const totpSecret = generateTotpSecret();
 const totpCode = generateTotp(totpSecret);
@@ -28,7 +28,7 @@ let createdUserId;
 try {
   const attempts = await Promise.allSettled([
     createInitialOwnerAdmin({ username, password, totpSecret, totpCode }),
-    createInitialOwnerAdmin({ username: \`\${username}-race\`, password, totpSecret, totpCode }),
+    createInitialOwnerAdmin({ username: `${username}-race`, password, totpSecret, totpCode }),
   ]);
   const successes = attempts.filter((result) => result.status === "fulfilled");
   const failures = attempts.filter((result) => result.status === "rejected");
@@ -44,12 +44,12 @@ try {
   assert.equal(created.recoveryCodes.length, 10);
   assert.equal(new Set(created.recoveryCodes).size, 10);
 
-  const [stored] = await sql\`
+  const [stored] = await sql`
     SELECT password_hash, password_salt, mfa_secret_ciphertext, mfa_secret_iv,
            mfa_secret_tag, mfa_enrolled_at, mfa_last_totp_step
     FROM admin_users
-    WHERE id = \${createdUserId}
-  \`;
+    WHERE id = ${createdUserId}
+  `;
   assert.ok(stored.mfa_enrolled_at);
   assert.equal(
     await verifyAdminPassword(password, stored.password_salt, stored.password_hash),
@@ -60,11 +60,11 @@ try {
     totpSecret,
   );
 
-  const recoveryRows = await sql\`
+  const recoveryRows = await sql`
     SELECT code_hash
     FROM admin_mfa_recovery_codes
-    WHERE admin_user_id = \${createdUserId}
-  \`;
+    WHERE admin_user_id = ${createdUserId}
+  `;
   assert.equal(recoveryRows.length, 10);
   for (const code of created.recoveryCodes) {
     assert.ok(recoveryRows.every((row) => row.code_hash !== code));
@@ -72,7 +72,7 @@ try {
 
   await assert.rejects(
     () => createInitialOwnerAdmin({
-      username: \`\${username}-second\`,
+      username: `${username}-second`,
       password,
       totpSecret,
       totpCode,
@@ -82,7 +82,7 @@ try {
 
   console.log("Secure owner bootstrap integration tests passed.");
 } finally {
-  if (createdUserId) await sql\`DELETE FROM admin_users WHERE id = \${createdUserId}\`;
+  if (createdUserId) await sql`DELETE FROM admin_users WHERE id = ${createdUserId}`;
   await sql.end();
   await closeDatabase();
 }
