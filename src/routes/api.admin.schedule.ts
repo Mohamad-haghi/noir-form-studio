@@ -206,7 +206,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
               `;
               await tx`
                 INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
-                VALUES (${randomUUID()}, ${session.identity.id}, 'admin.schedule.working_hours.update', 'barber_working_hours', ${input["barberId"] + ":" + input["weekday"]})
+                VALUES (${randomUUID()}, ${session.identity.id}, 'admin.schedule.working_hours.update', 'barber_working_hours', ${barberId + ":" + input["weekday"]})
               `;
               return { workingHours: rows[0] };
             }
