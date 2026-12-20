@@ -108,7 +108,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
     handlers: {
       GET: async ({ request }) => {
         try {
-          await requireOperationalAdmin(request);
+          const session = await requireOperationalAdmin(request);
           const sql = getDatabase();
           const [workingHours, exceptions] = await Promise.all([
             sql`
@@ -123,6 +123,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
               FROM barber_working_hours wh
               INNER JOIN barbers barber ON barber.id = wh.barber_id
               WHERE barber.is_active = TRUE
+                AND (${session.identity.barberId}::text IS NULL OR wh.barber_id = ${session.identity.barberId})
               ORDER BY barber.display_name, wh.weekday
             `,
             sql`
@@ -135,6 +136,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
                 se.reason
               FROM schedule_exceptions se
               LEFT JOIN barbers barber ON barber.id = se.barber_id
+              WHERE (${session.identity.barberId}::text IS NULL OR se.barber_id IS NULL OR se.barber_id = ${session.identity.barberId})
               ORDER BY se.starts_at_utc ASC
               LIMIT 500
             `,
@@ -166,12 +168,13 @@ export const Route = createFileRoute("/api/admin/schedule")({
           const result = await sql.begin(async (tx) => {
             const input = parsed.data;
             if (input["action"] === "set_working_hours") {
-              const barber = await tx`SELECT id FROM barbers WHERE id = ${input["barberId"]} AND is_active = TRUE FOR UPDATE`;
+              const barberId = session.identity.barberId ?? input["barberId"];
+              const barber = await tx`SELECT id FROM barbers WHERE id = ${barberId} AND is_active = TRUE FOR UPDATE`;
               if (barber.length === 0) throw new ScheduleMutationError("BARBER_NOT_FOUND", 404, "آرایشگر موردنظر پیدا نشد یا غیرفعال است.");
               const conflicts = await tx`
                 SELECT id
                 FROM bookings
-                WHERE barber_id = ${input["barberId"]}
+                WHERE barber_id = ${barberId}
                   AND status = 'confirmed'
                   AND starts_at_utc > NOW()
                   AND EXTRACT(DOW FROM (starts_at_utc AT TIME ZONE 'Asia/Tehran')) = ${input["weekday"]}
@@ -189,7 +192,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
               const rows = await tx`
                 INSERT INTO barber_working_hours (barber_id, weekday, is_open, opens_at, closes_at, timezone)
                 VALUES (
-                  ${input["barberId"]}, ${input["weekday"]}, ${input["isOpen"]},
+                  ${barberId}, ${input["weekday"]}, ${input["isOpen"]},
                   ${input["opensAt"]}, ${input["closesAt"]}, 'Asia/Tehran'
                 )
                 ON CONFLICT (barber_id, weekday) DO UPDATE
@@ -212,6 +215,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
               const rows = await tx`
                 DELETE FROM schedule_exceptions
                 WHERE id = ${input["exceptionId"]}
+                  AND (${session.identity.barberId}::text IS NULL OR barber_id = ${session.identity.barberId})
                 RETURNING id, barber_id AS "barberId"
               `;
               if (rows.length === 0) throw new ScheduleMutationError("EXCEPTION_NOT_FOUND", 404, "تعطیلی یا استثنای موردنظر پیدا نشد.");
@@ -223,8 +227,9 @@ export const Route = createFileRoute("/api/admin/schedule")({
             }
 
             assertValidInterval(input["startsAt"], input["endsAt"]);
-            if (input["barberId"]) {
-              const barber = await tx`SELECT id FROM barbers WHERE id = ${input["barberId"]} AND is_active = TRUE FOR UPDATE`;
+            const scopedBarberId = session.identity.barberId ?? input["barberId"];
+            if (scopedBarberId) {
+              const barber = await tx`SELECT id FROM barbers WHERE id = ${scopedBarberId} AND is_active = TRUE FOR UPDATE`;
               if (barber.length === 0) throw new ScheduleMutationError("BARBER_NOT_FOUND", 404, "آرایشگر موردنظر پیدا نشد یا غیرفعال است.");
             } else {
               // Global exceptions serialize against booking creation for every active barber.
@@ -234,7 +239,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
               SELECT id
               FROM bookings
               WHERE status = 'confirmed'
-                AND (${input["barberId"]}::text IS NULL OR barber_id = ${input["barberId"]})
+                AND (${scopedBarberId}::text IS NULL OR barber_id = ${scopedBarberId})
                 AND starts_at_utc < ${input["endsAt"]}::timestamptz
                 AND ends_at_utc > ${input["startsAt"]}::timestamptz
               LIMIT 1
@@ -248,7 +253,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
               const id = randomUUID();
               const rows = await tx`
                 INSERT INTO schedule_exceptions (id, barber_id, starts_at_utc, ends_at_utc, reason)
-                VALUES (${id}, ${input["barberId"]}, ${input["startsAt"]}, ${input["endsAt"]}, ${input["reason"]})
+                VALUES (${id}, ${scopedBarberId}, ${input["startsAt"]}, ${input["endsAt"]}, ${input["reason"]})
                 RETURNING id, barber_id AS "barberId", starts_at_utc AS "startsAt", ends_at_utc AS "endsAt", reason
               `;
               await tx`
@@ -260,11 +265,12 @@ export const Route = createFileRoute("/api/admin/schedule")({
 
             const rows = await tx`
               UPDATE schedule_exceptions
-              SET barber_id = ${input["barberId"]},
+              SET barber_id = ${scopedBarberId},
                   starts_at_utc = ${input["startsAt"]},
                   ends_at_utc = ${input["endsAt"]},
                   reason = ${input["reason"]}
               WHERE id = ${input["exceptionId"]}
+                AND (${session.identity.barberId}::text IS NULL OR barber_id = ${session.identity.barberId})
               RETURNING id, barber_id AS "barberId", starts_at_utc AS "startsAt", ends_at_utc AS "endsAt", reason
             `;
             if (rows.length === 0) throw new ScheduleMutationError("EXCEPTION_NOT_FOUND", 404, "تعطیلی یا استثنای موردنظر پیدا نشد.");
