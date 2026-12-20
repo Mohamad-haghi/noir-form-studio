@@ -202,7 +202,7 @@ export async function loginAdmin(input: { username: string; password: string } &
   const absoluteExpiry = new Date(now.getTime() + ABSOLUTE_SESSION_MS);
 
   const identity = await db.begin(async (tx) => {
-    let consumed: Array<{ id: string; username: string; role: "owner_admin" | "barber_operator"; barber_id: string | null }>;
+    let consumed: Array<{ id: string; username: string; role: "owner_admin" | "barber_operator"; barberId: string | null }>;
     if (recoveryCodeHash) {
       const recovery = await tx`
         UPDATE admin_mfa_recovery_codes
@@ -217,7 +217,7 @@ export async function loginAdmin(input: { username: string; password: string } &
         UPDATE admin_users
         SET last_login_at = NOW(), updated_at = NOW()
         WHERE id = ${user.id} AND is_active = TRUE
-        RETURNING id, username, role, barber_id
+        RETURNING id, username, role, barber_id AS "barberId"
       `;
     } else {
       consumed = await tx`
