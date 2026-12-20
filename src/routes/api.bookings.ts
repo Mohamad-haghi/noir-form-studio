@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { BookingApiError, createBooking } from "@/lib/booking/booking-api.server";
 
+const MAX_BODY_BYTES = 16 * 1024;
+
 const bookingRequestSchema = z.object({
   barberId: z.string().trim().min(1).max(64),
   serviceIds: z.array(z.string().trim().min(1).max(64)).min(1).max(8)
@@ -14,10 +16,91 @@ const bookingRequestSchema = z.object({
   customerNote: z.string().trim().max(500).optional().default(""),
 });
 
+function getTrustedPublicOrigin(): string | null {
+  const configured = process.env["APP_PUBLIC_ORIGIN"];
+  if (!configured) return null;
+
+  try {
+    const url = new URL(configured);
+    if (
+      (url.protocol !== "https:" && url.protocol !== "http:") ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash
+    ) {
+      return null;
+    }
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+async function readJsonBody(request: Request): Promise<unknown> {
+  const contentLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    throw new BookingApiError("BODY_TOO_LARGE", 413, "حجم اطلاعات ارسالی بیش از حد مجاز است.");
+  }
+
+  const reader = request.body?.getReader();
+  if (!reader) {
+    throw new BookingApiError("INVALID_JSON", 400, "اطلاعات ارسالی قابل خواندن نیست.");
+  }
+
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel();
+        throw new BookingApiError("BODY_TOO_LARGE", 413, "حجم اطلاعات ارسالی بیش از حد مجاز است.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return JSON.parse(new TextDecoder().decode(body)) as unknown;
+  } catch {
+    throw new BookingApiError("INVALID_JSON", 400, "اطلاعات ارسالی قابل خواندن نیست.");
+  }
+}
+
 export const Route = createFileRoute("/api/bookings")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const publicOrigin = getTrustedPublicOrigin();
+        const origin = request.headers.get("origin");
+        if (!publicOrigin || !origin || origin !== publicOrigin) {
+          return Response.json(
+            { error: { code: "INVALID_ORIGIN", message: "مبدأ درخواست معتبر نیست." } },
+            { status: 403 },
+          );
+        }
+
+        const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+        if (contentType !== "application/json") {
+          return Response.json(
+            { error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "نوع اطلاعات ارسالی پشتیبانی نمی‌شود." } },
+            { status: 415 },
+          );
+        }
+
         const idempotencyKey = request.headers.get("Idempotency-Key") ?? "";
         if (!z.string().uuid().safeParse(idempotencyKey).success) {
           return Response.json(
@@ -28,11 +111,14 @@ export const Route = createFileRoute("/api/bookings")({
 
         let payload: unknown;
         try {
-          payload = await request.json();
-        } catch {
+          payload = await readJsonBody(request);
+        } catch (error) {
+          const apiError = error instanceof BookingApiError
+            ? error
+            : new BookingApiError("INVALID_JSON", 400, "اطلاعات ارسالی قابل خواندن نیست.");
           return Response.json(
-            { error: { code: "INVALID_JSON", message: "اطلاعات ارسالی قابل خواندن نیست." } },
-            { status: 400 },
+            { error: { code: apiError.code, message: apiError.message } },
+            { status: apiError.status },
           );
         }
 
