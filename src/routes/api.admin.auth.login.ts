@@ -4,11 +4,18 @@ import { z } from "zod";
 import { AdminAuthError, isTrustedAdminOrigin, loginAdmin } from "@/lib/admin/auth-session.server";
 
 const MAX_BODY_BYTES = 16 * 1024;
-const loginSchema = z.object({
-  username: z.string().trim().min(3).max(64),
-  password: z.string().min(1).max(256),
-  totpCode: z.string().regex(/^\d{6}$/),
-}).strict();
+const loginSchema = z.union([
+  z.object({
+    username: z.string().trim().min(3).max(64),
+    password: z.string().min(1).max(256),
+    totpCode: z.string().regex(/^\d{6}$/),
+  }).strict(),
+  z.object({
+    username: z.string().trim().min(3).max(64),
+    password: z.string().min(1).max(256),
+    recoveryCode: z.string().min(32).max(64),
+  }).strict(),
+]);
 
 async function readJson(request: Request) {
   const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
