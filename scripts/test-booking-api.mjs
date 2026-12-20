@@ -15,10 +15,22 @@ const rateLimitPhone = "0935 222 3333";
 const normalizedRateLimitPhone = "+989352223333";
 const rateLimitPhoneHash = createHmac("sha256", rateLimitSecret).update(normalizedRateLimitPhone).digest("hex");
 const baseUrl = "http://127.0.0.1:3000";
+const businessDateOffset = (offsetDays) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return new Date(Date.UTC(
+    Number(values.year), Number(values.month) - 1, Number(values.day) + offsetDays,
+  )).toISOString().slice(0, 10);
+};
+const bookingDate = businessDateOffset(1);
+const pastBookingDate = businessDateOffset(-1);
+const tooFarBookingDate = businessDateOffset(21);
 const requestBody = {
   barberId: "vahid-haghi",
   serviceIds: [serviceId],
-  date: "2026-12-21",
+  date: bookingDate,
   time: "09:00",
   customerName: "مشتری آزمایشی",
   customerPhone: "0935 111 2222",
@@ -168,10 +180,18 @@ try {
     ON CONFLICT (barber_id, service_id) DO NOTHING
   `;
 
-  const availabilityUrl = `${baseUrl}/api/booking/availability?barberId=vahid-haghi&date=2026-12-21&serviceIds=${serviceId}`;
+  const availabilityUrl = `${baseUrl}/api/booking/availability?barberId=vahid-haghi&date=${bookingDate}&serviceIds=${serviceId}`;
   const beforeResponse = await fetch(availabilityUrl);
   assert.equal(beforeResponse.status, 200, "availability endpoint should respond");
   assert.equal(beforeResponse.headers.get("cache-control"), "no-store", "availability responses must not be cached");
+  for (const date of [pastBookingDate, tooFarBookingDate]) {
+    const outOfWindowResponse = await fetch(`${baseUrl}/api/booking/availability?barberId=vahid-haghi&date=${date}&serviceIds=${serviceId}`);
+    assert.equal(outOfWindowResponse.status, 400, "availability must reject dates outside the public booking horizon");
+    assert.equal((await outOfWindowResponse.json()).error.code, "DATE_OUT_OF_RANGE");
+  }
+  const farFutureBooking = await postBooking(randomUUID(), { ...requestBody, date: tooFarBookingDate });
+  assert.equal(farFutureBooking.status, 400, "booking creation must enforce the same date horizon");
+  assert.equal((await farFutureBooking.json()).error.code, "DATE_OUT_OF_RANGE");
   const before = await beforeResponse.json();
   assert.ok(before.slots.some((slot) => slot.time === "09:00"), "09:00 should initially be available");
 
