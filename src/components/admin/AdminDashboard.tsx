@@ -359,7 +359,7 @@ export function AdminDashboard() {
 
         <nav className="no-scrollbar mt-6 flex gap-2 overflow-x-auto border-b border-border pb-3">
           {(Object.keys(tabNames) as Tab[]).filter((key) => key !== "users" || user.role === "owner_admin").map((key) => (
-            <button key={key} onClick={() => setTab(key)} className={`shrink-0 px-4 py-2 text-sm transition-colors ${tab === key ? "bg-brand text-brand-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{tabNames[key]}</button>
+            <button key={key} onClick={() => setTab(key)} className={`shrink-0 px-4 py-2 text-sm transition-colors ${tab === key ? "bg-brand text-brand-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{key === "calendar" && user.role === "barber_operator" ? "تقویم من" : tabNames[key]}</button>
           ))}
         </nav>
 
@@ -465,15 +465,21 @@ export function AdminDashboard() {
 
         {tab === "services" && (
           <section className="mt-7">
-            <h2 className="mb-2 text-lg font-bold">مدیریت خدمات</h2>
-            <p className="mb-5 text-sm text-muted-foreground">مدت هر خدمت و فعال یا غیرفعال بودن آن قابل تنظیم است. قیمت در این سامانه ثبت نمی‌شود.</p>
+            <h2 className="mb-2 text-lg font-bold">{user.role === "owner_admin" ? "مدیریت خدمات" : "خدمات قابل ارائه من"}</h2>
+            <p className="mb-5 text-sm text-muted-foreground">{user.role === "owner_admin" ? "مدت هر خدمت و فعال یا غیرفعال بودن آن قابل تنظیم است. قیمت در این سامانه ثبت نمی‌شود." : "فقط خدمات اختصاص‌یافته به حساب شما نمایش داده می‌شود. تغییر کاتالوگ مشترک در اختیار مالک است."}</p>
             <div className="space-y-3">{services.map((service) => <article key={service.id} className="grid gap-4 border border-border bg-surface p-4 sm:grid-cols-[1fr_130px_110px_auto] sm:items-center">
               <div><h3 className="font-semibold">{service.name}</h3><p className="mt-1 text-xs text-muted-foreground">{service.description}</p></div>
-              <label className="text-xs text-muted-foreground">مدت (دقیقه)
-                <input type="number" min="15" max="240" step="5" value={service.durationMinutes} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, durationMinutes: Number(event.target.value) } : item))} className="mt-1 h-10 w-full border border-border bg-background px-2 text-left" dir="ltr" />
-              </label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={service.isActive} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, isActive: event.target.checked } : item))} />فعال</label>
-              <button onClick={() => void saveService(service)} disabled={busy} className="h-10 border border-brand px-4 text-sm text-brand disabled:opacity-50">ذخیره</button>
+              {user.role === "owner_admin" ? (
+                <>
+                  <label className="text-xs text-muted-foreground">مدت (دقیقه)
+                    <input type="number" min="15" max="240" step="5" value={service.durationMinutes} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, durationMinutes: Number(event.target.value) } : item))} className="mt-1 h-10 w-full border border-border bg-background px-2 text-left" dir="ltr" />
+                  </label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={service.isActive} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, isActive: event.target.checked } : item))} />فعال</label>
+                  <button onClick={() => void saveService(service)} disabled={busy} className="h-10 border border-brand px-4 text-sm text-brand disabled:opacity-50">ذخیره</button>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">{new Intl.NumberFormat("fa-IR").format(service.durationMinutes)} دقیقه · {service.isActive ? "فعال" : "غیرفعال"}</p>
+              )}
             </article>)}</div>
           </section>
         )}
@@ -497,7 +503,7 @@ export function AdminDashboard() {
               <form onSubmit={createException} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">محدوده
                   <select value={exceptionBarber} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
-                    <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>
+                    {user.role === "owner_admin" && <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>}
                     {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
                   </select>
                 </label>
