@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import postgres from "postgres";
+
+const connectionString = process.env["DATABASE_URL"];
+if (!connectionString) throw new Error("DATABASE_URL is required for booking API tests.");
+
+const sql = postgres(connectionString, { max: 2, prepare: false });
+const serviceId = "ci-api-test-service";
+const idempotencyKeys = [randomUUID(), randomUUID()];
+const baseUrl = "http://127.0.0.1:3000";
+const requestBody = {
+  barberId: "vahid-haghi",
+  serviceIds: [serviceId],
+  date: "2026-12-21",
+  time: "09:00",
+  customerName: "مشتری آزمایشی",
+  customerPhone: "0935 111 2222",
+  customerNote: "آزمون API رزرو",
+};
+
+async function postBooking(idempotencyKey, body = requestBody) {
+  return fetch(`${baseUrl}/api/bookings`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+try {
+  await sql`
+    INSERT INTO services (id, name, description, duration_minutes, is_active)
+    VALUES (${serviceId}, 'خدمت تست API', 'فقط برای تست CI', 30, TRUE)
+    ON CONFLICT (id) DO UPDATE
+      SET duration_minutes = EXCLUDED.duration_minutes,
+          is_active = TRUE
+  `;
+  await sql`
+    INSERT INTO barber_services (barber_id, service_id)
+    VALUES ('vahid-haghi', ${serviceId})
+    ON CONFLICT (barber_id, service_id) DO NOTHING
+  `;
+
+  const availabilityUrl = `${baseUrl}/api/booking/availability?barberId=vahid-haghi&date=2026-12-21&serviceIds=${serviceId}`;
+  const beforeResponse = await fetch(availabilityUrl);
+  assert.equal(beforeResponse.status, 200, "availability endpoint should respond");
+  const before = await beforeResponse.json();
+  assert.ok(before.slots.some((slot) => slot.time === "09:00"), "09:00 should initially be available");
+
+  const competingResponses = await Promise.all(
+    idempotencyKeys.map((key) => postBooking(key)),
+  );
+  const statuses = competingResponses.map((response) => response.status).sort();
+  assert.deepEqual(statuses, [201, 409], "exactly one concurrent booking must win");
+
+  const winnerIndex = competingResponses.findIndex((response) => response.status === 201);
+  const winnerKey = idempotencyKeys[winnerIndex];
+  const winnerBody = await competingResponses[winnerIndex].json();
+  assert.ok(winnerBody.booking.reference, "successful booking should return a reference");
+  assert.equal(winnerBody.replayed, false);
+
+  const replayResponse = await postBooking(winnerKey);
+  assert.equal(replayResponse.status, 200, "same idempotency key and payload should replay safely");
+  const replayBody = await replayResponse.json();
+  assert.equal(replayBody.booking.reference, winnerBody.booking.reference);
+  assert.equal(replayBody.replayed, true);
+
+  const changedPayload = { ...requestBody, time: "09:30" };
+  const reusedKeyResponse = await postBooking(winnerKey, changedPayload);
+  assert.equal(reusedKeyResponse.status, 409, "same idempotency key with a different payload must be rejected");
+  const reusedKeyBody = await reusedKeyResponse.json();
+  assert.equal(reusedKeyBody.error.code, "IDEMPOTENCY_KEY_REUSED");
+
+  const afterResponse = await fetch(availabilityUrl);
+  const after = await afterResponse.json();
+  assert.ok(!after.slots.some((slot) => slot.time === "09:00"), "confirmed booking must remove its occupied slot");
+
+  process.stdout.write("Booking API concurrency, idempotency and availability tests passed.\n");
+} finally {
+  for (const key of idempotencyKeys) {
+    await sql`DELETE FROM bookings WHERE idempotency_key = ${key}`;
+  }
+  await sql`DELETE FROM barber_services WHERE service_id = ${serviceId}`;
+  await sql`DELETE FROM services WHERE id = ${serviceId}`;
+  await sql.end({ timeout: 5 });
+}
