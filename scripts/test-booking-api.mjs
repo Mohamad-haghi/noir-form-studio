@@ -183,7 +183,20 @@ try {
     ON CONFLICT (barber_id, service_id) DO NOTHING
   `;
 
-  const availabilityUrl = `${baseUrl}/api/booking/availability?barberId=vahid-haghi&date=${bookingDate}&serviceIds=${serviceId}`;
+  const availabilityUrl = baseUrl + "/api/booking/availability?barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + serviceId;
+  const invalidAvailabilityQueries = [
+    "barberId=" + "x".repeat(65) + "&date=" + bookingDate + "&serviceIds=" + serviceId,
+    "barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + Array(9).fill(serviceId).join(","),
+    "barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + "x".repeat(65),
+    "barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + "x".repeat(520),
+    "barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + serviceId + "," + serviceId,
+  ];
+  for (const query of invalidAvailabilityQueries) {
+    const invalidResponse = await fetch(baseUrl + "/api/booking/availability?" + query);
+    assert.equal(invalidResponse.status, 400, "invalid or oversized availability queries must be rejected");
+    assert.equal(invalidResponse.headers.get("cache-control"), "no-store");
+  }
+
   const beforeResponse = await fetch(availabilityUrl);
   assert.equal(beforeResponse.status, 200, "availability endpoint should respond");
   assert.equal(beforeResponse.headers.get("cache-control"), "no-store", "availability responses must not be cached");
@@ -196,6 +209,7 @@ try {
   assert.equal(farFutureBooking.status, 400, "booking creation must enforce the same date horizon");
   assert.equal((await farFutureBooking.json()).error.code, "DATE_OUT_OF_RANGE");
   const before = await beforeResponse.json();
+  assert.ok(before.slots.length <= 48, "availability responses must remain bounded to at most 48 slots");
   assert.ok(before.slots.some((slot) => slot.time === "09:00"), "09:00 should initially be available");
 
   const competingResponses = await Promise.all(
