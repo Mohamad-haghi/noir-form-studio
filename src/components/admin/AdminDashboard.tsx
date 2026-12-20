@@ -18,7 +18,8 @@ type ScheduleException = {
 };
 type CalendarData = { bookings: Booking[]; workingHours: WorkingHour[]; exceptions: ScheduleException[] };
 type ScheduleData = { workingHours: WorkingHour[]; exceptions: ScheduleException[] };
-type Tab = "overview" | "bookings" | "calendar" | "services" | "schedule";
+type AdminAccount = { id: string; username: string; role: "owner_admin" | "barber_operator"; isActive: boolean; createdAt: string; lastLoginAt: string | null; mfaEnrolled: boolean };
+type Tab = "overview" | "bookings" | "calendar" | "services" | "schedule" | "users";
 
 const weekdayNames = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
 const statusNames: Record<Booking["status"], string> = {
@@ -77,6 +78,7 @@ export function AdminDashboard() {
   const [calendar, setCalendar] = useState<CalendarData | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [schedule, setSchedule] = useState<ScheduleData | null>(null);
+  const [adminUsers, setAdminUsers] = useState<AdminAccount[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -111,12 +113,18 @@ export function AdminDashboard() {
       setCalendar(calendarData as unknown as CalendarData);
       setServices((serviceData["services"] ?? []) as Service[]);
       setSchedule(scheduleData as unknown as ScheduleData);
+      if (user?.role === "owner_admin") {
+        const userData = await api("/api/admin/users");
+        setAdminUsers((userData["users"] ?? []) as AdminAccount[]);
+      } else {
+        setAdminUsers([]);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "دریافت اطلاعات پنل ممکن نشد.");
     } finally {
       setBusy(false);
     }
-  }, [api]);
+  }, [api, user]);
 
   const checkSession = useCallback(async () => {
     try {
@@ -163,7 +171,7 @@ export function AdminDashboard() {
     setBusy(true); setError(""); setNotice("");
     try {
       await api("/api/admin/auth/logout", { method: "POST" });
-      setUser(null); setBookings([]); setCalendar(null); setServices([]); setSchedule(null);
+      setUser(null); setBookings([]); setCalendar(null); setServices([]); setSchedule(null); setAdminUsers([]);
       setNotice("از حساب مدیریت خارج شدید.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "خروج انجام نشد.");
@@ -252,6 +260,20 @@ export function AdminDashboard() {
     finally { setBusy(false); }
   }
 
+  async function setAdminUserActive(account: AdminAccount, isActive: boolean) {
+    if (!window.confirm(isActive ? "این حساب دوباره فعال شود؟" : "این حساب غیرفعال شود؟ نشست‌های فعال آن نیز بسته می‌شوند.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/api/admin/users", {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: account.id, isActive }),
+      });
+      setNotice(isActive ? "حساب فعال شد." : "حساب غیرفعال و نشست‌های آن باطل شد.");
+      await loadData();
+    } catch (err) { setError(err instanceof Error ? err.message : "تغییر وضعیت حساب انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
   if (!authChecked) return <div className="flex min-h-[70vh] items-center justify-center text-sm text-muted-foreground">در حال بررسی نشست امن مدیریت…</div>;
 
   if (!user) return (
@@ -295,7 +317,7 @@ export function AdminDashboard() {
         </header>
 
         <nav className="no-scrollbar mt-6 flex gap-2 overflow-x-auto border-b border-border pb-3">
-          {(Object.keys(tabNames) as Tab[]).map((key) => (
+          {(Object.keys(tabNames) as Tab[]).filter((key) => key !== "users" || user.role === "owner_admin").map((key) => (
             <button key={key} onClick={() => setTab(key)} className={`shrink-0 px-4 py-2 text-sm transition-colors ${tab === key ? "bg-brand text-brand-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{tabNames[key]}</button>
           ))}
         </nav>
@@ -384,6 +406,18 @@ export function AdminDashboard() {
               </form>
               <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} /></div>
             </div>
+          </section>
+        )}
+
+        {tab === "users" && user.role === "owner_admin" && (
+          <section className="mt-7 space-y-5">
+            <div><h2 className="text-lg font-bold">حساب‌های مدیریت</h2><p className="mt-1 text-sm text-muted-foreground">این بخش فقط برای مالک قابل مشاهده است. غیرفعال‌سازی حساب، همه نشست‌های فعال آن را فوراً باطل می‌کند.</p></div>
+            <div className="space-y-3">{adminUsers.map((account) => <article key={account.id} className="grid gap-3 border border-border bg-surface p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
+              <div><p className="font-semibold" dir="ltr">{account.username}</p><p className="mt-1 text-xs text-muted-foreground">{account.role === "owner_admin" ? "مالک سایت" : "آرایشگر عملیاتی"} · {account.mfaEnrolled ? "تأیید دومرحله‌ای فعال" : "تأیید دومرحله‌ای ثبت نشده"}</p><p className="mt-1 text-xs text-muted-foreground">آخرین ورود: {account.lastLoginAt ? formatDate(account.lastLoginAt) + "، " + formatTime(account.lastLoginAt) : "هنوز وارد نشده"}</p></div>
+              <span className={`border px-3 py-1 text-xs ${account.isActive ? "border-emerald-500/30 text-emerald-300" : "border-red-500/30 text-red-300"}`}>{account.isActive ? "فعال" : "غیرفعال"}</span>
+              <button disabled={busy} onClick={() => void setAdminUserActive(account, !account.isActive)} className="h-10 border border-border px-4 text-sm disabled:opacity-50">{account.isActive ? "غیرفعال‌سازی" : "فعال‌سازی"}</button>
+            </article>)}</div>
+            <p className="border border-border p-4 text-sm leading-7 text-muted-foreground">ایجاد حساب جدید و تحویل امن اطلاعات اولیه ورود و MFA باید از فرایند provisioning امن مالک انجام شود؛ در این نسخه ثبت‌نام عمومی یا ساخت حساب با رمز پیش‌فرض وجود ندارد.</p>
           </section>
         )}
 
