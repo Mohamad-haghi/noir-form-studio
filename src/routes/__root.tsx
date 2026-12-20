@@ -21,10 +21,10 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-5">
       <div className="max-w-md">
-        <p className="label text-brand">404</p>
+        <p className="label text-brand">۴۰۴</p>
         <h1 className="display-xl mt-4">صفحه پیدا نشد</h1>
         <p className="mt-4 text-sm text-muted-foreground">
-          صفحه موردنظر پیدا نشد یا نشانی آن تغییر کرده است.
+          صفحه‌ای که به دنبال آن هستید پیدا نشد یا نشانی آن تغییر کرده است.
         </p>
         <Link
           to="/"
@@ -47,10 +47,10 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-5">
       <div className="max-w-md">
-        <p className="label text-brand">مشکلی پیش آمد</p>
-        <h1 className="display-lg mt-4">بارگذاری صفحه انجام نشد</h1>
+        <p className="label text-brand">خطایی رخ داد</p>
+        <h1 className="display-lg mt-4">بارگذاری صفحه با مشکل روبه‌رو شد</h1>
         <p className="mt-4 text-sm text-muted-foreground">
-          دوباره تلاش کنید یا برای هماهنگی نوبت با مجموعه تماس بگیرید.
+          لطفاً دوباره تلاش کنید یا برای هماهنگی نوبت با مجموعه تماس بگیرید.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button
