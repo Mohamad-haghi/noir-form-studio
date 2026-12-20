@@ -1,9 +1,7 @@
 /**
  * NOIR & FORM — single source of truth for all business content.
  *
- * Replace the values in this file to rebrand the whole site: nothing here is
- * referenced by design, only by data shape. All content below is fictional
- * demo data.
+ * Replace unverified content only after owner confirmation. Some portfolio, biography, service and testimonial entries remain provisional demo content.
  */
 
 import heroImage from "@/assets/hero.jpg";
@@ -91,20 +89,20 @@ export const business: BusinessInfo = {
   name: "Noir & Form",
   tagline: "Your style. Your signature.",
   shortDescription:
-    "A modern men's grooming studio in London built around precision, personal style and attention to detail.",
+    "A men's grooming studio in Mashhad focused on precision, personal style and attention to detail.",
   phone: "0935 359 7016",
   phoneHref: "tel:+989353597016",
-  whatsapp: "https://wa.me/442000000000",
-  instagram: "@noirandform",
-  instagramUrl: "https://instagram.com/noirandform",
-  email: "studio@noirandform.com",
+  whatsapp: "",
+  instagram: "",
+  instagramUrl: "",
+  email: "",
   address: {
-    line1: "24 West Avenue",
-    city: "London",
-    postcode: "W1A 0AX",
-    country: "United Kingdom",
+    line1: "بلوار پیروزی، میدان حافظ، جنب هتل آبان",
+    city: "مشهد",
+    postcode: "",
+    country: "ایران",
   },
-  mapQuery: "24 West Avenue, London",
+  mapQuery: "مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان",
   openingHours: [
     { label: "Saturday — Thursday", value: "09:00 — 23:00" },
     { label: "Friday & holidays", value: "By prior arrangement" },
@@ -344,7 +342,7 @@ export const testimonials: Testimonial[] = [
   {
     id: "t1",
     quote:
-      "First place in London where I didn't have to explain what I wanted twice. Alex read my hair in about thirty seconds and the fade has grown out perfectly for six weeks.",
+      "First place in Mashhad where I didn't have to explain what I wanted twice. Alex read my hair in about thirty seconds and the fade has grown out perfectly for six weeks.",
     name: "James Whitfield",
     service: "Skin Fade",
     rating: 5,
