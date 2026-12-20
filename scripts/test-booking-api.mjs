@@ -171,6 +171,7 @@ try {
   const availabilityUrl = `${baseUrl}/api/booking/availability?barberId=vahid-haghi&date=2026-12-21&serviceIds=${serviceId}`;
   const beforeResponse = await fetch(availabilityUrl);
   assert.equal(beforeResponse.status, 200, "availability endpoint should respond");
+  assert.equal(beforeResponse.headers.get("cache-control"), "no-store", "availability responses must not be cached");
   const before = await beforeResponse.json();
   assert.ok(before.slots.some((slot) => slot.time === "09:00"), "09:00 should initially be available");
 
@@ -199,6 +200,7 @@ try {
   assert.equal(reusedKeyBody.error.code, "IDEMPOTENCY_KEY_REUSED");
 
   const afterResponse = await fetch(availabilityUrl);
+  assert.equal(afterResponse.headers.get("cache-control"), "no-store", "updated availability responses must not be cached");
   const after = await afterResponse.json();
   assert.ok(!after.slots.some((slot) => slot.time === "09:00"), "confirmed booking must remove its occupied slot");
 
