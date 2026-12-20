@@ -58,8 +58,8 @@ export function BookingCancellation() {
           <label className="block text-sm">کد پیگیری
             <input
               required
-              minLength={19}
-              maxLength={19}
+              minLength={18}
+              maxLength={18}
               autoCapitalize="characters"
               autoComplete="off"
               value={reference}
