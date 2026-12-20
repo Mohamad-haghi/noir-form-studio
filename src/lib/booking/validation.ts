@@ -9,7 +9,7 @@ export function validateStep(step: BookingStep, draft: BookingDraft): FieldError
   if (step === "barber" && !draft.barberId) {
     errors.barber = "Please choose a barber.";
   }
-  if (step === "service" && !draft.serviceId) {
+  if (step === "service" && draft.serviceIds.length === 0) {
     errors.service = "Please choose a service.";
   }
   if (step === "date" && !draft.date) {
