@@ -19,6 +19,7 @@ export type AdminIdentity = {
   id: string;
   username: string;
   role: "owner_admin" | "barber_operator";
+  barberId: string | null;
 };
 
 export class AdminAuthError extends Error {
@@ -148,15 +149,18 @@ export async function loginAdmin(input: { username: string; password: string } &
   const rateLimit = await consumeLoginAttempt(username);
   const db = getDatabase();
   const rows = await db`
-    SELECT id, username, username_normalized, password_hash, password_salt, role, is_active,
-           mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at, mfa_last_totp_step
-    FROM admin_users
-    WHERE username_normalized = ${username}
+    SELECT u.id, u.username, u.username_normalized, u.password_hash, u.password_salt,
+           u.role, u.is_active, u.barber_id, barber.is_active AS barber_is_active,
+           u.mfa_secret_ciphertext, u.mfa_secret_iv, u.mfa_secret_tag, u.mfa_enrolled_at, u.mfa_last_totp_step
+    FROM admin_users u
+    LEFT JOIN barbers barber ON barber.id = u.barber_id
+    WHERE u.username_normalized = ${username}
     LIMIT 1
   `;
   const user = rows[0] as {
     id: string; username: string; username_normalized: string; password_hash: string;
     password_salt: string; role: "owner_admin" | "barber_operator"; is_active: boolean;
+    barber_id: string | null; barber_is_active: boolean | null;
     mfa_secret_ciphertext: Buffer | null; mfa_secret_iv: Buffer | null; mfa_secret_tag: Buffer | null;
     mfa_enrolled_at: Date | null; mfa_last_totp_step: string | number | null;
   } | undefined;
@@ -166,6 +170,8 @@ export async function loginAdmin(input: { username: string; password: string } &
     : await getDummyPasswordRecord();
   const passwordValid = await verifyAdminPassword(input.password, passwordRecord.salt, passwordRecord.hash);
   if (!user || !user.is_active || !passwordValid ||
+      (user.role === "owner_admin" && user.barber_id !== null) ||
+      (user.role === "barber_operator" && (!user.barber_id || user.barber_is_active !== true)) ||
       !user.mfa_enrolled_at || !user.mfa_secret_ciphertext || !user.mfa_secret_iv || !user.mfa_secret_tag) {
     throw genericLoginFailure();
   }
@@ -196,7 +202,7 @@ export async function loginAdmin(input: { username: string; password: string } &
   const absoluteExpiry = new Date(now.getTime() + ABSOLUTE_SESSION_MS);
 
   const identity = await db.begin(async (tx) => {
-    let consumed: Array<{ id: string; username: string; role: "owner_admin" | "barber_operator" }>;
+    let consumed: Array<{ id: string; username: string; role: "owner_admin" | "barber_operator"; barber_id: string | null }>;
     if (recoveryCodeHash) {
       const recovery = await tx`
         UPDATE admin_mfa_recovery_codes
@@ -211,7 +217,7 @@ export async function loginAdmin(input: { username: string; password: string } &
         UPDATE admin_users
         SET last_login_at = NOW(), updated_at = NOW()
         WHERE id = ${user.id} AND is_active = TRUE
-        RETURNING id, username, role
+        RETURNING id, username, role, barber_id
       `;
     } else {
       consumed = await tx`
@@ -220,7 +226,7 @@ export async function loginAdmin(input: { username: string; password: string } &
         WHERE id = ${user.id}
           AND is_active = TRUE
           AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${matchedStep})
-        RETURNING id, username, role
+        RETURNING id, username, role, barber_id
       `;
     }
     if (consumed.length !== 1) throw genericLoginFailure();
@@ -267,16 +273,22 @@ export async function getAdminSession(request: Request) {
       AND s.absolute_expires_at > NOW()
       AND u.is_active = TRUE
       AND s.mfa_verified_at IS NOT NULL
-    RETURNING s.id AS session_id, s.admin_user_id, s.csrf_token_hash, u.username, u.role
+      AND (
+        (u.role = 'owner_admin' AND u.barber_id IS NULL)
+        OR (u.role = 'barber_operator' AND u.barber_id IS NOT NULL AND EXISTS (
+          SELECT 1 FROM barbers b WHERE b.id = u.barber_id AND b.is_active = TRUE
+        ))
+      )
+    RETURNING s.id AS session_id, s.admin_user_id, s.csrf_token_hash, u.username, u.role, u.barber_id
   `;
   if (rows.length !== 1) return null;
   const row = rows[0] as {
     session_id: string; admin_user_id: string; csrf_token_hash: string;
-    username: string; role: "owner_admin" | "barber_operator";
+    username: string; role: "owner_admin" | "barber_operator"; barber_id: string | null;
   };
   return {
     sessionId: row.session_id,
-    identity: { id: row.admin_user_id, username: row.username, role: row.role } as AdminIdentity,
+    identity: { id: row.admin_user_id, username: row.username, role: row.role, barberId: row.barber_id } as AdminIdentity,
     csrfTokenHash: row.csrf_token_hash,
   };
 }
