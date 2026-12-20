@@ -530,6 +530,7 @@ try {
 } finally {
   for (const bookingId of lifecycleBookingIds) await sql`DELETE FROM bookings WHERE id = ${bookingId}`;
   await sql`DELETE FROM admin_users WHERE id IN (${userId}, ${barberUserId})`;
+  await sql`DELETE FROM barbers WHERE id IN (${barberAId}, ${barberBId})`;
   const secret = process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"];
   const usernameHash = createHmac("sha256", secret).update(username).digest("hex");
   const barberUsernameHash = createHmac("sha256", secret).update(barberUsername).digest("hex");
