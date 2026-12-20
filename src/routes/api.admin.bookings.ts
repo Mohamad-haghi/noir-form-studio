@@ -148,11 +148,11 @@ export const Route = createFileRoute("/api/admin/bookings")({
             `;
             const booking = rows[0];
             if (!booking) throw new BookingMutationError("BOOKING_NOT_FOUND", 404, "رزرو موردنظر پیدا نشد.");
-            if (booking.status === nextStatus) return { id: bookingId, status: nextStatus, changed: false };
-            if (booking.status !== "confirmed") throw new BookingMutationError("INVALID_STATUS_TRANSITION", 409, "وضعیت فعلی رزرو اجازه این تغییر را نمی‌دهد.");
-            if (action === "cancel" && !booking.canCancel) throw new BookingMutationError("CANCELLATION_WINDOW_CLOSED", 409, "لغو آنلاین فقط تا ۱۲ ساعت پیش از شروع نوبت امکان‌پذیر است؛ لطفاً با سالن تماس بگیرید.");
-            if (action === "complete" && !booking.canComplete) throw new BookingMutationError("BOOKING_NOT_FINISHED", 409, "ثبت پایان خدمت پیش از زمان پایان نوبت مجاز نیست.");
-            if (action === "no_show" && !booking.canMarkNoShow) throw new BookingMutationError("NO_SHOW_TOO_EARLY", 409, "ثبت عدم حضور فقط پس از گذشت ۱۰ دقیقه از زمان شروع نوبت مجاز است.");
+            if (booking["status"] === nextStatus) return { id: bookingId, status: nextStatus, changed: false };
+            if (booking["status"] !== "confirmed") throw new BookingMutationError("INVALID_STATUS_TRANSITION", 409, "وضعیت فعلی رزرو اجازه این تغییر را نمی‌دهد.");
+            if (action === "cancel" && !booking["canCancel"]) throw new BookingMutationError("CANCELLATION_WINDOW_CLOSED", 409, "لغو آنلاین فقط تا ۱۲ ساعت پیش از شروع نوبت امکان‌پذیر است؛ لطفاً با سالن تماس بگیرید.");
+            if (action === "complete" && !booking["canComplete"]) throw new BookingMutationError("BOOKING_NOT_FINISHED", 409, "ثبت پایان خدمت پیش از زمان پایان نوبت مجاز نیست.");
+            if (action === "no_show" && !booking["canMarkNoShow"]) throw new BookingMutationError("NO_SHOW_TOO_EARLY", 409, "ثبت عدم حضور فقط پس از گذشت ۱۰ دقیقه از زمان شروع نوبت مجاز است.");
             if (action === "cancel") await tx`DELETE FROM booking_slot_claims WHERE booking_id = ${bookingId}`;
             await tx`UPDATE bookings SET status = ${nextStatus}, updated_at = NOW() WHERE id = ${bookingId} AND status = 'confirmed'`;
             await tx`
