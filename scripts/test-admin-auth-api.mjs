@@ -122,6 +122,7 @@ try {
   const payload = await response.json();
   assert.equal(payload.user.username, username);
   assert.equal(payload.user.role, "owner_admin");
+  assert.equal(payload.user.barberId, null);
 
   const setCookies = cookiesFrom(response);
   const sessionCookie = setCookies.find((value) => value.startsWith("haghi_admin_session="));
@@ -206,6 +207,8 @@ try {
   });
   const operationalSession = await requireOperationalAdmin(barberRequest);
   assert.equal(operationalSession.identity.role, "barber_operator");
+  assert.equal(operationalSession.identity.barberId, testBarber.id,
+    "The authenticated session must carry its database-bound barber identity");
   const barberCsrf = cookieValue(barberCookies, "haghi_admin_csrf");
 
   const unauthorizedServices = await fetch(new URL("/api/admin/services", origin));
@@ -496,6 +499,28 @@ try {
   const ownerBookingsPayload = await ownerBookingsResponse.json();
   assert.ok(ownerBookingsPayload.bookings.some((booking) => booking.id === otherBarberBookingId),
     "Owner admin must retain access to bookings across all barbers");
+  const ownerGlobalStart = new Date(Date.now() + 10 * 24 * 60 * 60_000);
+  const ownerGlobalEnd = new Date(ownerGlobalStart.getTime() + 60 * 60_000);
+  const ownerScheduleMutation = (payload) => fetch(new URL("/api/admin/schedule", origin), {
+    method: "PATCH",
+    headers: { origin, cookie: cookieHeader(ownerCookies), "content-type": "application/json", "x-csrf-token": ownerCsrf },
+    body: JSON.stringify(payload),
+  });
+  const ownerGlobalExceptionResponse = await ownerScheduleMutation({
+    action: "create_exception", barberId: null,
+    startsAt: ownerGlobalStart.toISOString(), endsAt: ownerGlobalEnd.toISOString(), reason: "CI owner global exception",
+  });
+  assert.equal(ownerGlobalExceptionResponse.status, 200, "Owner admin may create a salon-wide exception");
+  const ownerGlobalException = (await ownerGlobalExceptionResponse.json()).exception;
+  assert.equal(ownerGlobalException.barberId, null);
+  const forbiddenGlobalEdit = await scheduleMutation({
+    action: "update_exception", exceptionId: ownerGlobalException.id, barberId: otherBarber.id,
+    startsAt: ownerGlobalStart.toISOString(), endsAt: ownerGlobalEnd.toISOString(), reason: "unauthorized edit",
+  });
+  assert.equal(forbiddenGlobalEdit.status, 404, "A barber operator cannot edit a salon-wide exception");
+  const ownerGlobalDelete = await ownerScheduleMutation({ action: "delete_exception", exceptionId: ownerGlobalException.id });
+  assert.equal(ownerGlobalDelete.status, 200, "Owner admin may delete a salon-wide exception");
+
   const ownerServiceUpdate = await fetch(new URL("/api/admin/services", origin), {
     method: "PATCH",
     headers: { origin, cookie: cookieHeader(ownerCookies), "content-type": "application/json", "x-csrf-token": ownerCsrf },
