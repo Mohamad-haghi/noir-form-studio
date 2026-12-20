@@ -1,33 +1,42 @@
--- CI assertions for administrative identity schema.
+-- CI assertions for administrative identity, session and MFA schema.
 DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'admin_users'
-  ) THEN
-    RAISE EXCEPTION 'admin_users table is missing';
-  END IF;
+  ) THEN RAISE EXCEPTION 'admin_users table is missing'; END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'admin_sessions'
-  ) THEN
-    RAISE EXCEPTION 'admin_sessions table is missing';
-  END IF;
+  ) THEN RAISE EXCEPTION 'admin_sessions table is missing'; END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'admin_audit_events'
-  ) THEN
-    RAISE EXCEPTION 'admin_audit_events table is missing';
-  END IF;
+  ) THEN RAISE EXCEPTION 'admin_audit_events table is missing'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'admin_mfa_recovery_codes'
+  ) THEN RAISE EXCEPTION 'admin_mfa_recovery_codes table is missing'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'admin_users' AND column_name = 'mfa_secret_ciphertext'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'admin_sessions' AND column_name = 'mfa_verified_at'
+  ) THEN RAISE EXCEPTION 'MFA columns are missing'; END IF;
 
   IF EXISTS (SELECT 1 FROM admin_users) THEN
     RAISE EXCEPTION 'CI database must not contain bootstrapped admin accounts';
   END IF;
-
   IF EXISTS (SELECT 1 FROM admin_sessions) THEN
     RAISE EXCEPTION 'CI database must not contain live admin sessions';
+  END IF;
+  IF EXISTS (SELECT 1 FROM admin_mfa_recovery_codes) THEN
+    RAISE EXCEPTION 'CI database must not contain MFA recovery codes';
   END IF;
 END $$;
 
@@ -50,12 +59,13 @@ BEGIN
     NOW() + INTERVAL '30 minutes', NOW() + INTERVAL '8 hours'
   );
 
+  INSERT INTO admin_mfa_recovery_codes (id, admin_user_id, code_hash)
+  VALUES (gen_random_uuid(), test_user_id, repeat('e', 64));
+
   IF NOT EXISTS (
     SELECT 1 FROM admin_sessions
     WHERE id = test_session_id AND admin_user_id = test_user_id
-  ) THEN
-    RAISE EXCEPTION 'admin session foreign key test failed';
-  END IF;
+  ) THEN RAISE EXCEPTION 'admin session foreign key test failed'; END IF;
 
   DELETE FROM admin_users WHERE id = test_user_id;
 END $$;
