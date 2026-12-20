@@ -31,7 +31,7 @@ const statusStyles: Record<Booking["status"], string> = {
 };
 const tabNames: Record<Tab, string> = {
   overview: "نمای کلی", bookings: "نوبت‌ها", calendar: "تقویم مشترک",
-  services: "خدمات", schedule: "ساعات کاری",
+  services: "خدمات", schedule: "ساعات کاری", users: "حساب‌های مدیریت",
 };
 
 function tehranDate(offsetDays = 0) {
