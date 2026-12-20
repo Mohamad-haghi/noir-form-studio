@@ -522,7 +522,37 @@ try {
   const ownerUsersPayload = await ownerUsersResponse.json();
   assert.ok(ownerUsersPayload.users.some((item) => item.id === userId));
   assert.ok(ownerUsersPayload.users.some((item) => item.id === barberUserId));
+  const linkedOperator = ownerUsersPayload.users.find((item) => item.id === barberUserId);
+  assert.equal(linkedOperator.barberId, barberAId, "Owner account listing must show the operator barber association");
   assert.ok(!JSON.stringify(ownerUsersPayload).includes("password_hash"), "Account listing must never expose password hashes");
+
+  const ownerBookingsResponse = await fetch(new URL("/api/admin/bookings", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(ownerBookingsResponse.status, 200);
+  const ownerBookings = (await ownerBookingsResponse.json()).bookings;
+  assert.ok(ownerBookings.some((booking) => booking.id === ownBookingId));
+  assert.ok(ownerBookings.some((booking) => booking.id === foreignBookingId), "Owner must retain visibility across all barbers");
+  const ownerCalendarResponse = await fetch(new URL(`/api/admin/calendar?from=${scopeDate}&to=${scopeDate}`, origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(ownerCalendarResponse.status, 200);
+  const ownerCalendar = await ownerCalendarResponse.json();
+  assert.ok(ownerCalendar.bookings.some((booking) => booking.id === ownBookingId));
+  assert.ok(ownerCalendar.bookings.some((booking) => booking.id === foreignBookingId), "Owner calendar must include all barbers");
+  const ownerServiceUpdate = await fetch(new URL("/api/admin/services", origin), {
+    method: "PATCH",
+    headers: { origin, cookie: cookieHeader(ownerCookies), "content-type": "application/json", "x-csrf-token": ownerCsrf },
+    body: JSON.stringify({ serviceId: "haircut", durationMinutes: 65 }),
+  });
+  assert.equal(ownerServiceUpdate.status, 200, "Owner must retain shared service catalog control");
+  const ownerServiceRestore = await fetch(new URL("/api/admin/services", origin), {
+    method: "PATCH",
+    headers: { origin, cookie: cookieHeader(ownerCookies), "content-type": "application/json", "x-csrf-token": ownerCsrf },
+    body: JSON.stringify({ serviceId: "haircut", durationMinutes: 60 }),
+  });
+  assert.equal(ownerServiceRestore.status, 200);
+
   const barberUsersResponse = await fetch(new URL("/api/admin/users", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
