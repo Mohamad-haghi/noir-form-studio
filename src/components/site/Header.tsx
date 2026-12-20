@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const menuCloseRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -103,7 +102,6 @@ export function Header() {
             aria-label="باز کردن منو"
             aria-expanded={menuOpen}
             aria-controls="mobile-site-menu"
-            ref={menuTriggerRef}
           >
             <Menu className="h-5 w-5" strokeWidth={1.5} />
           </button>
@@ -128,7 +126,7 @@ export function Header() {
           <button
             ref={menuCloseRef}
             type="button"
-            onClick={() => setMenuOpen(false)
+            onClick={() => setMenuOpen(false)}
             className="grid h-11 w-11 place-items-center border border-border-strong transition-colors hover:border-brand hover:text-brand"
             aria-label="بستن منو"
           >
