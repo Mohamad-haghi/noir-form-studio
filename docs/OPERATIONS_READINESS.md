@@ -63,7 +63,7 @@ Before launch, decide whether failed attempts should be recorded as aggregated e
 
 The current browser error reporter calls optional `window.__lovableEvents` and `window.__lovableReportRuntimeError` hooks. Repository code documents the latter as editor-preview-only; the presence and operation of either hook in the eventual production runtime have not been verified. Do not treat these optional hooks as production monitoring or alerting.
 
-The server-side error capture wrapper expands Error objects into messages, stacks, and cause chains (up to five levels and 8,000 characters) before sending them to `console.error`. This preserves diagnostic detail, but error messages, stack frames, and nested causes can contain request-derived or other sensitive values depending on the failure source. No blanket redaction policy has been verified.
+The server-side error capture wrapper replaces `console.error` and expands Error objects into messages, stacks, and cause chains (up to five levels and 8,000 characters). The Node server also consumes a recently captured error when normalizing a framework-generated generic 500 response. This preserves diagnostic detail, but error messages, stack frames, and nested causes can contain request-derived or other sensitive values depending on the failure source. No source-aware redaction or structured logging policy has been verified. The wrapper's five-second in-memory capture window is diagnostic correlation, not durable monitoring.
 
 Before launch:
 - Identify the actual production log destination, access controls, retention, and any third-party processing.
@@ -76,16 +76,20 @@ Do not remove stack/cause diagnostics indiscriminately; implement and test sourc
 
 ### 6. Content Security Policy (CSP)
 
-No Content Security Policy is currently set. The root document uses TanStack Start's `<Scripts />` for client hydration and loads Google Fonts from `fonts.googleapis.com` and `fonts.gstatic.com`. A strict policy cannot safely be selected from the current source inspection alone: the built SSR document and runtime script requirements, including whether inline scripts need a nonce or hashes, must first be verified.
+A nonce-based `Content-Security-Policy-Report-Only` response policy is now implemented for HTML requests in the supported Node.js application. Each HTML response receives a fresh 128-bit random nonce, passed into TanStack Start SSR; the policy includes the nonce in `script-src` and `style-src`, permits the observed Google Fonts origins, and sets `Cache-Control: private, no-store` to prevent shared caching of nonce-bearing HTML. The current policy also defines `default-src`, `font-src`, `img-src`, `connect-src`, `base-uri`, `form-action`, `frame-ancestors`, and `object-src`.
 
-Before adding CSP:
-- Inspect the generated production HTML and all script/style/resource origins in the supported Node.js build.
-- Confirm framework support for per-response nonces or derive stable hashes only for genuinely static inline content.
-- Define the minimum required `script-src`, `style-src`, `font-src`, `img-src`, `connect-src`, and other directives from observed application behavior.
-- Start with a tested report-only policy, review violations on representative public and admin routes, then enforce only after false positives are resolved.
-- Add automated tests that verify the policy and ensure SSR, hydration, admin login, and booking-disabled behavior continue to work.
+CI verifies the homepage report-only header, required directives/origins, nonce presence on SSR script/style tags, matching nonce metadata, no-store caching, and distinct nonces across successive responses. This is automated verification of the tested homepage response; it is not evidence that every route, browser integration, or external runtime dependency has been reviewed.
 
-Do not add `unsafe-inline` or broad wildcards merely to silence violations, and do not enable an untested restrictive policy that could break the application.
+The policy is report-only: it does not block resources. No CSP violation reporting endpoint or production violation-collection pipeline has been configured, so do not claim that violations are centrally collected or monitored. The report-only header is part of the application source/Node build; it is not active on the currently observed public Cloudflare Worker deployment.
+
+Before enforcing CSP:
+- Inspect report-only behavior on representative public, admin, error, and future booking routes in the actual supported Node.js staging runtime.
+- Collect and review violations through an owner-approved, privacy-reviewed reporting mechanism or controlled browser testing; avoid sending customer data to an unapproved third party.
+- Confirm all script, style, image, font, and connection origins from observed behavior, then narrow the policy to the minimum required set.
+- Add route-level and browser-level regression coverage for SSR, hydration, admin login, and booking-disabled behavior.
+- Enforce only after violations are understood and staging acceptance is complete.
+
+Do not add `unsafe-inline` or broad wildcards merely to silence violations, and do not enforce an untested restrictive policy that could break the application.
 
 ### 7. Maintenance and monitoring
 
