@@ -111,7 +111,7 @@ try {
   assert.equal(barberRecoveryRows.length, 10);
   await assert.rejects(
     () => createBarberOperatorAdmin({
-      actorUsername: username,
+      actorId: createdUserId,
       actorPassword: password,
       actorTotpCode,
       username: `${username}-second-barber`,
