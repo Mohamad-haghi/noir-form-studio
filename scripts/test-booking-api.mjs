@@ -246,7 +246,7 @@ try {
       )
   `;
   await sql`DELETE FROM bookings WHERE request_hash = 'ci-cancellation'`;
-  await sql`DELETE FROM booking_rate_limits WHERE phone_hash IN (${rateLimitPhoneHash}, ${createHmac("sha256", rateLimitSecret).update("+989353334444").digest("hex")}, ${createHmac("sha256", rateLimitSecret).update("+989355556666").digest("hex")})`;
+  await sql`DELETE FROM booking_rate_limits WHERE phone_hash IN (${rateLimitPhoneHash}, ${createHmac("sha256", rateLimitSecret).update("+989353334444").digest("hex")}, ${createHmac("sha256", rateLimitSecret).update("+989350000000").digest("hex")}, ${createHmac("sha256", rateLimitSecret).update("+989355556666").digest("hex")})`;
   await sql`DELETE FROM barber_services WHERE service_id = ${serviceId}`;
   await sql`DELETE FROM services WHERE id = ${serviceId}`;
   await sql.end({ timeout: 5 });
