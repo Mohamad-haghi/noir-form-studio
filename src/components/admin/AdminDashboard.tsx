@@ -418,9 +418,9 @@ function BookingList({ bookings, onAction, showCustomer = false }: {
       <span className={`border px-2 py-1 text-xs ${statusStyles[booking.status]}`}>{statusNames[booking.status]}</span>
     </div>
     {booking.status === "confirmed" && <div className="mt-4 flex flex-wrap gap-2">
-      <button onClick={() => onAction(booking.id, "complete")} className="h-9 border border-emerald-500/40 px-3 text-xs text-emerald-300">ثبت انجام‌شدن</button>
-      <button onClick={() => onAction(booking.id, "no_show")} className="h-9 border border-border px-3 text-xs">عدم مراجعه</button>
-      <button onClick={() => onAction(booking.id, "cancel")} className="h-9 border border-red-500/30 px-3 text-xs text-red-300">لغو نوبت</button>
+      {new Date(booking.endsAt).getTime() <= Date.now() && <button onClick={() => onAction(booking.id, "complete")} className="h-9 border border-emerald-500/40 px-3 text-xs text-emerald-300">ثبت انجام‌شدن</button>}
+      {new Date(booking.startsAt).getTime() + 10 * 60_000 <= Date.now() && <button onClick={() => onAction(booking.id, "no_show")} className="h-9 border border-border px-3 text-xs">عدم مراجعه</button>}
+      {new Date(booking.startsAt).getTime() - Date.now() >= 12 * 60 * 60_000 && <button onClick={() => onAction(booking.id, "cancel")} className="h-9 border border-red-500/30 px-3 text-xs text-red-300">لغو نوبت</button>}
     </div>}
   </article>)}</div>;
 }
