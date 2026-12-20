@@ -7,7 +7,7 @@ import { requireAdminMutation, requireOperationalAdmin } from "@/lib/admin/autho
 import { getDatabase } from "@/lib/db/client.server";
 
 const headers = { "Cache-Control": "no-store", Pragma: "no-cache" };
-const timeSchema = z.string().regex(/^(?:[01]\\d|2[0-3]):[0-5]\\d$/, "ساعت معتبر نیست.");
+const timeSchema = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "ساعت معتبر نیست.");
 const instantSchema = z.string().datetime({ offset: true }).refine((value) => Number.isFinite(Date.parse(value)), "زمان معتبر نیست.");
 
 const workingHoursSchema = z.object({
