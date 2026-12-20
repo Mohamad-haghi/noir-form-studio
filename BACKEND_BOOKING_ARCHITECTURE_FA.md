@@ -242,3 +242,15 @@ PostgreSQL 17 به‌عنوان موتور relational اصلی برای توسع
 - `db/tests/booking_constraints.sql`
 
 این مرحله فقط schema و تست قیود را اضافه می‌کند؛ هنوز driver برنامه، API رزرو، پنل مدیریت یا اتصال Production پیاده‌سازی نشده‌اند.
+
+
+## 16. اتصال برنامه به PostgreSQL (2026-12-20)
+
+- درایور pure JavaScript `postgres` نسخه 4.3.0 به dependencies اضافه شد؛ از native binary یا سرویس مدیریت‌شده استفاده نمی‌کند.
+- اتصال دیتابیس در `src/lib/db/client.server.ts` به‌صورت lazy و فقط سمت سرور ساخته می‌شود. رشته اتصال فقط از `DATABASE_URL` خوانده می‌شود و نباید با پیشوند `VITE_` در bundle مرورگر قرار گیرد.
+- سقف pool از `DB_POOL_MAX` خوانده می‌شود و در بازه 1 تا 20 محدود است؛ مقدار پیش‌فرض 5 است.
+- endpoint داخلی سلامت `GET /api/health` فقط وضعیت اتصال را برمی‌گرداند و جزئیات خطا یا credential را افشا نمی‌کند.
+- runnerهای `scripts/migrate.mjs` و `scripts/seed.mjs` برای اجرای migration و seed با Node.js اضافه شدند.
+- CI اکنون PostgreSQL موقت را بالا می‌آورد، migration و seed را با درایور واقعی Node اجرا می‌کند، تست قیود SQL را تکرار می‌کند و endpoint سلامت را از سرور Node بررسی می‌کند.
+- `.env.example` فقط نمونه غیرمحرمانه دارد؛ هیچ credential واقعی یا DATABASE_URL تولیدی در مخزن ثبت نمی‌شود.
+- این اتصال هنوز به Production وصل نشده و رزرو آنلاین همچنان غیرفعال است.
