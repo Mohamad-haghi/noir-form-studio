@@ -161,11 +161,13 @@ function mapExistingBooking(row: {
   ends_at_utc: Date | string;
   status: string;
 }) {
+  const startsAt = row.starts_at_utc instanceof Date ? row.starts_at_utc : new Date(row.starts_at_utc);
+  const endsAt = row.ends_at_utc instanceof Date ? row.ends_at_utc : new Date(row.ends_at_utc);
   return {
     reference: row.reference,
     barberId: row.barber_id,
-    startsAtUtc: new Date(row.starts_at_utc).toISOString(),
-    endsAtUtc: new Date(row.ends_at_utc).toISOString(),
+    startsAtUtc: startsAt.toISOString(),
+    endsAtUtc: endsAt.toISOString(),
     status: row.status,
   };
 }
