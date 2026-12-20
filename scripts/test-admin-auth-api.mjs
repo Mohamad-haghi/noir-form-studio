@@ -328,7 +328,7 @@ try {
     endsAt: new Date(scheduleTestEnd.getTime() + 10 * 60_000).toISOString(),
     reason: "CI global conflict check",
   });
-  assert.equal(globalOverlapException.status, 409, "A salon-wide exception must not overlap any barber's confirmed booking");
+  assert.equal(globalOverlapException.status, 403, "An operator must not create salon-wide exceptions");
   const exceptionStart = new Date(Date.now() + 5 * 24 * 60 * 60_000);
   const exceptionEnd = new Date(exceptionStart.getTime() + 60 * 60_000);
   const createdExceptionResponse = await scheduleMutation({
