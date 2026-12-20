@@ -103,6 +103,31 @@ function normalizePhone(value: string) {
   throw new BookingApiError("INVALID_PHONE", 400, "شماره تماس معتبر نیست.");
 }
 
+async function enforceBookingPhoneRateLimit(db: ReturnType<typeof getDatabase>, normalizedPhone: string) {
+  const rateLimitSecret = process.env["BOOKING_RATE_LIMIT_SECRET"];
+  if (!rateLimitSecret || rateLimitSecret.length < 32) {
+    throw new BookingApiError("BOOKING_SECURITY_NOT_CONFIGURED", 503, "سامانه رزرو موقتاً در دسترس نیست.");
+  }
+  const phoneHash = createHmac("sha256", rateLimitSecret).update(normalizedPhone).digest("hex");
+  await db`DELETE FROM booking_rate_limits WHERE expires_at < NOW() - INTERVAL '24 hours'`;
+  const windowMilliseconds = 15 * 60 * 1000;
+  const windowStart = new Date(Math.floor(Date.now() / windowMilliseconds) * windowMilliseconds);
+  const windowEnd = new Date(windowStart.getTime() + windowMilliseconds);
+  const rateLimit = await db`
+    INSERT INTO booking_rate_limits (phone_hash, window_start_utc, attempts, expires_at)
+    VALUES (${phoneHash}, ${windowStart}, 1, ${windowEnd})
+    ON CONFLICT (phone_hash, window_start_utc)
+    DO UPDATE
+      SET attempts = booking_rate_limits.attempts + 1,
+          expires_at = EXCLUDED.expires_at
+      WHERE booking_rate_limits.attempts < 10
+    RETURNING attempts
+  `;
+  if (rateLimit.length === 0) {
+    throw new BookingApiError("RATE_LIMITED", 429, "تعداد درخواست‌ها بیش از حد مجاز است. چند دقیقه دیگر دوباره تلاش کنید.");
+  }
+}
+
 function toLocalTime(value: Date) {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone: BUSINESS_TIME_ZONE,
@@ -322,37 +347,7 @@ export async function createBooking(input: BookingRequest) {
     };
   }
 
-  const rateLimitSecret = process.env["BOOKING_RATE_LIMIT_SECRET"];
-  if (!rateLimitSecret || rateLimitSecret.length < 32) {
-    throw new BookingApiError(
-      "BOOKING_SECURITY_NOT_CONFIGURED",
-      503,
-      "ثبت نوبت موقتاً در دسترس نیست.",
-    );
-  }
-
-  const phoneHash = createHmac("sha256", rateLimitSecret).update(normalizedPhone).digest("hex");
-  await db`DELETE FROM booking_rate_limits WHERE expires_at < NOW() - INTERVAL '24 hours'`;
-  const windowMilliseconds = 15 * 60 * 1000;
-  const windowStart = new Date(Math.floor(Date.now() / windowMilliseconds) * windowMilliseconds);
-  const windowEnd = new Date(windowStart.getTime() + windowMilliseconds);
-  const rateLimit = await db`
-    INSERT INTO booking_rate_limits (phone_hash, window_start_utc, attempts, expires_at)
-    VALUES (${phoneHash}, ${windowStart}, 1, ${windowEnd})
-    ON CONFLICT (phone_hash, window_start_utc)
-    DO UPDATE
-      SET attempts = booking_rate_limits.attempts + 1,
-          expires_at = EXCLUDED.expires_at
-      WHERE booking_rate_limits.attempts < 10
-    RETURNING attempts
-  `;
-  if (rateLimit.length === 0) {
-    throw new BookingApiError(
-      "RATE_LIMITED",
-      429,
-      "تعداد درخواست‌ها بیش از حد مجاز است. چند دقیقه دیگر دوباره تلاش کنید.",
-    );
-  }
+  await enforceBookingPhoneRateLimit(db, normalizedPhone);
 
   try {
     return await db.begin(async (tx) => {
@@ -521,4 +516,60 @@ export async function createBooking(input: BookingRequest) {
     }
     throw error;
   }
+}
+
+
+export async function cancelCustomerBooking(input: {
+  bookingReference: string;
+  customerPhone: string;
+}) {
+  const reference = input.bookingReference.trim().toUpperCase();
+  if (!/^NF-\d{8}-[A-F0-9]{6}$/.test(reference)) {
+    throw new BookingApiError("BOOKING_NOT_FOUND", 404, "نوبت پیدا نشد یا اطلاعات واردشده مطابقت ندارد.");
+  }
+  const normalizedPhone = normalizePhone(input.customerPhone);
+  const db = getDatabase();
+  await enforceBookingPhoneRateLimit(db, normalizedPhone);
+
+  return db.begin(async (tx) => {
+    const [booking] = await tx`
+      SELECT id, reference, status, starts_at_utc AS "startsAt"
+      FROM bookings
+      WHERE reference = ${reference}
+        AND customer_phone = ${normalizedPhone}
+      FOR UPDATE
+    `;
+    if (!booking) {
+      throw new BookingApiError("BOOKING_NOT_FOUND", 404, "نوبت پیدا نشد یا اطلاعات واردشده مطابقت ندارد.");
+    }
+    if (booking["status"] === "cancelled") {
+      return { cancellation: { reference, status: "cancelled" }, changed: false };
+    }
+    if (booking["status"] !== "confirmed") {
+      throw new BookingApiError("BOOKING_NOT_CANCELLABLE", 409, "این نوبت دیگر قابل لغو آنلاین نیست؛ با مجموعه تماس بگیرید.");
+    }
+
+    const cancelled = await tx`
+      UPDATE bookings
+      SET status = 'cancelled', updated_at = NOW()
+      WHERE id = ${booking["id"]}
+        AND status = 'confirmed'
+        AND starts_at_utc >= NOW() + INTERVAL '12 hours'
+      RETURNING id, reference
+    `;
+    if (cancelled.length !== 1) {
+      throw new BookingApiError(
+        "CANCELLATION_WINDOW_CLOSED",
+        409,
+        "لغو آنلاین فقط تا ۱۲ ساعت پیش از نوبت امکان‌پذیر است؛ برای هماهنگی با سالن تماس بگیرید.",
+      );
+    }
+
+    await tx`DELETE FROM booking_slot_claims WHERE booking_id = ${booking["id"]}`;
+    await tx`
+      INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
+      VALUES (${randomUUID()}, NULL, 'public.booking.cancel', 'booking', ${booking["id"]})
+    `;
+    return { cancellation: { reference, status: "cancelled" }, changed: true };
+  });
 }
