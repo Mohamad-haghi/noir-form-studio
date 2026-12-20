@@ -1,11 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { BarberSection } from "@/components/site/BarberSection";
-import { BeforeAfter } from "@/components/site/BeforeAfter";
 import { BookingCta } from "@/components/site/BookingCta";
 import { Contact } from "@/components/site/Contact";
-import { CraftSection } from "@/components/site/CraftSection";
-import { Gallery } from "@/components/site/Gallery";
 import { Hero } from "@/components/site/Hero";
 import { Services } from "@/components/site/Services";
 import { StudioIntro } from "@/components/site/StudioIntro";
@@ -74,9 +71,6 @@ function HomePage() {
       <StudioIntro />
       <BarberSection />
       <Services />
-      <CraftSection />
-      <Gallery />
-      <BeforeAfter />
       <WhyUs />
       <BookingCta />
       <Contact />
