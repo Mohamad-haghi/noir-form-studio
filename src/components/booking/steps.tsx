@@ -54,13 +54,15 @@ export function ServiceStep() {
   const { draft, toggleService, errors } = useBooking();
   const options = servicesForBarber(draft.barberId);
   const barber = getBarber(draft.barberId);
+  const selectedServices = options.filter((service) => draft.serviceIds.includes(service.id));
+  const totalDuration = selectedServices.reduce((total, service) => total + service.duration, 0);
 
   return (
     <div>
       <StepTitle
         index="02"
-        title="Select a service"
-        hint={barber ? `Available with ${barber.firstName}.` : undefined}
+        title="Select services"
+        hint={barber ? `Choose one or more services. All will be performed by ${barber.firstName}.` : undefined}
       />
       {options.length ? (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -90,6 +92,11 @@ export function ServiceStep() {
           body="This barber has no bookable services right now. Choose another barber or call the studio."
         />
       )}
+      {selectedServices.length ? (
+        <p className="label mt-5 text-muted-foreground">
+          {selectedServices.length} selected · Total {formatDuration(totalDuration)}
+        </p>
+      ) : null}
       <FieldError id="service-error" message={errors.service} />
     </div>
   );
