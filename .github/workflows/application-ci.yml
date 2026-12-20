@@ -58,3 +58,42 @@ jobs:
           done
           cat /tmp/noir-form-server.log
           exit 1
+
+  database-schema:
+    name: PostgreSQL schema and booking constraints
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: noir
+          POSTGRES_PASSWORD: noir_test
+          POSTGRES_DB: noir_form_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U noir -d noir_form_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://noir:noir_test@127.0.0.1:5432/noir_form_test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Apply idempotent schema migration twice
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_booking_schema.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_booking_schema.sql
+
+      - name: Seed verified business records and test booking constraints
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/001_verified_business.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/001_verified_business.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/booking_constraints.sql
