@@ -38,7 +38,7 @@ function tehranDate(offsetDays = 0) {
     timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
   }).formatToParts(new Date());
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day) + offsetDays))
+  return new Date(Date.UTC(Number(values["year"]), Number(values["month"]) - 1, Number(values["day"]) + offsetDays))
     .toISOString().slice(0, 10);
 }
 function csrfToken() {
@@ -107,9 +107,9 @@ export function AdminDashboard() {
         api("/api/admin/services"),
         api("/api/admin/schedule"),
       ]);
-      setBookings((bookingData.bookings ?? []) as Booking[]);
+      setBookings((bookingData["bookings"] ?? []) as Booking[]);
       setCalendar(calendarData as unknown as CalendarData);
-      setServices((serviceData.services ?? []) as Service[]);
+      setServices((serviceData["services"] ?? []) as Service[]);
       setSchedule(scheduleData as unknown as ScheduleData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "دریافت اطلاعات پنل ممکن نشد.");
@@ -121,7 +121,7 @@ export function AdminDashboard() {
   const checkSession = useCallback(async () => {
     try {
       const result = await api("/api/admin/auth/me");
-      setUser(result.user as AdminUser);
+      setUser(result["user"] as AdminUser);
     } catch {
       setUser(null);
     } finally {
@@ -151,7 +151,7 @@ export function AdminDashboard() {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ username, password, ...mfa }),
       });
-      setUser(result.user as AdminUser);
+      setUser(result["user"] as AdminUser);
       setPassword(""); setFactor("");
       setNotice("ورود با موفقیت انجام شد.");
     } catch (err) {
