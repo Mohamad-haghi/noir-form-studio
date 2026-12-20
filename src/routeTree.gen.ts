@@ -45,18 +45,20 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/book': typeof BookRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
+  '/api/health': typeof ApiHealthRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/book': typeof BookRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
+  '/api/health': typeof ApiHealthRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/book' | '/barbers/$barberId'
+  fullPaths: '/' | '/book' | '/barbers/$barberId' | '/api/health'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/book' | '/barbers/$barberId'
+  to: '/' | '/book' | '/barbers/$barberId' | '/api/health'
   id: '__root__' | '/' | '/book' | '/barbers/$barberId' | '/api/health'
   fileRoutesById: FileRoutesById
 }
