@@ -111,7 +111,7 @@ export class BarberProvisionError extends Error {
 }
 
 export async function createBarberOperatorAdmin(input: {
-  actorUsername: string;
+  actorId: string;
   actorPassword: string;
   actorTotpCode: string;
   username: string;
@@ -129,12 +129,11 @@ export async function createBarberOperatorAdmin(input: {
   }
 
   const db = getDatabase();
-  const actorUsername = normalizeAdminUsername(input.actorUsername);
   const [owner] = await db`
     SELECT id, password_hash, password_salt, mfa_secret_ciphertext,
            mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
     FROM admin_users
-    WHERE username_normalized = ${actorUsername}
+    WHERE id = ${input.actorId}
       AND role = 'owner_admin'
       AND is_active = TRUE
     LIMIT 1
