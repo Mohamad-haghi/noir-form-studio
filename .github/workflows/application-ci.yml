@@ -7,6 +7,7 @@ on:
       - "chore/**"
       - "fix/**"
       - "feat/**"
+      - "security/**"
   pull_request:
     branches:
       - main
@@ -91,16 +92,28 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/booking_constraints.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/admin_auth_schema.sql
 
-      - name: Node server and database health smoke test
+      - name: Node server, database health, and security header smoke tests
         run: |
           NITRO_HOST=127.0.0.1 NITRO_PORT=3000 bun run start > /tmp/noir-form-server.log 2>&1 &
           server_pid=$!
           trap 'kill $server_pid 2>/dev/null || true' EXIT
           for attempt in $(seq 1 20); do
-            if curl --fail --silent http://127.0.0.1:3000/ > /tmp/noir-form-home.html; then
+            if curl --fail --silent http://127.0.0.1:3000/ -D /tmp/noir-form-home.headers -o /tmp/noir-form-home.html; then
               grep -q 'lang="fa-IR" dir="rtl"' /tmp/noir-form-home.html
-              curl --fail --silent http://127.0.0.1:3000/api/health > /tmp/noir-form-health.json
+              for header in "X-Content-Type-Options: nosniff" "X-Frame-Options: SAMEORIGIN" "Referrer-Policy: strict-origin-when-cross-origin"; do
+                grep -Eiq "^${header%:*}:[[:space:]]*${header#*:}$" /tmp/noir-form-home.headers
+              done
+              grep -Eiq '^Permissions-Policy:.*camera=\(\).*geolocation=\(\).*microphone=\(\)' /tmp/noir-form-home.headers
+              if grep -Eiq '^Strict-Transport-Security:' /tmp/noir-form-home.headers; then
+                echo "HSTS must not be sent for the local HTTP smoke-test origin"
+                exit 1
+              fi
+              curl --fail --silent http://127.0.0.1:3000/api/health -D /tmp/noir-form-health.headers -o /tmp/noir-form-health.json
               grep -q '"database":"connected"' /tmp/noir-form-health.json
+              grep -Eiq '^X-Content-Type-Options:[[:space:]]*nosniff' /tmp/noir-form-health.headers
+              grep -Eiq '^X-Frame-Options:[[:space:]]*SAMEORIGIN' /tmp/noir-form-health.headers
+              grep -Eiq '^Referrer-Policy:[[:space:]]*strict-origin-when-cross-origin' /tmp/noir-form-health.headers
+              grep -Eiq '^Permissions-Policy:.*camera=\(\).*geolocation=\(\).*microphone=\(\)' /tmp/noir-form-health.headers
               node scripts/test-booking-api.mjs
               bun scripts/test-admin-auth-api.mjs
               bun scripts/test-admin-bootstrap.mjs
