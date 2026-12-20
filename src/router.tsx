@@ -13,7 +13,9 @@ export const getRouter = () => {
     defaultPreloadStaleTime: 0,
     // TanStack Router applies the per-request nonce to its SSR scripts,
     // styles, and links. On hydration it reads the nonce from HeadContent.
-    ssr: { nonce: getGlobalStartContext()?.cspNonce },
+    ssr: getGlobalStartContext()?.cspNonce
+      ? { nonce: getGlobalStartContext()?.cspNonce }
+      : {},
   });
 
   return router;
