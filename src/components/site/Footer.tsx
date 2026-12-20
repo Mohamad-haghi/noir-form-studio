@@ -46,38 +46,31 @@ export function Footer() {
                   {business.phone}
                 </a>
               </li>
-              <li>
-                <a
-                  href={`mailto:${business.email}`}
-                  className="transition-colors hover:text-foreground"
-                >
-                  {business.email}
-                </a>
-              </li>
+              {business.email ? (
+                <li>
+                  <a href={`mailto:${business.email}`} className="transition-colors hover:text-foreground">
+                    {business.email}
+                  </a>
+                </li>
+              ) : null}
               <li>
                 {business.address.line1}, {business.address.city}
               </li>
             </ul>
-            <div className="mt-6 flex gap-2">
-              <a
-                href={business.instagramUrl}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Instagram"
-                className="grid h-11 w-11 place-items-center border border-border-strong transition-colors hover:border-brand hover:text-brand"
-              >
-                <Instagram className="h-4 w-4" strokeWidth={1.5} />
-              </a>
-              <a
-                href={business.whatsapp}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="WhatsApp"
-                className="grid h-11 w-11 place-items-center border border-border-strong transition-colors hover:border-brand hover:text-brand"
-              >
-                <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
-              </a>
-            </div>
+            {business.instagramUrl || business.whatsapp ? (
+              <div className="mt-6 flex gap-2">
+                {business.instagramUrl ? (
+                  <a href={business.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="grid h-11 w-11 place-items-center border border-border-strong transition-colors hover:border-brand hover:text-brand">
+                    <Instagram className="h-4 w-4" strokeWidth={1.5} />
+                  </a>
+                ) : null}
+                {business.whatsapp ? (
+                  <a href={business.whatsapp} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="grid h-11 w-11 place-items-center border border-border-strong transition-colors hover:border-brand hover:text-brand">
+                    <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
 
