@@ -9,6 +9,7 @@ import {
 import {
   requireAdminMutation,
   requireOperationalAdmin,
+  requireOwnerAdmin,
 } from "@/lib/admin/authorization.server";
 import { getDatabase } from "@/lib/db/client.server";
 
@@ -67,7 +68,7 @@ export const Route = createFileRoute("/api/admin/services")({
     handlers: {
       GET: async ({ request }) => {
         try {
-          await requireOperationalAdmin(request);
+          const session = await requireOperationalAdmin(request);
           const sql = getDatabase();
           const services = await sql`
             SELECT
@@ -84,6 +85,10 @@ export const Route = createFileRoute("/api/admin/services")({
               ) AS "barberIds"
             FROM services s
             LEFT JOIN barber_services bs ON bs.service_id = s.id
+            WHERE (${session.identity.barberId}::text IS NULL OR EXISTS (
+              SELECT 1 FROM barber_services scoped
+              WHERE scoped.service_id = s.id AND scoped.barber_id = ${session.identity.barberId}
+            ))
             GROUP BY s.id
             ORDER BY s.sort_order ASC, s.name ASC
           `;
@@ -117,7 +122,7 @@ export const Route = createFileRoute("/api/admin/services")({
         }
 
         try {
-          const session = await requireOperationalAdmin(request);
+          const session = await requireOwnerAdmin(request);
           await requireAdminMutation(request, session);
           let payload: unknown;
           try {
