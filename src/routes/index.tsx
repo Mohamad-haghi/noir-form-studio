@@ -41,7 +41,6 @@ export const Route = createFileRoute("/")({
             "@type": "City",
             name: business.address.city,
           },
-          availableLanguage: ["Persian"],
           contactPoint: {
             "@type": "ContactPoint",
             telephone: business.phoneHref.replace("tel:", ""),
