@@ -277,8 +277,6 @@ try {
   }).formatToParts(scheduleTestStart);
   const weekdayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
   const scheduleWeekday = weekdayMap[scheduleLocal.find((part) => part.type === "weekday")?.value];
-  const scheduleHour = Number(scheduleLocal.find((part) => part.type === "hour")?.value);
-  const scheduleMinute = Number(scheduleLocal.find((part) => part.type === "minute")?.value);
   const scheduleOpen = await fetch(new URL("/api/admin/schedule", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
