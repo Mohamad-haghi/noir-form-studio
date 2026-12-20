@@ -10,15 +10,19 @@ export function BookingSuccess() {
   if (!confirmation) return null;
 
   const barber = getBarber(confirmation.barberId);
-  const service = getService(confirmation.serviceId);
+  const selectedServices = confirmation.serviceIds
+    .map((id) => getService(id))
+    .filter((service): service is NonNullable<typeof service> => Boolean(service));
+  const serviceNames = selectedServices.map((service) => service.name).join(" + ");
+  const totalDuration = selectedServices.reduce((total, service) => total + service.duration, 0);
 
   const rows = [
     { label: "Reference", value: confirmation.reference },
     { label: "Barber", value: barber?.name ?? "—" },
-    { label: "Service", value: service?.name ?? "—" },
+    { label: "Services", value: serviceNames || "—" },
     { label: "Date", value: confirmation.date ? formatLongDate(confirmation.date) : "—" },
     { label: "Time", value: confirmation.time ?? "—" },
-    { label: "Duration", value: service ? formatDuration(service.duration) : "—" },
+    { label: "Total duration", value: totalDuration ? formatDuration(totalDuration) : "—" },
     { label: "Name", value: confirmation.customer.name },
   ];
 
