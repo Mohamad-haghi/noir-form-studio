@@ -254,6 +254,8 @@ try {
   const lateCancelId = await createLifecycleBooking(11 * 60);
   const noShowId = await createLifecycleBooking(-15);
   const completeId = await createLifecycleBooking(-61);
+  const earlyNoShowId = await createLifecycleBooking(-5);
+  const incompleteId = await createLifecycleBooking(-30);
 
   const unauthorizedLifecycle = await fetch(new URL("/api/admin/bookings", origin), {
     method: "PATCH", headers: { origin, "content-type": "application/json" },
@@ -290,6 +292,11 @@ try {
   const noShow = await mutateBooking(noShowId, "no_show");
   assert.equal(noShow.status, 200, "A barber may mark no-show after the 10-minute grace period");
   assert.equal((await noShow.json()).booking.status, "no_show");
+
+  const earlyNoShow = await mutateBooking(earlyNoShowId, "no_show");
+  assert.equal(earlyNoShow.status, 409, "No-show must not be marked during the 10-minute grace period");
+  const earlyComplete = await mutateBooking(incompleteId, "complete");
+  assert.equal(earlyComplete.status, 409, "A booking cannot be completed before its end time");
 
   const completed = await mutateBooking(completeId, "complete");
   assert.equal(completed.status, 200, "A finished booking may be marked completed");
