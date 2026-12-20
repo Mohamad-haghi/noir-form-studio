@@ -23,6 +23,7 @@ assert.ok(process.env["ADMIN_MFA_ENCRYPTION_KEY"], "CI MFA encryption key is req
 const sql = postgres(databaseUrl, { max: 2, prepare: false });
 const userId = randomUUID();
 const barberUserId = randomUUID();
+const lifecycleBookingIds = [];
 const barberUsername = `ci-barber-${barberUserId.slice(0, 8)}`;
 const barberPassword = "CI-only-barber-passphrase-2026!";
 const barberTotpSecret = generateTotpSecret();
@@ -223,6 +224,90 @@ try {
   assert.ok(serviceAudit.length > 0, "Service updates must create an admin audit event");
   const restoredServiceResponse = await updateService(60, true);
   assert.equal(restoredServiceResponse.status, 200, "Service settings can be restored after the test");
+
+  const [testBarber] = await sql`SELECT id FROM barbers ORDER BY id LIMIT 1`;
+  assert.ok(testBarber, "A seeded barber is required for booking lifecycle tests");
+  async function createLifecycleBooking(startOffsetMinutes, durationMinutes = 60, claimSlots = false) {
+    const id = randomUUID();
+    const startsAt = new Date(Date.now() + startOffsetMinutes * 60_000);
+    const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
+    lifecycleBookingIds.push(id);
+    await sql`
+      INSERT INTO bookings (
+        id, reference, barber_id, customer_name, customer_phone, starts_at_utc, ends_at_utc,
+        business_timezone, status, idempotency_key, request_hash
+      ) VALUES (
+        ${id}, ${"CI-LIFECYCLE-" + id.slice(0, 12)}, ${testBarber.id}, 'CI Lifecycle Test',
+        '+989351112233', ${startsAt}, ${endsAt}, 'Asia/Tehran', 'confirmed', ${randomUUID()}, 'ci-lifecycle'
+      )
+    `;
+    if (claimSlots && durationMinutes > 0) {
+      await sql`
+        INSERT INTO booking_slot_claims (barber_id, slot_start_utc, booking_id)
+        SELECT ${testBarber.id}, ${startsAt}::timestamptz + (n * INTERVAL '1 minute'), ${id}
+        FROM generate_series(0, ${durationMinutes - 1}) AS offsets(n)
+      `;
+    }
+    return id;
+  }
+  const cancelId = await createLifecycleBooking(13 * 60, 60, true);
+  const lateCancelId = await createLifecycleBooking(11 * 60);
+  const noShowId = await createLifecycleBooking(-15);
+  const completeId = await createLifecycleBooking(-61);
+  const earlyNoShowId = await createLifecycleBooking(-5);
+  const incompleteId = await createLifecycleBooking(-30);
+
+  const unauthorizedLifecycle = await fetch(new URL("/api/admin/bookings", origin), {
+    method: "PATCH", headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ bookingId: cancelId, action: "cancel" }),
+  });
+  assert.equal(unauthorizedLifecycle.status, 401, "Booking mutations must reject unauthenticated requests");
+  const invalidLifecycleCsrf = await fetch(new URL("/api/admin/bookings", origin), {
+    method: "PATCH",
+    headers: { origin, cookie: cookieHeader(barberCookies), "content-type": "application/json", "x-csrf-token": "invalid" },
+    body: JSON.stringify({ bookingId: cancelId, action: "cancel" }),
+  });
+  assert.equal(invalidLifecycleCsrf.status, 403, "Booking mutations must reject invalid CSRF tokens");
+
+  async function mutateBooking(bookingId, action) {
+    return fetch(new URL("/api/admin/bookings", origin), {
+      method: "PATCH",
+      headers: { origin, cookie: cookieHeader(barberCookies), "content-type": "application/json", "x-csrf-token": barberCsrf },
+      body: JSON.stringify({ bookingId, action }),
+    });
+  }
+  const cancelled = await mutateBooking(cancelId, "cancel");
+  assert.equal(cancelled.status, 200, "A booking more than 12 hours away may be cancelled online");
+  assert.equal((await cancelled.json()).booking.status, "cancelled");
+  const remainingClaims = await sql`SELECT COUNT(*)::int AS count FROM booking_slot_claims WHERE booking_id = ${cancelId}`;
+  assert.equal(remainingClaims[0].count, 0, "Cancellation must release all slot claims");
+  const repeatedCancel = await mutateBooking(cancelId, "cancel");
+  assert.equal(repeatedCancel.status, 200, "Repeating the same cancellation is idempotent");
+  assert.equal((await repeatedCancel.json()).booking.changed, false);
+
+  const rejectedLateCancel = await mutateBooking(lateCancelId, "cancel");
+  assert.equal(rejectedLateCancel.status, 409, "Online cancellation inside the 12-hour window must be rejected");
+  assert.equal((await rejectedLateCancel.json()).error.code, "CANCELLATION_WINDOW_CLOSED");
+
+  const noShow = await mutateBooking(noShowId, "no_show");
+  assert.equal(noShow.status, 200, "A barber may mark no-show after the 10-minute grace period");
+  assert.equal((await noShow.json()).booking.status, "no_show");
+
+  const earlyNoShow = await mutateBooking(earlyNoShowId, "no_show");
+  assert.equal(earlyNoShow.status, 409, "No-show must not be marked during the 10-minute grace period");
+  const earlyComplete = await mutateBooking(incompleteId, "complete");
+  assert.equal(earlyComplete.status, 409, "A booking cannot be completed before its end time");
+
+  const completed = await mutateBooking(completeId, "complete");
+  assert.equal(completed.status, 200, "A finished booking may be marked completed");
+  assert.equal((await completed.json()).booking.status, "completed");
+
+  const lifecycleAudit = await sql`
+    SELECT COUNT(*)::int AS count FROM admin_audit_events
+    WHERE entity_type = 'booking' AND entity_id IN (${cancelId}, ${noShowId}, ${completeId})
+  `;
+  assert.equal(lifecycleAudit[0].count, 3, "Each successful booking transition must be audited");
+
   const validMutationRequest = new Request(new URL("/api/admin/example", origin), {
     method: "POST",
     headers: {
@@ -263,6 +348,7 @@ try {
 
   console.log("Admin authentication API integration tests passed.");
 } finally {
+  for (const bookingId of lifecycleBookingIds) await sql`DELETE FROM bookings WHERE id = ${bookingId}`;
   await sql`DELETE FROM admin_users WHERE id IN (${userId}, ${barberUserId})`;
   const secret = process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"];
   const usernameHash = createHmac("sha256", secret).update(username).digest("hex");

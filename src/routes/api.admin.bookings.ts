@@ -1,9 +1,23 @@
+import { randomUUID } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-
-import { AdminAuthError } from "@/lib/admin/auth-session.server";
-import { requireOperationalAdmin } from "@/lib/admin/authorization.server";
+import { AdminAuthError, isTrustedAdminOrigin } from "@/lib/admin/auth-session.server";
+import { requireAdminMutation, requireOperationalAdmin } from "@/lib/admin/authorization.server";
 import { getDatabase } from "@/lib/db/client.server";
+
+const mutationSchema = z.object({ bookingId: z.string().uuid(), action: z.enum(["cancel", "complete", "no_show"]) }).strict();
+const headers = { "Cache-Control": "no-store", Pragma: "no-cache" };
+class BookingMutationError extends Error { constructor(readonly code: string, readonly status: number, message: string) { super(message); } }
+async function readJsonBody(request: Request): Promise<unknown> {
+  const length = Number(request.headers.get("content-length"));
+  if (Number.isFinite(length) && length > 4096) throw new BookingMutationError("BODY_TOO_LARGE", 413, "حجم اطلاعات ارسالی بیش از حد مجاز است.");
+  const reader = request.body?.getReader();
+  if (!reader) throw new BookingMutationError("INVALID_JSON", 400, "اطلاعات ارسالی معتبر نیست.");
+  const chunks: Uint8Array[] = []; let total = 0;
+  try { while (true) { const { done, value } = await reader.read(); if (done) break; total += value.byteLength; if (total > 4096) { await reader.cancel(); throw new BookingMutationError("BODY_TOO_LARGE", 413, "حجم اطلاعات ارسالی بیش از حد مجاز است."); } chunks.push(value); } } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(total); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try { return JSON.parse(new TextDecoder().decode(bytes)) as unknown; } catch { throw new BookingMutationError("INVALID_JSON", 400, "اطلاعات ارسالی معتبر نیست."); }
+}
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T12:00:00+03:30`);
@@ -103,6 +117,55 @@ export const Route = createFileRoute("/api/admin/bookings")({
             { error: { code: "ADMIN_BOOKINGS_UNAVAILABLE", message: "دریافت فهرست نوبت‌ها موقتاً ممکن نیست." } },
             { status: 503, headers },
           );
+        }
+      },
+
+      PATCH: async ({ request }) => {
+        if (!isTrustedAdminOrigin(request)) {
+          return Response.json({ error: { code: "INVALID_ORIGIN", message: "مبدأ درخواست معتبر نیست." } }, { status: 403, headers });
+        }
+        const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+        if (contentType !== "application/json") {
+          return Response.json({ error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "نوع اطلاعات ارسالی پشتیبانی نمی‌شود." } }, { status: 415, headers });
+        }
+        try {
+          const session = await requireOperationalAdmin(request);
+          await requireAdminMutation(request, session);
+          const parsed = mutationSchema.safeParse(await readJsonBody(request));
+          if (!parsed.success) {
+            return Response.json({ error: { code: "INVALID_REQUEST", message: "درخواست تغییر وضعیت رزرو معتبر نیست." } }, { status: 400, headers });
+          }
+          const { bookingId, action } = parsed.data;
+          const nextStatus = action === "cancel" ? "cancelled" : action === "complete" ? "completed" : "no_show";
+          const sql = getDatabase();
+          const result = await sql.begin(async (tx) => {
+            const rows = await tx`
+              SELECT id, status,
+                (starts_at_utc >= NOW() + INTERVAL '12 hours') AS "canCancel",
+                (ends_at_utc <= NOW()) AS "canComplete",
+                (starts_at_utc <= NOW() - INTERVAL '10 minutes') AS "canMarkNoShow"
+              FROM bookings WHERE id = ${bookingId} FOR UPDATE
+            `;
+            const booking = rows[0];
+            if (!booking) throw new BookingMutationError("BOOKING_NOT_FOUND", 404, "رزرو موردنظر پیدا نشد.");
+            if (booking["status"] === nextStatus) return { id: bookingId, status: nextStatus, changed: false };
+            if (booking["status"] !== "confirmed") throw new BookingMutationError("INVALID_STATUS_TRANSITION", 409, "وضعیت فعلی رزرو اجازه این تغییر را نمی‌دهد.");
+            if (action === "cancel" && !booking["canCancel"]) throw new BookingMutationError("CANCELLATION_WINDOW_CLOSED", 409, "لغو آنلاین فقط تا ۱۲ ساعت پیش از شروع نوبت امکان‌پذیر است؛ لطفاً با سالن تماس بگیرید.");
+            if (action === "complete" && !booking["canComplete"]) throw new BookingMutationError("BOOKING_NOT_FINISHED", 409, "ثبت پایان خدمت پیش از زمان پایان نوبت مجاز نیست.");
+            if (action === "no_show" && !booking["canMarkNoShow"]) throw new BookingMutationError("NO_SHOW_TOO_EARLY", 409, "ثبت عدم حضور فقط پس از گذشت ۱۰ دقیقه از زمان شروع نوبت مجاز است.");
+            if (action === "cancel") await tx`DELETE FROM booking_slot_claims WHERE booking_id = ${bookingId}`;
+            await tx`UPDATE bookings SET status = ${nextStatus}, updated_at = NOW() WHERE id = ${bookingId} AND status = 'confirmed'`;
+            await tx`
+              INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
+              VALUES (${randomUUID()}, ${session.identity.id}, ${"admin.booking." + action}, 'booking', ${bookingId})
+            `;
+            return { id: bookingId, status: nextStatus, changed: true };
+          });
+          return Response.json({ booking: result }, { status: 200, headers });
+        } catch (error) {
+          if (error instanceof AdminAuthError) return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status, headers });
+          if (error instanceof BookingMutationError) return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status, headers });
+          return Response.json({ error: { code: "ADMIN_BOOKING_UPDATE_UNAVAILABLE", message: "ذخیره وضعیت رزرو موقتاً ممکن نیست." } }, { status: 503, headers });
         }
       },
     },
