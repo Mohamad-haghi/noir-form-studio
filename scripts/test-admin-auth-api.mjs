@@ -167,6 +167,30 @@ try {
   assert.equal(barberLogin.status, 200);
   const barberCookies = cookiesFrom(barberLogin);
 
+  const ownBookingId = randomUUID();
+  const foreignBookingId = randomUUID();
+  const scopeBookingStart = new Date(Date.now() + 2 * 24 * 60 * 60_000);
+  const scopeBookingEnd = new Date(scopeBookingStart.getTime() + 60 * 60_000);
+  const scopeDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(scopeBookingStart);
+  lifecycleBookingIds.push(ownBookingId, foreignBookingId);
+  for (const [id, barberId, customerName] of [
+    [ownBookingId, barberAId, "CI Own Barber Customer"],
+    [foreignBookingId, barberBId, "CI Other Barber Customer"],
+  ]) {
+    await sql`
+      INSERT INTO bookings (
+        id, reference, barber_id, customer_name, customer_phone, customer_note,
+        starts_at_utc, ends_at_utc, business_timezone, status, idempotency_key, request_hash
+      ) VALUES (
+        ${id}, ${"CI-SCOPE-" + id.slice(0, 12)}, ${barberId}, ${customerName},
+        '+989351112233', 'scope isolation test', ${scopeBookingStart}, ${scopeBookingEnd},
+        'Asia/Tehran', 'confirmed', ${randomUUID()}, 'ci-scope-isolation'
+      )
+    `;
+  }
+
   const unauthorizedBookings = await fetch(new URL("/api/admin/bookings", origin));
   assert.equal(unauthorizedBookings.status, 401, "Admin bookings must reject unauthenticated requests");
   const operationalBookings = await fetch(new URL("/api/admin/bookings", origin), {
@@ -176,6 +200,8 @@ try {
   assert.equal(operationalBookings.headers.get("cache-control"), "no-store");
   const bookingsPayload = await operationalBookings.json();
   assert.ok(Array.isArray(bookingsPayload.bookings));
+  assert.ok(bookingsPayload.bookings.some((booking) => booking.id === ownBookingId), "A barber operator must see their own booking");
+  assert.ok(!bookingsPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber operator must not see another barber booking");
   const invalidBookingsFilter = await fetch(new URL("/api/admin/bookings?from=2026-12-22&to=2026-12-01", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -186,6 +212,12 @@ try {
   const operationalSession = await requireOperationalAdmin(barberRequest);
   assert.equal(operationalSession.identity.role, "barber_operator");
   const barberCsrf = cookieValue(barberCookies, "haghi_admin_csrf");
+  const foreignBookingMutation = await fetch(new URL("/api/admin/bookings", origin), {
+    method: "PATCH",
+    headers: { origin, cookie: cookieHeader(barberCookies), "content-type": "application/json", "x-csrf-token": barberCsrf },
+    body: JSON.stringify({ bookingId: foreignBookingId, action: "cancel" }),
+  });
+  assert.equal(foreignBookingMutation.status, 404, "A barber operator must not mutate another barber booking");
 
   const unauthorizedServices = await fetch(new URL("/api/admin/services", origin));
   assert.equal(unauthorizedServices.status, 401, "Admin services must reject unauthenticated requests");
@@ -223,7 +255,7 @@ try {
   const changedServiceResponse = await updateService(75, false);
   assert.equal(changedServiceResponse.status, 403, "Barber operators must not change the shared service catalog");
 
-  const unauthorizedCalendar = await fetch(new URL("/api/admin/calendar?from=2026-12-21&to=2026-12-22", origin));
+  const unauthorizedCalendar = await fetch(new URL(`/api/admin/calendar?from=${scopeDate}&to=${scopeDate}`, origin));
   assert.equal(unauthorizedCalendar.status, 401, "The shared calendar must reject unauthenticated requests");
   const operationalCalendar = await fetch(new URL("/api/admin/calendar?from=2026-12-21&to=2026-12-22", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
@@ -233,6 +265,8 @@ try {
   const calendarPayload = await operationalCalendar.json();
   assert.equal(calendarPayload.range.timezone, "Asia/Tehran");
   assert.ok(Array.isArray(calendarPayload.bookings));
+  assert.ok(calendarPayload.bookings.some((booking) => booking.id === ownBookingId), "A barber calendar must include its own booking");
+  assert.ok(!calendarPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber calendar must exclude other barbers bookings");
   assert.ok(Array.isArray(calendarPayload.workingHours));
   assert.ok(Array.isArray(calendarPayload.exceptions));
   assert.ok(calendarPayload.workingHours.every((hours) => hours.barberId === barberAId), "Operators may only read their own working hours");
