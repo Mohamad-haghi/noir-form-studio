@@ -5,7 +5,7 @@ import { business } from "@/data/site";
 
 const title = `هماهنگی نوبت | ${business.name} — ${business.brandName}`;
 const description =
-  "رزرو آنلاین سالن حقی هنوز فعال نیست. برای هماهنگی نوبت با آرایشگاه مردانه در مشهد تماس بگیرید.";
+  "رزرو آنلاین سالن حقی هنوز فعال نیست. برای هماهنگی نوبت با سالن حقی در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان تماس بگیرید.";
 
 export const Route = createFileRoute("/book")({
   head: () => ({
@@ -15,11 +15,12 @@ export const Route = createFileRoute("/book")({
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/book" },
+      { property: "og:locale", content: "fa_IR" },
+      { property: "og:site_name", content: business.brandName },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
     ],
-    links: [{ rel: "canonical", href: "/book" }],
   }),
   component: BookPage,
 });

@@ -18,7 +18,7 @@ export const Route = createFileRoute("/barbers/$barberId")({
       return { meta: [{ title: `آرایشگر پیدا نشد | ${business.name}` }, { name: "robots", content: "noindex" }] };
     }
     const title = `${loaderData.name} | ${business.name} — ${business.brandName}`;
-    const description = `${loaderData.name}، آرایشگر سالن حقی با برند HAGHI STUDIO در مشهد. برای هماهنگی نوبت تماس بگیرید.`;
+    const description = `${loaderData.name}، آرایشگر سالن حقی با برند HAGHI STUDIO در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان. برای هماهنگی نوبت تماس بگیرید.`;
     return {
       meta: [
         { title },
@@ -26,9 +26,11 @@ export const Route = createFileRoute("/barbers/$barberId")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "profile" },
-        { property: "og:url", content: `/barbers/${loaderData.barberId}` },
+        { property: "og:locale", content: "fa_IR" },
+        { property: "og:site_name", content: business.brandName },
+        { name: "twitter:title", content: title },
+        { name: "twitter:description", content: description },
       ],
-      links: [{ rel: "canonical", href: `/barbers/${loaderData.barberId}` }],
     };
   },
   component: BarberProfilePage,
