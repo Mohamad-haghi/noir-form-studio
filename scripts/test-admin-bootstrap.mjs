@@ -78,7 +78,7 @@ try {
   const barberTotpSecret = generateTotpSecret();
   const barberTotpCode = generateTotp(barberTotpSecret);
   const barber = await createBarberOperatorAdmin({
-    actorUsername: created.identity.username,
+    actorId: createdUserId,
     actorPassword: password,
     actorTotpCode,
     username: `${username}-barber`,
