@@ -1,5 +1,5 @@
 import { Reveal } from "@/components/ui-kit/Reveal";
-import { business, studioMedia, studioStats } from "@/data/site";
+import { business, studioStats } from "@/data/site";
 
 export function StudioIntro() {
   return (
@@ -8,26 +8,21 @@ export function StudioIntro() {
         <div className="grid gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
           <div>
             <Reveal className="flex items-center gap-4">
-              <span className="label text-brand">01 — The Studio</span>
+              <span className="label text-brand">01 — درباره مجموعه</span>
               <span className="hairline flex-1" aria-hidden="true" />
             </Reveal>
-
             <Reveal delay={80}>
               <h2 className="display-xl mt-8 text-balance">
-                Crafted with
+                NOIR & FORM
                 <br />
-                <span className="text-brand">precision.</span>
+                <span className="text-brand">آرایشگاه مردانه</span>
               </h2>
             </Reveal>
-
             <Reveal delay={160}>
               <p className="mt-8 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                {business.name} is a modern grooming studio built around precision, personal style
-                and attention to detail. Two barbers, one standard, and a room designed so the
-                forty-five minutes you spend in the chair feel like time you chose to spend.
+                {business.shortDescription}
               </p>
             </Reveal>
-
             <dl className="mt-14 grid grid-cols-2 gap-y-10 sm:grid-cols-4 lg:mt-20">
               {studioStats.map((stat, i) => (
                 <Reveal key={stat.label} delay={i * 90} className="border-l border-border pl-4">
@@ -37,20 +32,12 @@ export function StudioIntro() {
               ))}
             </dl>
           </div>
-
-          <Reveal delay={120} className="relative">
-            <div className="relative aspect-4/5 overflow-hidden sm:aspect-3/4 lg:aspect-4/5">
-              <img
-                src={studioMedia.image}
-                alt="Interior of the Noir & Form studio with a black leather barber chair and marble counter"
-                width={1280}
-                height={1600}
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-[1200ms] ease-editorial hover:scale-[1.03]"
-              />
-            </div>
-            <p className="label mt-4 text-muted-foreground">
-              {business.address.line1} · {business.address.city}
+          <Reveal delay={120} className="flex flex-col justify-end border border-border bg-surface p-7 sm:p-10">
+            <p className="label text-brand">نشانی مجموعه</p>
+            <p className="mt-5 font-display text-xl font-bold leading-relaxed">{business.address.line1}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{business.address.city}، {business.address.country}</p>
+            <p className="mt-8 text-xs leading-relaxed text-muted-foreground">
+              جزئیات پلاک و موقعیت دقیق نقشه پس از تأیید نهایی تکمیل می‌شود.
             </p>
           </Reveal>
         </div>
