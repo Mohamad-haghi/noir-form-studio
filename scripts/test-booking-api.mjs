@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import postgres from "postgres";
 
 const connectionString = process.env["DATABASE_URL"];
+const rateLimitSecret = process.env["BOOKING_RATE_LIMIT_SECRET"];
 if (!connectionString) throw new Error("DATABASE_URL is required for booking API tests.");
+if (!rateLimitSecret || rateLimitSecret.length < 32) throw new Error("BOOKING_RATE_LIMIT_SECRET must be set for booking API tests.");
 
 const sql = postgres(connectionString, { max: 2, prepare: false });
 const serviceId = "ci-api-test-service";
 const idempotencyKeys = [randomUUID(), randomUUID()];
+const rateLimitKeys = Array.from({ length: 11 }, () => randomUUID());
+const rateLimitPhone = "0935 222 3333";
+const normalizedRateLimitPhone = "+989352223333";
+const rateLimitPhoneHash = createHmac("sha256", rateLimitSecret).update(normalizedRateLimitPhone).digest("hex");
 const baseUrl = "http://127.0.0.1:3000";
 const requestBody = {
   barberId: "vahid-haghi",
@@ -80,9 +86,10 @@ try {
 
   process.stdout.write("Booking API concurrency, idempotency and availability tests passed.\n");
 } finally {
-  for (const key of idempotencyKeys) {
+  for (const key of [...idempotencyKeys, ...rateLimitKeys]) {
     await sql`DELETE FROM bookings WHERE idempotency_key = ${key}`;
   }
+  await sql`DELETE FROM booking_rate_limits WHERE phone_hash = ${rateLimitPhoneHash}`;
   await sql`DELETE FROM barber_services WHERE service_id = ${serviceId}`;
   await sql`DELETE FROM services WHERE id = ${serviceId}`;
   await sql.end({ timeout: 5 });
