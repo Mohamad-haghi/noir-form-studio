@@ -29,6 +29,10 @@ let createdUserId;
 let createdBarberId;
 
 try {
+  const [assignedBarber] = await sql`
+    SELECT id FROM barbers WHERE is_active = TRUE ORDER BY id LIMIT 1
+  `;
+  assert.ok(assignedBarber, "An active barber is required for provisioning tests");
   const attempts = await Promise.allSettled([
     createInitialOwnerAdmin({ username, password, totpSecret, totpCode }),
     createInitialOwnerAdmin({ username: `${username}-race`, password, totpSecret, totpCode }),
@@ -85,17 +89,19 @@ try {
     password,
     totpSecret: barberTotpSecret,
     totpCode: barberTotpCode,
+    barberId: assignedBarber.id,
   });
   createdBarberId = barber.identity.id;
   assert.equal(barber.identity.role, "barber_operator");
   assert.equal(barber.recoveryCodes.length, 10);
   const [storedBarber] = await sql`
     SELECT password_hash, password_salt, mfa_secret_ciphertext, mfa_secret_iv,
-           mfa_secret_tag, mfa_enrolled_at, mfa_last_totp_step
+           mfa_secret_tag, mfa_enrolled_at, mfa_last_totp_step, barber_id
     FROM admin_users
     WHERE id = ${createdBarberId}
   `;
   assert.ok(storedBarber.mfa_enrolled_at);
+  assert.equal(storedBarber.barber_id, assignedBarber.id, "Provisioned operator must be bound to the selected barber");
   assert.ok(storedBarber.mfa_last_totp_step !== null);
   assert.equal(
     await verifyAdminPassword(password, storedBarber.password_salt, storedBarber.password_hash),
@@ -118,6 +124,7 @@ try {
       password,
       totpSecret: barberTotpSecret,
       totpCode: barberTotpCode,
+      barberId: assignedBarber.id,
     }),
     (error) => error instanceof BarberProvisionError && error.code === "OWNER_MFA_REPLAY",
   );
