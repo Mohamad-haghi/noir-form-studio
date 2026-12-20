@@ -41,6 +41,8 @@ jobs:
       DATABASE_URL: postgresql://noir:noir_test@127.0.0.1:5432/noir_form_test
       BOOKING_RATE_LIMIT_SECRET: ci-only-rate-limit-secret-change-me-32-characters
       APP_PUBLIC_ORIGIN: http://127.0.0.1:3000
+      ADMIN_AUTH_RATE_LIMIT_SECRET: ci-only-admin-auth-rate-limit-secret-32-chars
+      ADMIN_MFA_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -95,6 +97,7 @@ jobs:
               curl --fail --silent http://127.0.0.1:3000/api/health > /tmp/noir-form-health.json
               grep -q '"database":"connected"' /tmp/noir-form-health.json
               node scripts/test-booking-api.mjs
+              bun scripts/test-admin-auth-api.mjs
               exit 0
             fi
             sleep 1
