@@ -153,7 +153,7 @@ export function Services() {
                   <div className="flex items-center justify-between gap-4">
                     <p className="label text-brand">{active.index} — Selected</p>
                     <p className="label text-muted-foreground">
-                      {formatDuration(active.duration)} · {formatPrice(active.price)}
+                      {formatDuration(active.duration)}
                     </p>
                   </div>
                   <h3 className="display-lg mt-4">{active.name}</h3>
