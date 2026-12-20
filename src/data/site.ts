@@ -94,8 +94,8 @@ export const business: BusinessInfo = {
   tagline: "Your style. Your signature.",
   shortDescription:
     "A modern men's grooming studio in London built around precision, personal style and attention to detail.",
-  phone: "+44 20 0000 0000",
-  phoneHref: "tel:+442000000000",
+  phone: "0935 359 7016",
+  phoneHref: "tel:+989353597016",
   whatsapp: "https://wa.me/442000000000",
   instagram: "@noirandform",
   instagramUrl: "https://instagram.com/noirandform",
