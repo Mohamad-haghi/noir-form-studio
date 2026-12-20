@@ -46,4 +46,33 @@ SET is_open = EXCLUDED.is_open,
     closes_at = EXCLUDED.closes_at,
     timezone = EXCLUDED.timezone;
 
--- No services are inserted or activated until the owner confirms the catalog and durations.
+
+-- General baseline service catalog selected by the owner on 2026-12-20.
+-- Each service starts with a configurable 60-minute default; no prices are stored.
+INSERT INTO services (id, name, description, duration_minutes, is_active, sort_order)
+VALUES
+  ('haircut', 'کوتاهی کلاسیک و مدرن', 'کوتاهی مو متناسب با فرم سر و سلیقه مشتری', 60, TRUE, 1),
+  ('fade', 'انواع فید', 'اجرای Low، Mid، High و Skin Fade', 60, TRUE, 2),
+  ('clipper-cut', 'اصلاح یکدست با ماشین', 'کوتاهی و یکدست‌کردن مو با ماشین اصلاح', 60, TRUE, 3),
+  ('beard-trim', 'مرتب‌سازی و فرم‌دهی ریش', 'اصلاح خطوط و مرتب‌کردن فرم ریش', 60, TRUE, 4),
+  ('clean-shave', 'اصلاح کامل صورت با تیغ', 'اصلاح کامل صورت یا ریش با تیغ', 60, TRUE, 5),
+  ('hair-and-beard', 'کوتاهی مو و اصلاح ریش', 'ترکیب کوتاهی مو با مرتب‌سازی و فرم‌دهی ریش', 60, TRUE, 6),
+  ('wash-style', 'شست‌وشو و حالت‌دهی مو', 'شست‌وشو، سشوار و حالت‌دهی ساده مو', 60, TRUE, 7)
+ON CONFLICT (id) DO UPDATE
+SET name = EXCLUDED.name,
+    description = EXCLUDED.description,
+    duration_minutes = EXCLUDED.duration_minutes,
+    is_active = EXCLUDED.is_active,
+    sort_order = EXCLUDED.sort_order,
+    updated_at = NOW();
+
+INSERT INTO barber_services (barber_id, service_id)
+SELECT b.id, s.id
+FROM barbers b
+CROSS JOIN services s
+WHERE b.id IN ('vahid-haghi', 'omid-haghi')
+  AND s.id IN (
+    'haircut', 'fade', 'clipper-cut', 'beard-trim',
+    'clean-shave', 'hair-and-beard', 'wash-style'
+  )
+ON CONFLICT (barber_id, service_id) DO NOTHING;

@@ -7,7 +7,7 @@ import { Hero } from "@/components/site/Hero";
 import { Services } from "@/components/site/Services";
 import { StudioIntro } from "@/components/site/StudioIntro";
 import { WhyUs } from "@/components/site/WhyUs";
-import { business } from "@/data/site";
+import { business, services } from "@/data/site";
 
 const title = "NOIR & FORM — آرایشگاه مردانه در مشهد";
 const description =
@@ -53,7 +53,18 @@ export const Route = createFileRoute("/")({
               closes: "23:00",
             },
           ],
-          // Service catalog omitted until the owner confirms the real services.
+          hasOfferCatalog: {
+            "@type": "OfferCatalog",
+            name: "فهرست خدمات NOIR & FORM",
+            itemListElement: services.map((service) => ({
+              "@type": "Offer",
+              itemOffered: {
+                "@type": "Service",
+                name: service.name,
+                description: service.description,
+              },
+            })),
+          },
         }),
       },
     ],
