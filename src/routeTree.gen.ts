@@ -132,6 +132,7 @@ export interface FileRoutesByTo {
   '/api/admin/services': typeof ApiAdminServicesRoute
   '/api/admin/calendar': typeof ApiAdminCalendarRoute
   '/api/admin/schedule': typeof ApiAdminScheduleRoute
+  '/api/admin/users': typeof ApiAdminUsersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,6 +150,7 @@ export interface FileRoutesById {
   '/api/admin/services': typeof ApiAdminServicesRoute
   '/api/admin/calendar': typeof ApiAdminCalendarRoute
   '/api/admin/schedule': typeof ApiAdminScheduleRoute
+  '/api/admin/users': typeof ApiAdminUsersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
