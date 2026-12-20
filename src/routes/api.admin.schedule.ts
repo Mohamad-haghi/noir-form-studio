@@ -108,7 +108,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
     handlers: {
       GET: async ({ request }) => {
         try {
-          await requireOperationalAdmin(request);
+          const session = await requireOperationalAdmin(request);
           const sql = getDatabase();
           const [workingHours, exceptions] = await Promise.all([
             sql`
@@ -123,6 +123,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
               FROM barber_working_hours wh
               INNER JOIN barbers barber ON barber.id = wh.barber_id
               WHERE barber.is_active = TRUE
+                AND (${session.identity.barberId}::text IS NULL OR wh.barber_id = ${session.identity.barberId})
               ORDER BY barber.display_name, wh.weekday
             `,
             sql`
@@ -135,6 +136,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
                 se.reason
               FROM schedule_exceptions se
               LEFT JOIN barbers barber ON barber.id = se.barber_id
+              WHERE (${session.identity.barberId}::text IS NULL OR se.barber_id IS NULL OR se.barber_id = ${session.identity.barberId})
               ORDER BY se.starts_at_utc ASC
               LIMIT 500
             `,
@@ -165,6 +167,16 @@ export const Route = createFileRoute("/api/admin/schedule")({
           const sql = getDatabase();
           const result = await sql.begin(async (tx) => {
             const input = parsed.data;
+            if (session.identity.role === "barber_operator") {
+              const ownBarberId = session.identity.barberId;
+              if (!ownBarberId) throw new ScheduleMutationError("FORBIDDEN", 403, "حساب آرایشگر به پرونده فعال متصل نیست.");
+              if (input.action === "set_working_hours" && input.barberId !== ownBarberId) {
+                throw new ScheduleMutationError("FORBIDDEN", 403, "تغییر ساعات کاری فقط برای آرایشگر متصل به این حساب مجاز است.");
+              }
+              if ((input.action === "create_exception" || input.action === "update_exception") && input.barberId !== ownBarberId) {
+                throw new ScheduleMutationError("FORBIDDEN", 403, "ثبت یا انتقال استثنا به آرایشگر دیگر یا کل سالن مجاز نیست.");
+              }
+            }
             if (input["action"] === "set_working_hours") {
               const barber = await tx`SELECT id FROM barbers WHERE id = ${input["barberId"]} AND is_active = TRUE FOR UPDATE`;
               if (barber.length === 0) throw new ScheduleMutationError("BARBER_NOT_FOUND", 404, "آرایشگر موردنظر پیدا نشد یا غیرفعال است.");
@@ -212,6 +224,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
               const rows = await tx`
                 DELETE FROM schedule_exceptions
                 WHERE id = ${input["exceptionId"]}
+                  AND (${session.identity.barberId}::text IS NULL OR barber_id = ${session.identity.barberId})
                 RETURNING id, barber_id AS "barberId"
               `;
               if (rows.length === 0) throw new ScheduleMutationError("EXCEPTION_NOT_FOUND", 404, "تعطیلی یا استثنای موردنظر پیدا نشد.");
@@ -265,6 +278,7 @@ export const Route = createFileRoute("/api/admin/schedule")({
                   ends_at_utc = ${input["endsAt"]},
                   reason = ${input["reason"]}
               WHERE id = ${input["exceptionId"]}
+                AND (${session.identity.barberId}::text IS NULL OR barber_id = ${session.identity.barberId})
               RETURNING id, barber_id AS "barberId", starts_at_utc AS "startsAt", ends_at_utc AS "endsAt", reason
             `;
             if (rows.length === 0) throw new ScheduleMutationError("EXCEPTION_NOT_FOUND", 404, "تعطیلی یا استثنای موردنظر پیدا نشد.");
