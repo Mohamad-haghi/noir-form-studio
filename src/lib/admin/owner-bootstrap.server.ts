@@ -99,3 +99,110 @@ export async function createInitialOwnerAdmin(input: {
 
   return { identity, recoveryCodes };
 }
+
+
+export class BarberProvisionError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+    this.name = "BarberProvisionError";
+  }
+}
+
+export async function createBarberOperatorAdmin(input: {
+  actorId: string;
+  actorTotpStep: number;
+  username: string;
+  password: string;
+  totpSecret: string;
+  totpCode: string;
+}) {
+  const username = input.username.trim();
+  const usernameNormalized = normalizeAdminUsername(username);
+  if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(usernameNormalized)) {
+    throw new BarberProvisionError("INVALID_USERNAME", "نام کاربری باید ۳ تا ۶۴ نویسه و شامل حروف لاتین، عدد، نقطه، خط تیره یا زیرخط باشد.");
+  }
+  if (input.password.length < 12 || input.password.length > 256) {
+    throw new BarberProvisionError("INVALID_PASSWORD", "رمز عبور باید حداقل ۱۲ و حداکثر ۲۵۶ نویسه داشته باشد.");
+  }
+  if (!Number.isSafeInteger(input.actorTotpStep) || input.actorTotpStep < 1) {
+    throw new BarberProvisionError("INVALID_OWNER_MFA", "تأیید هویت مالک معتبر نیست.");
+  }
+
+  let operatorTotpStep: number | null;
+  try {
+    operatorTotpStep = verifyTotp(input.totpSecret, input.totpCode);
+  } catch {
+    operatorTotpStep = null;
+  }
+  if (operatorTotpStep === null) {
+    throw new BarberProvisionError("INVALID_OPERATOR_TOTP", "کد Authenticator آرایشگر معتبر نیست.");
+  }
+
+  const passwordRecord = await hashAdminPassword(input.password);
+  const encryptedSecret = encryptTotpSecret(input.totpSecret);
+  const recoveryCodes = generateRecoveryCodes(10);
+  const recoveryHashes = recoveryCodes.map(hashRecoveryCode);
+  const userId = randomUUID();
+  const db = getDatabase();
+
+  try {
+    const identity = await db.begin(async (tx) => {
+      const [actor] = await tx`
+        SELECT id
+        FROM admin_users
+        WHERE id = ${input.actorId}
+          AND role = 'owner_admin'
+          AND is_active = TRUE
+        FOR UPDATE
+      `;
+      if (!actor) {
+        throw new BarberProvisionError("OWNER_REQUIRED", "فقط مالک فعال می‌تواند حساب آرایشگر ایجاد کند.");
+      }
+
+      const consumedOwnerStep = await tx`
+        UPDATE admin_users
+        SET mfa_last_totp_step = ${input.actorTotpStep}, updated_at = NOW()
+        WHERE id = ${input.actorId}
+          AND role = 'owner_admin'
+          AND is_active = TRUE
+          AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${input.actorTotpStep})
+        RETURNING id
+      `;
+      if (consumedOwnerStep.length !== 1) {
+        throw new BarberProvisionError("OWNER_MFA_REPLAY", "کد تأیید مالک قبلاً استفاده شده است؛ کد جدیدی وارد کنید.");
+      }
+
+      const inserted = await tx`
+        INSERT INTO admin_users (
+          id, username, username_normalized, password_hash, password_salt, role,
+          mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at,
+          mfa_last_totp_step
+        )
+        VALUES (
+          ${userId}, ${username}, ${usernameNormalized},
+          ${passwordRecord.hash}, ${passwordRecord.salt}, 'barber_operator',
+          ${encryptedSecret.ciphertext}, ${encryptedSecret.iv}, ${encryptedSecret.tag},
+          NOW(), ${operatorTotpStep}
+        )
+        RETURNING id, username, role
+      `;
+      for (const codeHash of recoveryHashes) {
+        await tx`
+          INSERT INTO admin_mfa_recovery_codes (id, admin_user_id, code_hash)
+          VALUES (${randomUUID()}, ${userId}, ${codeHash})
+        `;
+      }
+      await tx`
+        INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
+        VALUES (${randomUUID()}, ${input.actorId}, 'admin.provision.barber.created', 'admin_user', ${userId})
+      `;
+      return inserted[0] as { id: string; username: string; role: "barber_operator" };
+    });
+    return { identity, recoveryCodes };
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+      throw new BarberProvisionError("USERNAME_TAKEN", "این نام کاربری قبلاً استفاده شده است.");
+    }
+    throw error;
+  }
+}
