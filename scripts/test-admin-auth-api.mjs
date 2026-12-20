@@ -250,6 +250,116 @@ try {
 
   const [testBarber] = await sql`SELECT id FROM barbers ORDER BY id LIMIT 1`;
   assert.ok(testBarber, "A seeded barber is required for booking lifecycle tests");
+
+  const scheduleTestBookingId = randomUUID();
+  const tehranDateParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
+  const tehranDate = Object.fromEntries(tehranDateParts.map((part) => [part.type, part.value]));
+  const scheduleTestDay = new Date(Date.UTC(
+    Number(tehranDate.year), Number(tehranDate.month) - 1, Number(tehranDate.day) + 2,
+  )).toISOString().slice(0, 10);
+  const scheduleTestStart = new Date(`${scheduleTestDay}T15:00:00+03:30`);
+  const scheduleTestEnd = new Date(scheduleTestStart.getTime() + 60 * 60_000);
+  await sql`
+    INSERT INTO bookings (
+      id, reference, barber_id, customer_name, customer_phone, starts_at_utc, ends_at_utc,
+      business_timezone, status, idempotency_key, request_hash
+    ) VALUES (
+      ${scheduleTestBookingId}, ${"CI-SCHEDULE-" + scheduleTestBookingId.slice(0, 12)}, ${testBarber.id},
+      'CI Schedule Test', '+989351112233', ${scheduleTestStart}, ${scheduleTestEnd},
+      'Asia/Tehran', 'confirmed', ${randomUUID()}, 'ci-schedule'
+    )
+  `;
+  lifecycleBookingIds.push(scheduleTestBookingId);
+  const scheduleLocal = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tehran", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(scheduleTestStart);
+  const weekdayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const scheduleWeekday = weekdayMap[scheduleLocal.find((part) => part.type === "weekday")?.value];
+  const unauthorizedSchedule = await fetch(new URL("/api/admin/schedule", origin));
+  assert.equal(unauthorizedSchedule.status, 401, "The schedule API must reject unauthenticated requests");
+  const scheduleOpen = await fetch(new URL("/api/admin/schedule", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(scheduleOpen.status, 200, "Barber operators must read the schedule management API");
+  assert.equal(scheduleOpen.headers.get("cache-control"), "no-store");
+  const schedulePayload = await scheduleOpen.json();
+  assert.equal(schedulePayload.timezone, "Asia/Tehran");
+  assert.ok(Array.isArray(schedulePayload.workingHours));
+  assert.ok(Array.isArray(schedulePayload.exceptions));
+  const scheduleMutation = (payload) => fetch(new URL("/api/admin/schedule", origin), {
+    method: "PATCH",
+    headers: {
+      origin, cookie: cookieHeader(barberCookies), "content-type": "application/json",
+      "x-csrf-token": barberCsrf,
+    },
+    body: JSON.stringify(payload),
+  });
+  const invalidScheduleCsrf = await fetch(new URL("/api/admin/schedule", origin), {
+    method: "PATCH",
+    headers: { origin, cookie: cookieHeader(barberCookies), "content-type": "application/json", "x-csrf-token": "invalid" },
+    body: JSON.stringify({ action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday, isOpen: false, opensAt: null, closesAt: null }),
+  });
+  assert.equal(invalidScheduleCsrf.status, 403, "Schedule changes must reject invalid CSRF tokens");
+  const scheduleConflict = await scheduleMutation({
+    action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday,
+    isOpen: false, opensAt: null, closesAt: null,
+  });
+  assert.equal(scheduleConflict.status, 409, "Closing a day with a confirmed booking must be rejected");
+  assert.equal((await scheduleConflict.json()).error.code, "SCHEDULE_CONFLICT");
+  const validHoursUpdate = await scheduleMutation({
+    action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday,
+    isOpen: true, opensAt: "09:00", closesAt: "23:00",
+  });
+  assert.equal(validHoursUpdate.status, 200, "A non-conflicting working-hours update must succeed");
+  const invalidHours = await scheduleMutation({
+    action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday,
+    isOpen: true, opensAt: "23:00", closesAt: "09:00",
+  });
+  assert.equal(invalidHours.status, 400, "Invalid working-hour ranges must be rejected");
+  const overlapException = await scheduleMutation({
+    action: "create_exception", barberId: testBarber.id,
+    startsAt: new Date(scheduleTestStart.getTime() - 10 * 60_000).toISOString(),
+    endsAt: new Date(scheduleTestEnd.getTime() + 10 * 60_000).toISOString(),
+    reason: "CI conflict check",
+  });
+  assert.equal(overlapException.status, 409, "A schedule exception must not overlap a confirmed booking");
+  const globalOverlapException = await scheduleMutation({
+    action: "create_exception", barberId: null,
+    startsAt: new Date(scheduleTestStart.getTime() - 10 * 60_000).toISOString(),
+    endsAt: new Date(scheduleTestEnd.getTime() + 10 * 60_000).toISOString(),
+    reason: "CI global conflict check",
+  });
+  assert.equal(globalOverlapException.status, 409, "A salon-wide exception must not overlap any barber's confirmed booking");
+  const exceptionStart = new Date(Date.now() + 5 * 24 * 60 * 60_000);
+  const exceptionEnd = new Date(exceptionStart.getTime() + 60 * 60_000);
+  const createdExceptionResponse = await scheduleMutation({
+    action: "create_exception", barberId: testBarber.id,
+    startsAt: exceptionStart.toISOString(), endsAt: exceptionEnd.toISOString(), reason: "CI test",
+  });
+  assert.equal(createdExceptionResponse.status, 200, "A non-conflicting schedule exception must be created");
+  const createdException = (await createdExceptionResponse.json()).exception;
+  const updatedExceptionResponse = await scheduleMutation({
+    action: "update_exception", exceptionId: createdException.id, barberId: testBarber.id,
+    startsAt: exceptionStart.toISOString(), endsAt: exceptionEnd.toISOString(), reason: "CI updated",
+  });
+  assert.equal(updatedExceptionResponse.status, 200, "A schedule exception must be editable");
+  assert.equal((await updatedExceptionResponse.json()).exception.reason, "CI updated");
+  const deletedExceptionResponse = await scheduleMutation({
+    action: "delete_exception", exceptionId: createdException.id,
+  });
+  assert.equal(deletedExceptionResponse.status, 200, "A schedule exception must be deletable");
+  const scheduleAudit = await sql`
+    SELECT COUNT(*)::int AS count FROM admin_audit_events
+    WHERE action IN (
+      'admin.schedule.working_hours.update',
+      'admin.schedule.exception.create',
+      'admin.schedule.exception.update',
+      'admin.schedule.exception.delete'
+    )
+  `;
+  assert.ok(scheduleAudit[0].count >= 4, "Schedule mutations must be audited");
   async function createLifecycleBooking(startOffsetMinutes, durationMinutes = 60, claimSlots = false) {
     const id = randomUUID();
     const startsAt = new Date(Date.now() + startOffsetMinutes * 60_000);
