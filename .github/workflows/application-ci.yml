@@ -98,6 +98,8 @@ jobs:
               grep -q '"database":"connected"' /tmp/noir-form-health.json
               node scripts/test-booking-api.mjs
               bun scripts/test-admin-auth-api.mjs
+              bun scripts/test-admin-bootstrap.mjs
+              node --check scripts/bootstrap-owner-admin.mjs
               exit 0
             fi
             sleep 1
