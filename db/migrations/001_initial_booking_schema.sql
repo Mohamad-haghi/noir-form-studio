@@ -106,6 +106,15 @@ CREATE TABLE IF NOT EXISTS booking_slot_claims (
   PRIMARY KEY (barber_id, slot_start_utc)
 );
 
+CREATE TABLE IF NOT EXISTS booking_rate_limits (
+  phone_hash TEXT NOT NULL,
+  window_start_utc TIMESTAMPTZ NOT NULL,
+  attempts SMALLINT NOT NULL DEFAULT 1 CHECK (attempts BETWEEN 1 AND 10),
+  expires_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (phone_hash, window_start_utc),
+  CHECK (expires_at > window_start_utc)
+);
+
 CREATE INDEX IF NOT EXISTS idx_bookings_barber_start
   ON bookings (barber_id, starts_at_utc)
   WHERE status = 'confirmed';
@@ -115,6 +124,9 @@ CREATE INDEX IF NOT EXISTS idx_bookings_customer_phone
 
 CREATE INDEX IF NOT EXISTS idx_slot_claims_booking
   ON booking_slot_claims (booking_id);
+
+CREATE INDEX IF NOT EXISTS idx_booking_rate_limits_expiry
+  ON booking_rate_limits (expires_at);
 
 CREATE INDEX IF NOT EXISTS idx_schedule_exceptions_range
   ON schedule_exceptions (barber_id, starts_at_utc, ends_at_utc);

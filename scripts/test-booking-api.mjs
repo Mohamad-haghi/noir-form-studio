@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import postgres from "postgres";
 
 const connectionString = process.env["DATABASE_URL"];
+const rateLimitSecret = process.env["BOOKING_RATE_LIMIT_SECRET"];
 if (!connectionString) throw new Error("DATABASE_URL is required for booking API tests.");
+if (!rateLimitSecret || rateLimitSecret.length < 32) throw new Error("BOOKING_RATE_LIMIT_SECRET must be set for booking API tests.");
 
 const sql = postgres(connectionString, { max: 2, prepare: false });
 const serviceId = "ci-api-test-service";
 const idempotencyKeys = [randomUUID(), randomUUID()];
+const rateLimitKeys = Array.from({ length: 11 }, () => randomUUID());
+const rateLimitPhone = "0935 222 3333";
+const normalizedRateLimitPhone = "+989352223333";
+const rateLimitPhoneHash = createHmac("sha256", rateLimitSecret).update(normalizedRateLimitPhone).digest("hex");
 const baseUrl = "http://127.0.0.1:3000";
 const requestBody = {
   barberId: "vahid-haghi",
@@ -78,11 +84,25 @@ try {
   const after = await afterResponse.json();
   assert.ok(!after.slots.some((slot) => slot.time === "09:00"), "confirmed booking must remove its occupied slot");
 
-  process.stdout.write("Booking API concurrency, idempotency and availability tests passed.\n");
+  const rateLimitBody = { ...requestBody, time: "09:30", customerPhone: rateLimitPhone };
+  const rateResponses = [];
+  for (let index = 0; index < 10; index += 1) {
+    rateResponses.push(await postBooking(rateLimitKeys[index], rateLimitBody));
+  }
+  assert.equal(rateResponses[0].status, 201, "first request in a fresh rate window should be accepted");
+  assert.ok(
+    rateResponses.slice(1).every((response) => response.status === 409),
+    "remaining attempts should be rejected by the occupied slot, not the rate limiter",
+  );
+  const limitedResponse = await postBooking(rateLimitKeys[10], rateLimitBody);
+  assert.equal(limitedResponse.status, 429, "the eleventh attempt in a 15-minute window should be rate limited");
+
+  process.stdout.write("Booking API concurrency, idempotency, availability and rate-limit tests passed.\n");
 } finally {
-  for (const key of idempotencyKeys) {
+  for (const key of [...idempotencyKeys, ...rateLimitKeys]) {
     await sql`DELETE FROM bookings WHERE idempotency_key = ${key}`;
   }
+  await sql`DELETE FROM booking_rate_limits WHERE phone_hash = ${rateLimitPhoneHash}`;
   await sql`DELETE FROM barber_services WHERE service_id = ${serviceId}`;
   await sql`DELETE FROM services WHERE id = ${serviceId}`;
   await sql.end({ timeout: 5 });
