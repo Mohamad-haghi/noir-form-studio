@@ -136,6 +136,7 @@ try {
   assert.equal(me.status, 200);
   const mePayload = await me.json();
   assert.equal(mePayload.user.id, userId);
+  assert.equal(mePayload.user.barberId, null, "Owner identity must not be linked to a barber");
 
   const csrfToken = cookieValue(setCookies, "haghi_admin_csrf");
   const invalidCsrf = await fetch(new URL("/api/admin/auth/logout", origin), {
@@ -165,6 +166,8 @@ try {
 
   const barberLogin = await loginAs(barberUsername, barberPassword, generateTotp(barberTotpSecret));
   assert.equal(barberLogin.status, 200);
+  const barberLoginPayload = await barberLogin.clone().json();
+  assert.equal(barberLoginPayload.user.barberId, barberAId, "Login identity must include its linked barber");
   const barberCookies = cookiesFrom(barberLogin);
 
   const ownBookingId = randomUUID();
