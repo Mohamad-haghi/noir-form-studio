@@ -180,7 +180,7 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
         تا تکمیل آزمون‌های پذیرش و آماده‌شدن محیط عملیاتی، ثبت نوبت عمومی غیرفعال است. برای جلوگیری از نمایش زمان نمونه یا ایجاد رزرو ناخواسته، این بخش هنوز فعال نشده است.
       </p>
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-        برای هماهنگی نوبت، لطفاً مستقیماً با مجموعه تماس بگیرید.
+        برای هماهنگی نوبت جدید، لطفاً مستقیماً با مجموعه تماس بگیرید. اگر نوبت قبلی دارید و بیش از ۱۲ ساعت تا شروع آن باقی مانده، می‌توانید از <a href="/cancel" className="text-brand underline underline-offset-4">صفحه لغو آنلاین نوبت</a> استفاده کنید.
       </p>
       <Button className="mt-6" asChild>
         <a href={business.phoneHref}>تماس با مجموعه · <bdi dir="ltr">{business.phone}</bdi></a>
@@ -199,7 +199,7 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
         <div><dt className="text-xs text-muted-foreground">تاریخ</dt><dd className="mt-1 font-semibold">{formatTehranDate(date)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">ساعت</dt><dd className="mt-1 font-semibold">{formatTehranTime(confirmation.startsAtUtc)}</dd></div>
       </dl>
-      <p className="mt-5 text-sm text-muted-foreground">برای لغو یا تغییر نوبت، فعلاً با مجموعه تماس بگیرید.</p>
+      <p className="mt-5 text-sm text-muted-foreground">برای لغو آنلاین تا ۱۲ ساعت پیش از نوبت، <a href="/cancel" className="text-brand underline underline-offset-4">اینجا را انتخاب کنید</a>. برای تغییر نوبت با مجموعه تماس بگیرید.</p>
       <button onClick={resetBooking} className="mt-6 h-11 border border-border px-5 text-sm hover:border-brand">ثبت نوبت دیگر</button>
     </section>
   );
