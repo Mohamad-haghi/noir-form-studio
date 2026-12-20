@@ -206,31 +206,24 @@ export async function getAdminSession(request: Request) {
   const tokenHash = sha256(token);
   const db = getDatabase();
   const rows = await db`
-    SELECT s.id AS session_id, s.admin_user_id, s.csrf_token_hash, s.absolute_expires_at,
-           u.username, u.role, u.is_active
-    FROM admin_sessions s
-    INNER JOIN admin_users u ON u.id = s.admin_user_id
-    WHERE s.token_hash = ${tokenHash}
+    UPDATE admin_sessions AS s
+    SET last_seen_at = NOW(),
+        idle_expires_at = LEAST(NOW() + INTERVAL '30 minutes', s.absolute_expires_at)
+    FROM admin_users AS u
+    WHERE s.admin_user_id = u.id
+      AND s.token_hash = ${tokenHash}
       AND s.revoked_at IS NULL
       AND s.idle_expires_at > NOW()
       AND s.absolute_expires_at > NOW()
       AND u.is_active = TRUE
       AND s.mfa_verified_at IS NOT NULL
-    LIMIT 1
+    RETURNING s.id AS session_id, s.admin_user_id, s.csrf_token_hash, u.username, u.role
   `;
   if (rows.length !== 1) return null;
   const row = rows[0] as {
     session_id: string; admin_user_id: string; csrf_token_hash: string;
-    absolute_expires_at: Date; username: string; role: "owner_admin" | "barber_operator";
-    is_active: boolean;
+    username: string; role: "owner_admin" | "barber_operator";
   };
-  await db`
-    UPDATE admin_sessions
-    SET last_seen_at = NOW(),
-        idle_expires_at = LEAST(NOW() + INTERVAL '30 minutes', absolute_expires_at)
-    WHERE id = ${row.session_id}
-      AND revoked_at IS NULL
-  `;
   return {
     sessionId: row.session_id,
     identity: { id: row.admin_user_id, username: row.username, role: row.role } as AdminIdentity,
