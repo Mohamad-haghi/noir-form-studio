@@ -13,9 +13,11 @@ export function StudioIntro() {
             </Reveal>
             <Reveal delay={80}>
               <h2 className="display-xl mt-8 text-balance">
-                <bdi dir="ltr">NOIR & FORM</bdi>
+                <bdi dir="ltr">{business.brandName}</bdi>
                 <br />
-                <span className="text-brand">آرایشگاه مردانه</span>
+                <span className="text-brand">{business.name}</span>
+                <br />
+                <span className="text-base font-medium text-muted-foreground">آرایشگاه مردانه در مشهد</span>
               </h2>
             </Reveal>
             <Reveal delay={160}>
@@ -33,7 +35,7 @@ export function StudioIntro() {
             </dl>
           </div>
           <Reveal delay={120} className="flex flex-col justify-end border border-border bg-surface p-7 sm:p-10">
-            <p className="label text-brand">نشانی مجموعه</p>
+            <p className="label text-brand">نشانی {business.name}</p>
             <p className="mt-5 font-display text-xl font-bold leading-relaxed">{business.address.line1}</p>
             <p className="mt-2 text-sm text-muted-foreground">{business.address.city}، {business.address.country}</p>
             <p className="mt-8 text-xs leading-relaxed text-muted-foreground">
