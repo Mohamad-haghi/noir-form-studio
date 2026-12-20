@@ -502,7 +502,7 @@ export function AdminDashboard() {
               <h3 className="font-semibold">ثبت تعطیلی یا مرخصی</h3>
               <form onSubmit={createException} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">محدوده
-                  <select value={exceptionBarber} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
+                  <select value={user.role === "owner_admin" ? exceptionBarber : (schedule?.workingHours[0]?.barberId ?? "")} onChange={(event) => setExceptionBarber(event.target.value)} disabled={user.role !== "owner_admin"} className="mt-2 h-11 w-full border border-border bg-background px-3 disabled:opacity-70">
                     {user.role === "owner_admin" && <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>}
                     {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
                   </select>
@@ -512,7 +512,7 @@ export function AdminDashboard() {
                 <label className="text-sm">پایان (ساعت مشهد)<input required type="datetime-local" value={exceptionEnd} onChange={(event) => setExceptionEnd(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3" dir="ltr" /></label>
                 <button disabled={busy} className="h-11 bg-brand px-5 font-semibold text-brand-foreground sm:col-span-2">ثبت استثنا</button>
               </form>
-              <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} /></div>
+              <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} canDeleteGlobal={user.role === "owner_admin"} /></div>
             </div>
           </section>
         )}
@@ -567,10 +567,10 @@ function BookingList({ bookings, onAction, showCustomer = false }: {
   </article>)}</div>;
 }
 
-function ExceptionList({ items, onDelete }: { items: ScheduleException[]; onDelete: (id: string) => void }) {
+function ExceptionList({ items, onDelete, canDeleteGlobal }: { items: ScheduleException[]; onDelete: (id: string) => void; canDeleteGlobal: boolean }) {
   if (!items.length) return <p className="text-sm text-muted-foreground">استثنایی ثبت نشده است.</p>;
   return <div className="space-y-2">{items.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border border-border p-3">
     <div><p className="text-sm font-medium">{item.barberName} {item.reason ? "· " + item.reason : ""}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(item.startsAt)} {formatTime(item.startsAt)} تا {formatDate(item.endsAt)} {formatTime(item.endsAt)}</p></div>
-    <button onClick={() => onDelete(item.id)} className="text-xs text-red-300">حذف</button>
+    {(item.barberId !== null || canDeleteGlobal) && <button onClick={() => onDelete(item.id)} className="text-xs text-red-300">حذف</button>}
   </div>)}</div>;
 }
