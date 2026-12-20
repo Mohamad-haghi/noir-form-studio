@@ -41,7 +41,7 @@ export function BarberCard({ barber, delay = 0 }: { barber: Barber; delay?: numb
           <Button variant="outline" asChild className="sm:flex-1">
             <Link to="/barbers/$barberId" params={{ barberId: barber.id }}>
               مشاهده اطلاعات
-              <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+              <ArrowUpLeft className="h-4 w-4" strokeWidth={1.5} />
             </Link>
           </Button>
         </div>
