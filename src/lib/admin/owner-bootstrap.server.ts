@@ -190,6 +190,11 @@ export async function createBarberOperatorAdmin(input: {
         throw new BarberProvisionError("OWNER_REQUIRED", "فقط مالک فعال می‌تواند حساب آرایشگر ایجاد کند.");
       }
 
+      const [barber] = await tx`
+        SELECT id FROM barbers WHERE id = ${input.barberId} AND is_active = TRUE FOR UPDATE
+      `;
+      if (!barber) throw new BarberProvisionError("BARBER_NOT_FOUND", "آرایشگر انتخاب‌شده پیدا نشد یا غیرفعال است.");
+
       const consumedOwnerStep = await tx`
         UPDATE admin_users
         SET mfa_last_totp_step = ${actorTotpStep}, updated_at = NOW()
@@ -202,11 +207,6 @@ export async function createBarberOperatorAdmin(input: {
       if (consumedOwnerStep.length !== 1) {
         throw new BarberProvisionError("OWNER_MFA_REPLAY", "کد تأیید مالک قبلاً استفاده شده است؛ کد جدیدی وارد کنید.");
       }
-
-      const [barber] = await tx`
-        SELECT id FROM barbers WHERE id = ${input.barberId} AND is_active = TRUE FOR UPDATE
-      `;
-      if (!barber) throw new BarberProvisionError("BARBER_NOT_FOUND", "آرایشگر انتخاب‌شده پیدا نشد یا غیرفعال است.");
 
       const inserted = await tx`
         INSERT INTO admin_users (
