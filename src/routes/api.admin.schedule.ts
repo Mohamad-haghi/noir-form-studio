@@ -224,6 +224,9 @@ export const Route = createFileRoute("/api/admin/schedule")({
             if (input.barberId) {
               const barber = await tx`SELECT id FROM barbers WHERE id = ${input.barberId} AND is_active = TRUE FOR UPDATE`;
               if (barber.length === 0) throw new ScheduleMutationError("BARBER_NOT_FOUND", 404, "آرایشگر موردنظر پیدا نشد یا غیرفعال است.");
+            } else {
+              // Global exceptions serialize against booking creation for every active barber.
+              await tx`SELECT id FROM barbers WHERE is_active = TRUE ORDER BY id FOR UPDATE`;
             }
             const conflicts = await tx`
               SELECT id
