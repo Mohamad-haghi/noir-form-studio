@@ -51,7 +51,7 @@ export function BarberStep() {
 }
 
 export function ServiceStep() {
-  const { draft, setService, errors } = useBooking();
+  const { draft, toggleService, errors } = useBooking();
   const options = servicesForBarber(draft.barberId);
   const barber = getBarber(draft.barberId);
 
@@ -67,9 +67,9 @@ export function ServiceStep() {
           {options.map((service) => (
             <SelectCard
               key={service.id}
-              selected={draft.serviceId === service.id}
-              onClick={() => setService(service.id)}
-              ariaLabel={`Select ${service.name}`}
+              selected={draft.serviceIds.includes(service.id)}
+              onClick={() => toggleService(service.id)}
+              ariaLabel={`${draft.serviceIds.includes(service.id) ? "Remove" : "Add"} ${service.name}`}
             >
               <span className="flex items-baseline justify-between gap-3 pe-8">
                 <span className="font-display text-base font-bold uppercase">{service.name}</span>
@@ -144,7 +144,7 @@ export function DateStep() {
 
 export function TimeStep() {
   const { draft, setTime, errors } = useBooking();
-  const slots = getSlots(draft.barberId, draft.serviceId, draft.date);
+  const slots = getSlots(draft.barberId, draft.serviceIds, draft.date);
   const available = slots.filter((s) => s.available);
 
   return (
@@ -249,14 +249,18 @@ export function DetailsStep() {
 export function ReviewStep() {
   const { draft, goTo } = useBooking();
   const barber = getBarber(draft.barberId);
-  const service = getService(draft.serviceId);
+  const selectedServices = draft.serviceIds
+    .map((id) => getService(id))
+    .filter((service): service is NonNullable<typeof service> => Boolean(service));
+  const serviceNames = selectedServices.map((service) => service.name).join(" + ");
+  const totalDuration = selectedServices.reduce((total, service) => total + service.duration, 0);
 
   const rows: { label: string; value: string; step?: Parameters<typeof goTo>[0] }[] = [
     { label: "Barber", value: barber?.name ?? "—", step: "barber" },
-    { label: "Service", value: service?.name ?? "—", step: "service" },
+    { label: "Services", value: serviceNames || "—", step: "service" },
     { label: "Date", value: draft.date ? formatLongDate(draft.date) : "—", step: "date" },
     { label: "Time", value: draft.time ?? "—", step: "time" },
-    { label: "Duration", value: service ? formatDuration(service.duration) : "—" },
+    { label: "Total duration", value: totalDuration ? formatDuration(totalDuration) : "—" },
     { label: "Name", value: draft.customer.name || "—", step: "details" },
     { label: "Mobile", value: draft.customer.phone || "—", step: "details" },
   ];
