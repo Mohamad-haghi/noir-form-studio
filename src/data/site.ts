@@ -36,7 +36,6 @@ export interface BusinessInfo {
   address: { line1: string; city: string; postcode: string; country: string };
   mapQuery: string;
   openingHours: { label: string; value: string }[];
-  priceRange: string;
 }
 
 export interface Barber {
@@ -61,7 +60,6 @@ export interface Service {
   name: string;
   description: string;
   duration: number;
-  price: number;
   category: GalleryCategory;
   barberIds: string[];
   image: string;
@@ -108,16 +106,11 @@ export const business: BusinessInfo = {
   },
   mapQuery: "24 West Avenue, London",
   openingHours: [
-    { label: "Mon — Fri", value: "09:00 — 20:00" },
-    { label: "Saturday", value: "10:00 — 18:00" },
-    { label: "Sunday", value: "Closed" },
+    { label: "Saturday — Thursday", value: "09:00 — 23:00" },
+    { label: "Friday & holidays", value: "By prior arrangement" },
   ],
-  priceRange: "££",
 };
 
-export const currency = { symbol: "£", code: "GBP" };
-
-export const formatPrice = (value: number) => `${currency.symbol}${value}`;
 export const formatDuration = (minutes: number) =>
   minutes >= 60
     ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ""}`
@@ -131,7 +124,6 @@ export const services: Service[] = [
     description:
       "A consultation-led cut shaped around your hair growth, face structure and the way you actually wear it. Finished with a hot towel and light styling.",
     duration: 45,
-    price: 42,
     category: "styling",
     barberIds: ["alex", "daniel"],
     image: work4,
@@ -143,7 +135,6 @@ export const services: Service[] = [
     description:
       "A seamless graduation from skin to length, built with clipper-over-comb work and finished with a razor-clean neckline.",
     duration: 45,
-    price: 45,
     category: "fade",
     barberIds: ["alex"],
     image: work1,
@@ -155,7 +146,6 @@ export const services: Service[] = [
     description:
       "The full reset. A tailored cut paired with a sculpted beard line, balanced together so the whole silhouette reads intentional.",
     duration: 75,
-    price: 68,
     category: "beard",
     barberIds: ["alex", "daniel"],
     image: work3,
@@ -167,7 +157,6 @@ export const services: Service[] = [
     description:
       "Shape, line and length refined with trimmer and straight razor, then conditioned with warm oil and a hot towel finish.",
     duration: 30,
-    price: 28,
     category: "beard",
     barberIds: ["daniel"],
     image: work3,
@@ -179,7 +168,6 @@ export const services: Service[] = [
     description:
       "Scissor-led tailoring for timeless shapes — side parts, tapers and crops cut with restraint and precision.",
     duration: 45,
-    price: 40,
     category: "classic",
     barberIds: ["daniel"],
     image: work2,
@@ -191,7 +179,6 @@ export const services: Service[] = [
     description:
       "A wash, blow-dry and product session with a walkthrough of how to rebuild the look yourself in five minutes.",
     duration: 30,
-    price: 24,
     category: "styling",
     barberIds: ["alex", "daniel"],
     image: work4,
@@ -203,7 +190,6 @@ export const services: Service[] = [
     description:
       "Deep cleanse, exfoliation and hot towel treatment designed for skin that lives under a beard and a razor.",
     duration: 45,
-    price: 55,
     category: "grooming",
     barberIds: ["daniel"],
     image: work6,
@@ -223,8 +209,8 @@ export const barbers: Barber[] = [
     specialties: ["Fade", "Modern Cut", "Styling"],
     experienceYears: 12,
     serviceIds: ["signature-haircut", "skin-fade", "haircut-beard", "styling"],
-    workingDays: [1, 2, 3, 4, 5, 6],
-    workingHours: { start: "09:00", end: "20:00" },
+    workingDays: [0, 1, 2, 3, 4, 6],
+    workingHours: { start: "09:00", end: "23:00" },
   },
   {
     id: "daniel",
@@ -248,8 +234,8 @@ export const barbers: Barber[] = [
       "grooming-facial",
       "styling",
     ],
-    workingDays: [1, 2, 3, 4, 5],
-    workingHours: { start: "10:00", end: "19:00" },
+    workingDays: [0, 1, 2, 3, 4, 6],
+    workingHours: { start: "09:00", end: "23:00" },
   },
 ];
 
