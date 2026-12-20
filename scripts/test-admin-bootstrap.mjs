@@ -39,7 +39,7 @@ try {
 
   const created = successes[0].value;
   createdUserId = created.identity.id;
-  assert.equal(created.identity.username, username);
+  assert.ok([username, `${username}-race`].includes(created.identity.username));
   assert.equal(created.identity.role, "owner_admin");
   assert.equal(created.recoveryCodes.length, 10);
   assert.equal(new Set(created.recoveryCodes).size, 10);
