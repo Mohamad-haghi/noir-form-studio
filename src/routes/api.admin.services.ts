@@ -68,7 +68,7 @@ export const Route = createFileRoute("/api/admin/services")({
     handlers: {
       GET: async ({ request }) => {
         try {
-          const session = await requireOwnerAdmin(request);
+          const session = await requireOperationalAdmin(request);
           const sql = getDatabase();
           const services = await sql`
             SELECT
@@ -118,7 +118,7 @@ export const Route = createFileRoute("/api/admin/services")({
         }
 
         try {
-          const session = await requireOperationalAdmin(request);
+          const session = await requireOwnerAdmin(request);
           await requireAdminMutation(request, session);
           let payload: unknown;
           try {
