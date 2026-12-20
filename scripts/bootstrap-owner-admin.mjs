@@ -24,6 +24,7 @@ function readTerminal(prompt, hidden = false) {
     const finish = (error) => {
       input.off("data", onData);
       input.setRawMode(false);
+      input.pause();
       process.stdout.write("\n");
       if (error) reject(error);
       else resolve(value);
@@ -79,16 +80,16 @@ async function main() {
   const totpSecret = generateTotpSecret();
   const issuer = encodeURIComponent("HAGHI STUDIO");
   const account = encodeURIComponent(username.trim());
-  const provisioningUri = \`otpauth://totp/\${issuer}:\${account}?secret=\${totpSecret}&issuer=\${issuer}&algorithm=SHA1&digits=6&period=30\`;
+  const provisioningUri = `otpauth://totp/${issuer}:${account}?secret=${totpSecret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
 
   console.log("\nAdd this secret to an authenticator app before continuing:");
-  console.log(\`Secret: \${totpSecret}\`);
-  console.log(\`Provisioning URI: \${provisioningUri}\`);
+  console.log(`Secret: ${totpSecret}`);
+  console.log(`Provisioning URI: ${provisioningUri}`);
   console.log("Keep the secret private. The secret will be stored encrypted after verification.");
 
   let result;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
-    const totpCode = await readTerminal(\`Enter the current 6-digit authenticator code (attempt \${attempt}/3): \`);
+    const totpCode = await readTerminal(`Enter the current 6-digit authenticator code (attempt ${attempt}/3): `);
     try {
       result = await createInitialOwnerAdmin({ username, password, totpSecret, totpCode });
       break;
@@ -103,10 +104,10 @@ async function main() {
   if (!result) throw new Error("Owner bootstrap was not completed.");
 
   console.log("\nOwner account created and MFA enrollment verified.");
-  console.log(\`Username: \${result.identity.username}\`);
+  console.log(`Username: ${result.identity.username}`);
   console.log("Save these recovery codes now. They are shown once and cannot be retrieved later:");
   for (const [index, code] of result.recoveryCodes.entries()) {
-    console.log(\`\${index + 1}. \${code}\`);
+    console.log(`${index + 1}. ${code}`);
   }
   console.log("\nStore the recovery codes securely and close this terminal.");
 }
