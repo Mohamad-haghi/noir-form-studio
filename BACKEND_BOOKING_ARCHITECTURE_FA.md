@@ -213,3 +213,32 @@ D1 برای هر دیتابیس queryها را تک‌به‌تک پردازش �
 - اسکریپت `bun run start` برای اجرای این خروجی اضافه شده و CI باید smoke test اجرای سرور و پاسخ HTML فارسی/RTL را انجام دهد.
 - این target برای توسعه محلی و self-hosting آینده انتخاب شده است؛ به معنی تأیید سازگاری یک هاست ایرانی مشخص نیست. قبل از خرید هاست باید نسخه Node، امکان اجرای process پایدار، reverse proxy، متغیرهای محیطی، دسترسی فایل و پشتیبانی DB بررسی شوند.
 - تا آن زمان هیچ Database یا سرویس پولی ساخته/متصل نمی‌شود. لایه persistence باید مستقل از Nitro preset طراحی شود تا در صورت الزام هاست به MySQL/PostgreSQL قابل جایگزینی باشد.
+
+
+## 15. طرح اولیه پایگاه داده PostgreSQL (2026-12-20)
+
+PostgreSQL 17 به‌عنوان موتور relational اصلی برای توسعه و هدف self-hosted انتخاب شد؛ خود PostgreSQL رایگان و متن‌باز است و در CI با یک سرویس موقت تست می‌شود. این انتخاب به معنی خرید یا ایجاد سرویس ابری نیست. مقصد نهایی باید امکان اجرای Node و PostgreSQL را داشته باشد؛ اگر هاست ایرانی منتخب این قابلیت را نداشت، قبل از خرید/راه‌اندازی باید گزینه سازگار بررسی شود و در صورت نیاز adapter دیتابیس تغییر کند.
+
+### جداول اولیه
+- `barbers` و `barber_contacts`: اطلاعات تأییدشده دو آرایشگر و شماره‌های عمومی آن‌ها.
+- `services` و `barber_services`: کاتالوگ خدمات؛ `is_active` به‌صورت پیش‌فرض false است و تا تأیید مالک هیچ خدمتی فعال نمی‌شود.
+- `barber_working_hours`: برنامه هفتگی هر آرایشگر با timezone ثابت `Asia/Tehran`.
+- `schedule_exceptions`: تعطیلی‌ها و بازه‌های مسدودشده.
+- `bookings` و `booking_services`: رزرو و snapshot نام/مدت خدمات در زمان ثبت.
+- `booking_slot_claims`: claim یک‌دقیقه‌ای برای هر آرایشگر؛ کلید اصلی مرکب `(barber_id, slot_start_utc)` مانع رزرو هم‌زمان یک دقیقه می‌شود.
+- `schema_migrations`: ثبت نسخه migration.
+
+### تضمین‌های دیتابیس
+- هیچ ستون قیمت، مبلغ، پرداخت یا درگاه وجود ندارد.
+- `idempotency_key` در جدول bookings یکتا است.
+- هر رزرو باید در یک transaction ساخته شود؛ booking، snapshot خدمات و slot claims با هم commit یا rollback می‌شوند.
+- کلید یکتای slot claims آخرین سد در برابر double booking است؛ در صورت conflict کل transaction باید rollback شود.
+- زمان‌ها در DB به‌صورت UTC و در لایه برنامه با timezone `Asia/Tehran` تفسیر می‌شوند.
+- seed فقط نام، شماره تماس و ساعات کاری تأییدشده را وارد می‌کند؛ خدمات seed یا فعال نمی‌شوند.
+
+فایل‌ها:
+- `db/migrations/001_initial_booking_schema.sql`
+- `db/seeds/001_verified_business.sql`
+- `db/tests/booking_constraints.sql`
+
+این مرحله فقط schema و تست قیود را اضافه می‌کند؛ هنوز driver برنامه، API رزرو، پنل مدیریت یا اتصال Production پیاده‌سازی نشده‌اند.
