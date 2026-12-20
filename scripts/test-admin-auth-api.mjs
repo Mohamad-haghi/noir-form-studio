@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import postgres from "postgres";
 
+import { requireOperationalAdmin, requireOwnerAdmin } from "../src/lib/admin/authorization.server.ts";
+
 import {
   encryptTotpSecret,
   generateTotp,
@@ -18,6 +20,12 @@ assert.ok(process.env["ADMIN_MFA_ENCRYPTION_KEY"], "CI MFA encryption key is req
 
 const sql = postgres(databaseUrl, { max: 2, prepare: false });
 const userId = randomUUID();
+const barberUserId = randomUUID();
+const barberUsername = `ci-barber-${barberUserId.slice(0, 8)}`;
+const barberPassword = "CI-only-barber-passphrase-2026!";
+const barberTotpSecret = generateTotpSecret();
+const barberPasswordRecord = await hashAdminPassword(barberPassword);
+const barberEncrypted = encryptTotpSecret(barberTotpSecret);
 const username = `ci-admin-${userId.slice(0, 8)}`;
 const password = "CI-only-admin-passphrase-2026!";
 const totpSecret = generateTotpSecret();
@@ -39,12 +47,15 @@ function cookieValue(values, name) {
   return value.split(";")[0].slice(name.length + 1);
 }
 
-async function login(totpCode, requestOrigin = origin) {
+async function loginAs(loginUsername, loginPassword, totpCode, requestOrigin = origin) {
   return fetch(new URL("/api/admin/auth/login", origin), {
     method: "POST",
     headers: { "content-type": "application/json", origin: requestOrigin },
-    body: JSON.stringify({ username, password, totpCode }),
+    body: JSON.stringify({ username: loginUsername, password: loginPassword, totpCode }),
   });
+}
+async function login(totpCode, requestOrigin = origin) {
+  return loginAs(username, password, totpCode, requestOrigin);
 }
 
 try {
@@ -55,6 +66,17 @@ try {
     ) VALUES (
       ${userId}, ${username}, ${username}, ${passwordRecord.hash}, ${passwordRecord.salt}, 'owner_admin',
       ${encrypted.ciphertext}, ${encrypted.iv}, ${encrypted.tag}, NOW()
+    )
+  `;
+
+  await sql`
+    INSERT INTO admin_users (
+      id, username, username_normalized, password_hash, password_salt, role,
+      mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
+    ) VALUES (
+      ${barberUserId}, ${barberUsername}, ${barberUsername},
+      ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator',
+      ${barberEncrypted.ciphertext}, ${barberEncrypted.iv}, ${barberEncrypted.tag}, NOW()
     )
   `;
 
@@ -109,6 +131,20 @@ try {
   });
   assert.equal(afterLogout.status, 401, "Revoked session must no longer authenticate");
 
+  const barberLogin = await loginAs(barberUsername, barberPassword, generateTotp(barberTotpSecret));
+  assert.equal(barberLogin.status, 200);
+  const barberCookies = cookiesFrom(barberLogin);
+  const barberRequest = new Request(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  const operationalSession = await requireOperationalAdmin(barberRequest);
+  assert.equal(operationalSession.identity.role, "barber_operator");
+  await assert.rejects(
+    () => requireOwnerAdmin(barberRequest),
+    (error) => error?.code === "FORBIDDEN" && error.status === 403,
+    "Barber operator must never pass the owner-only guard",
+  );
+
   const badPassword = await fetch(new URL("/api/admin/auth/login", origin), {
     method: "POST",
     headers: { "content-type": "application/json", origin },
@@ -119,7 +155,7 @@ try {
 
   console.log("Admin authentication API integration tests passed.");
 } finally {
-  await sql`DELETE FROM admin_users WHERE id = ${userId}`;
+  await sql`DELETE FROM admin_users WHERE id IN (${userId}, ${barberUserId})`;
   const usernameHash = createHmac("sha256", process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"]).update(username).digest("hex");
   await sql`DELETE FROM admin_login_attempts WHERE username_hash = ${usernameHash}`;
   await sql.end();
