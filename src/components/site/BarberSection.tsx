@@ -8,9 +8,9 @@ export function BarberSection() {
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <SectionHeading
           index="02"
-          eyebrow="The Team"
-          title="Meet your barbers"
-          subtitle="Choose the barber who fits your style. Both work from the same standard — the difference is in the hands."
+          eyebrow="تیم مجموعه"
+          title="آشنایی با آرایشگران"
+          subtitle="برای هماهنگی نوبت می‌توانید مستقیماً با آرایشگر موردنظر خود تماس بگیرید."
         />
 
         <div className="mt-14 grid gap-14 sm:mt-20 lg:grid-cols-2 lg:gap-10">
