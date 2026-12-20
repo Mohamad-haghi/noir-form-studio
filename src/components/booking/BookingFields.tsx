@@ -10,7 +10,7 @@ export function StepTitle({
 }: {
   index: string;
   title: string;
-  hint?: string;
+  hint?: string | undefined;
 }) {
   return (
     <div className="mb-7">
@@ -21,7 +21,7 @@ export function StepTitle({
   );
 }
 
-export function FieldError({ id, message }: { id: string; message?: string }) {
+export function FieldError({ id, message }: { id: string; message?: string | undefined }) {
   if (!message) return null;
   return (
     <p id={id} role="alert" className="mt-3 flex items-center gap-2 text-sm text-destructive">
@@ -94,7 +94,7 @@ export function TextField({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  error?: string;
+  error?: string | undefined;
   type?: string;
   optional?: boolean;
   placeholder?: string;
