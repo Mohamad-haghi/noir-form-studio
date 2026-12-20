@@ -65,14 +65,9 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
 
   const today = tehranToday();
   const maxDate = addDays(today, 30);
-  const selectedBarber = barbers.find((barber) => barber.id === barberId);
   const availableServices = useMemo(
     () => services.filter((service) => service.barberIds.includes(barberId)),
     [barberId],
-  );
-  const selectedServices = useMemo(
-    () => services.filter((service) => serviceIds.includes(service.id)),
-    [serviceIds],
   );
   const selectedSlot = slots.find((slot) => slot.time === selectedTime);
 
