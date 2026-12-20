@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
-type AdminUser = { id: string; username: string; role: "owner_admin" | "barber_operator" };
+type AdminUser = { id: string; username: string; role: "owner_admin" | "barber_operator"; barberId: string | null };
 type Service = { id: string; name: string; description: string | null; durationMinutes: number; isActive: boolean; barberIds: string[] };
 type BookingService = { serviceId: string; name: string; durationMinutes: number; position: number };
 type Booking = {
@@ -275,7 +275,7 @@ export function AdminDashboard() {
       await api("/api/admin/schedule", {
         method: "PATCH", headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          action: "create_exception", barberId: exceptionBarber || null,
+          action: "create_exception", barberId: user?.role === "barber_operator" ? user.barberId : exceptionBarber || null,
           startsAt: asTehranInstant(exceptionStart), endsAt: asTehranInstant(exceptionEnd),
           reason: exceptionReason,
         }),
@@ -459,21 +459,21 @@ export function AdminDashboard() {
                 </article>;
               })}
             </div>}
-            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">فهرست تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} /></div> : null}
+            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">فهرست تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId === user.barberId} /></div> : null}
           </section>
         )}
 
         {tab === "services" && (
           <section className="mt-7">
             <h2 className="mb-2 text-lg font-bold">مدیریت خدمات</h2>
-            <p className="mb-5 text-sm text-muted-foreground">مدت هر خدمت و فعال یا غیرفعال بودن آن قابل تنظیم است. قیمت در این سامانه ثبت نمی‌شود.</p>
+            <p className="mb-5 text-sm text-muted-foreground">{user.role === "owner_admin" ? "مدت هر خدمت و فعال یا غیرفعال بودن آن قابل تنظیم است. قیمت در این سامانه ثبت نمی‌شود." : "فهرست خدمات برای مشاهده در دسترس است؛ تغییر کاتالوگ مشترک فقط توسط مالک انجام می‌شود."}</p>
             <div className="space-y-3">{services.map((service) => <article key={service.id} className="grid gap-4 border border-border bg-surface p-4 sm:grid-cols-[1fr_130px_110px_auto] sm:items-center">
               <div><h3 className="font-semibold">{service.name}</h3><p className="mt-1 text-xs text-muted-foreground">{service.description}</p></div>
               <label className="text-xs text-muted-foreground">مدت (دقیقه)
-                <input type="number" min="15" max="240" step="5" value={service.durationMinutes} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, durationMinutes: Number(event.target.value) } : item))} className="mt-1 h-10 w-full border border-border bg-background px-2 text-left" dir="ltr" />
+                <input type="number" min="15" max="240" step="5" value={service.durationMinutes} disabled={user.role !== "owner_admin"} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, durationMinutes: Number(event.target.value) } : item))} className="mt-1 h-10 w-full border border-border bg-background px-2 text-left" dir="ltr" />
               </label>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={service.isActive} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, isActive: event.target.checked } : item))} />فعال</label>
-              <button onClick={() => void saveService(service)} disabled={busy} className="h-10 border border-brand px-4 text-sm text-brand disabled:opacity-50">ذخیره</button>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={user.role !== "owner_admin"} checked={service.isActive} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, isActive: event.target.checked } : item))} />فعال</label>
+              {user.role === "owner_admin" && <button onClick={() => void saveService(service)} disabled={busy} className="h-10 border border-brand px-4 text-sm text-brand disabled:opacity-50">ذخیره</button>}
             </article>)}</div>
           </section>
         )}
@@ -497,8 +497,8 @@ export function AdminDashboard() {
               <form onSubmit={createException} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">محدوده
                   <select value={exceptionBarber} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
-                    <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>
-                    {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
+                    {user.role === "owner_admin" && <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>}
+                    {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index && (user.role === "owner_admin" || hour.barberId === user.barberId)).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
                   </select>
                 </label>
                 <label className="text-sm">دلیل (اختیاری)<input value={exceptionReason} onChange={(event) => setExceptionReason(event.target.value)} maxLength={240} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
@@ -506,7 +506,7 @@ export function AdminDashboard() {
                 <label className="text-sm">پایان (ساعت مشهد)<input required type="datetime-local" value={exceptionEnd} onChange={(event) => setExceptionEnd(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3" dir="ltr" /></label>
                 <button disabled={busy} className="h-11 bg-brand px-5 font-semibold text-brand-foreground sm:col-span-2">ثبت استثنا</button>
               </form>
-              <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} /></div>
+              <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId === user.barberId} /></div>
             </div>
           </section>
         )}
@@ -561,10 +561,10 @@ function BookingList({ bookings, onAction, showCustomer = false }: {
   </article>)}</div>;
 }
 
-function ExceptionList({ items, onDelete }: { items: ScheduleException[]; onDelete: (id: string) => void }) {
+function ExceptionList({ items, onDelete, canDelete = () => true }: { items: ScheduleException[]; onDelete: (id: string) => void; canDelete?: (item: ScheduleException) => boolean }) {
   if (!items.length) return <p className="text-sm text-muted-foreground">استثنایی ثبت نشده است.</p>;
   return <div className="space-y-2">{items.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border border-border p-3">
     <div><p className="text-sm font-medium">{item.barberName} {item.reason ? "· " + item.reason : ""}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(item.startsAt)} {formatTime(item.startsAt)} تا {formatDate(item.endsAt)} {formatTime(item.endsAt)}</p></div>
-    <button onClick={() => onDelete(item.id)} className="text-xs text-red-300">حذف</button>
+    {canDelete(item) && <button onClick={() => onDelete(item.id)} className="text-xs text-red-300">حذف</button>}
   </div>)}</div>;
 }
