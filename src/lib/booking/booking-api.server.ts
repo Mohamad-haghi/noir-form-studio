@@ -31,7 +31,9 @@ function parseCalendarDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     throw new BookingApiError("INVALID_DATE", 400, "تاریخ معتبر نیست.");
   }
-  const [year, month, day] = value.split("-").map(Number);
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
   const date = new Date(Date.UTC(year, month - 1, day));
   if (
     date.getUTCFullYear() !== year ||
@@ -47,7 +49,8 @@ function parseClockTime(value: string) {
   if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) {
     throw new BookingApiError("INVALID_TIME", 400, "ساعت انتخاب‌شده معتبر نیست.");
   }
-  const [hour, minute] = value.split(":").map(Number);
+  const hour = Number(value.slice(0, 2));
+  const minute = Number(value.slice(3, 5));
   return { hour, minute, totalMinutes: hour * 60 + minute };
 }
 
@@ -243,9 +246,9 @@ export async function getAvailableSlots(
   ]);
 
   const busyMinutes = new Set(
-    claims.map((claim) => new Date(claim.slot_start_utc).getTime()),
+    claims.map((claim) => new Date(claim["slot_start_utc"]).getTime()),
   );
-  const blockedRanges = exceptions as { starts_at_utc: Date; ends_at_utc: Date }[];
+  const blockedRanges = exceptions as unknown as { starts_at_utc: Date; ends_at_utc: Date }[];
   const slots: { time: string; startsAtUtc: string; endsAtUtc: string; durationMinutes: number }[] = [];
 
   for (
@@ -305,15 +308,16 @@ export async function createBooking(input: BookingRequest) {
         FROM bookings
         WHERE idempotency_key = ${input.idempotencyKey}
       `;
-      if (existing.length) {
-        if (existing[0].request_hash !== requestHash) {
+      const existingBooking = existing[0];
+      if (existingBooking) {
+        if (existingBooking["request_hash"] !== requestHash) {
           throw new BookingApiError(
             "IDEMPOTENCY_KEY_REUSED",
             409,
             "کلید درخواست قبلاً برای اطلاعات دیگری استفاده شده است.",
           );
         }
-        return { booking: mapExistingBooking(existing[0] as Parameters<typeof mapExistingBooking>[0]), replayed: true };
+        return { booking: mapExistingBooking(existingBooking as Parameters<typeof mapExistingBooking>[0]), replayed: true };
       }
 
       const [barber] = await tx`
@@ -447,8 +451,9 @@ export async function createBooking(input: BookingRequest) {
         FROM bookings
         WHERE idempotency_key = ${input.idempotencyKey}
       `;
-      if (existing.length) {
-        if (existing[0].request_hash !== requestHash) {
+      const existingBooking = existing[0];
+      if (existingBooking) {
+        if (existingBooking["request_hash"] !== requestHash) {
           throw new BookingApiError(
             "IDEMPOTENCY_KEY_REUSED",
             409,
