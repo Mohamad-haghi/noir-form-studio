@@ -13,7 +13,7 @@ export function Contact() {
           index="10"
           eyebrow="Location"
           title="Find the studio"
-          subtitle={`${business.address.line1}, ${business.address.city} ${business.address.postcode}`}
+          subtitle={`${business.address.line1}، ${business.address.city}${business.address.postcode ? ` ${business.address.postcode}` : ""}`}
         />
 
         <div className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
