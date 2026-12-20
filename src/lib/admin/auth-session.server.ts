@@ -252,7 +252,7 @@ export async function getAdminSession(request: Request) {
 
 export async function verifyAdminCsrf(request: Request, session: Awaited<ReturnType<typeof getAdminSession>>) {
   if (!session || !isTrustedAdminOrigin(request)) return false;
-  const cookieToken = getCookie(request, CSRF_COOKIE);
+  const cookieToken = getCookie(request, getCsrfCookieName());
   const headerToken = request.headers.get("x-csrf-token");
   if (!cookieToken || !headerToken || cookieToken.length > 128 || headerToken.length > 128) return false;
   const cookieHash = sha256(cookieToken);
