@@ -61,6 +61,18 @@ async function main() {
   const confirmation = await readTerminal("Confirm barber password: ", true);
   if (password !== confirmation) throw new Error("Password confirmation did not match.");
 
+  const sql = getDatabase();
+  const activeBarbers = await sql`
+    SELECT id, display_name FROM barbers WHERE is_active = TRUE ORDER BY display_name, id
+  `;
+  if (activeBarbers.length === 0) throw new Error("No active barber exists; create the barber profile before provisioning an operator account.");
+  console.log("\\nActive barber profiles:");
+  for (const barber of activeBarbers) console.log(`- ${barber.id}: ${barber.display_name}`);
+  const barberId = await readTerminal("Exact barber ID to link to this account: ");
+  if (!activeBarbers.some((barber) => barber.id === barberId.trim())) {
+    throw new Error("The selected barber ID is not in the active barber list.");
+  }
+
   const totpSecret = generateTotpSecret();
   const issuer = encodeURIComponent("HAGHI STUDIO");
   const account = encodeURIComponent(username.trim());
@@ -83,7 +95,6 @@ async function main() {
 
   // Ask for the owner's short-lived TOTP only after the barber has finished enrollment.
   const ownerTotpCode = await readTerminal("Current owner Authenticator code: ");
-  const sql = getDatabase();
   const [owner] = await sql`
     SELECT id FROM admin_users
     WHERE username_normalized = ${normalizeAdminUsername(ownerUsername)}
@@ -93,7 +104,7 @@ async function main() {
   if (!owner) throw new Error("Owner authentication failed.");
   const result = await createBarberOperatorAdmin({
     actorId: owner["id"], actorPassword: ownerPassword, actorTotpCode: ownerTotpCode,
-    username, password, totpSecret, totpCode: barberTotpCode,
+    username, password, barberId: barberId.trim(), totpSecret, totpCode: barberTotpCode,
   });
   console.log("\nBarber account created and MFA enrollment verified.");
   console.log(`Username: ${result.identity.username}`);
