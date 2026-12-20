@@ -216,6 +216,11 @@ try {
   const changedService = (await changedServiceResponse.json()).service;
   assert.equal(changedService.durationMinutes, 75);
   assert.equal(changedService.isActive, false);
+  const serviceAudit = await sql`
+    SELECT id FROM admin_audit_events
+    WHERE action = 'admin.service.update' AND entity_type = 'service' AND entity_id = 'haircut'
+  `;
+  assert.ok(serviceAudit.length > 0, "Service updates must create an admin audit event");
   const restoredServiceResponse = await updateService(60, true);
   assert.equal(restoredServiceResponse.status, 200, "Service settings can be restored after the test");
   const validMutationRequest = new Request(new URL("/api/admin/example", origin), {
