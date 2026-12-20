@@ -8,6 +8,8 @@ import {
   encryptTotpSecret,
   generateTotp,
   generateTotpSecret,
+  generateRecoveryCodes,
+  hashRecoveryCode,
   hashAdminPassword,
 } from "../src/lib/admin/auth-crypto.server.ts";
 
@@ -31,6 +33,8 @@ const password = "CI-only-admin-passphrase-2026!";
 const totpSecret = generateTotpSecret();
 const passwordRecord = await hashAdminPassword(password);
 const encrypted = encryptTotpSecret(totpSecret);
+const recoveryCode = generateRecoveryCodes(1)[0];
+const recoveryCodeHash = hashRecoveryCode(recoveryCode);
 
 function cookiesFrom(response) {
   const values = response.headers.getSetCookie?.() ?? [response.headers.get("set-cookie") ?? ""];
@@ -52,6 +56,13 @@ async function loginAs(loginUsername, loginPassword, totpCode, requestOrigin = o
     method: "POST",
     headers: { "content-type": "application/json", origin: requestOrigin },
     body: JSON.stringify({ username: loginUsername, password: loginPassword, totpCode }),
+  });
+}
+async function loginWithRecovery(loginUsername, loginPassword, code) {
+  return fetch(new URL("/api/admin/auth/login", origin), {
+    method: "POST",
+    headers: { "content-type": "application/json", origin },
+    body: JSON.stringify({ username: loginUsername, password: loginPassword, recoveryCode: code }),
   });
 }
 async function login(totpCode, requestOrigin = origin) {
@@ -78,6 +89,11 @@ try {
       ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator',
       ${barberEncrypted.ciphertext}, ${barberEncrypted.iv}, ${barberEncrypted.tag}, NOW()
     )
+  `;
+
+  await sql`
+    INSERT INTO admin_mfa_recovery_codes (id, admin_user_id, code_hash)
+    VALUES (${randomUUID()}, ${userId}, ${recoveryCodeHash})
   `;
 
   const currentCode = generateTotp(totpSecret);
@@ -130,6 +146,13 @@ try {
     headers: { cookie: cookies },
   });
   assert.equal(afterLogout.status, 401, "Revoked session must no longer authenticate");
+
+  const recoveryLogin = await loginWithRecovery(username, password, recoveryCode);
+  assert.equal(recoveryLogin.status, 200, "A valid recovery code must permit one MFA fallback login");
+  const recoveryPayload = await recoveryLogin.json();
+  assert.equal(recoveryPayload.user.id, userId);
+  const replayedRecoveryLogin = await loginWithRecovery(username, password, recoveryCode);
+  assert.equal(replayedRecoveryLogin.status, 401, "A consumed recovery code must never be reusable");
 
   const barberLogin = await loginAs(barberUsername, barberPassword, generateTotp(barberTotpSecret));
   assert.equal(barberLogin.status, 200);
