@@ -48,7 +48,7 @@ export function Hero() {
               width={1920}
               height={1280}
               fetchPriority="high"
-              className="anim-slow-zoom h-[112%] w-full object-cover object-[60%_center]"
+              className="anim-slow-zoom h-[112%] w-full object-cover object-[40%_center]"
             />
           )}
         </div>
