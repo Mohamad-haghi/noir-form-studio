@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 
 import { getDatabase } from "@/lib/db/client.server";
 
@@ -300,6 +300,58 @@ export async function createBooking(input: BookingRequest) {
     ]))
     .digest("hex");
   const db = getDatabase();
+
+  // A retry with the same key and same payload must not consume another rate-limit slot.
+  const previousRequest = await db`
+    SELECT reference, barber_id, starts_at_utc, ends_at_utc, status, request_hash
+    FROM bookings
+    WHERE idempotency_key = ${input.idempotencyKey}
+  `;
+  const previousBooking = previousRequest[0];
+  if (previousBooking) {
+    if (previousBooking["request_hash"] !== requestHash) {
+      throw new BookingApiError(
+        "IDEMPOTENCY_KEY_REUSED",
+        409,
+        "کلید درخواست قبلاً برای اطلاعات دیگری استفاده شده است.",
+      );
+    }
+    return {
+      booking: mapExistingBooking(previousBooking as Parameters<typeof mapExistingBooking>[0]),
+      replayed: true,
+    };
+  }
+
+  const rateLimitSecret = process.env["BOOKING_RATE_LIMIT_SECRET"];
+  if (!rateLimitSecret || rateLimitSecret.length < 32) {
+    throw new BookingApiError(
+      "BOOKING_SECURITY_NOT_CONFIGURED",
+      503,
+      "ثبت نوبت موقتاً در دسترس نیست.",
+    );
+  }
+
+  const phoneHash = createHmac("sha256", rateLimitSecret).update(normalizedPhone).digest("hex");
+  const windowMilliseconds = 15 * 60 * 1000;
+  const windowStart = new Date(Math.floor(Date.now() / windowMilliseconds) * windowMilliseconds);
+  const windowEnd = new Date(windowStart.getTime() + windowMilliseconds);
+  const rateLimit = await db`
+    INSERT INTO booking_rate_limits (phone_hash, window_start_utc, attempts, expires_at)
+    VALUES (${phoneHash}, ${windowStart}, 1, ${windowEnd})
+    ON CONFLICT (phone_hash, window_start_utc)
+    DO UPDATE
+      SET attempts = booking_rate_limits.attempts + 1,
+          expires_at = EXCLUDED.expires_at
+      WHERE booking_rate_limits.attempts < 10
+    RETURNING attempts
+  `;
+  if (rateLimit.length === 0) {
+    throw new BookingApiError(
+      "RATE_LIMITED",
+      429,
+      "تعداد درخواست‌ها بیش از حد مجاز است. چند دقیقه دیگر دوباره تلاش کنید.",
+    );
+  }
 
   try {
     return await db.begin(async (tx) => {
