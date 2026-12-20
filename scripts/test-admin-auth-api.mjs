@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import postgres from "postgres";
 
 import {
@@ -120,6 +120,7 @@ try {
   console.log("Admin authentication API integration tests passed.");
 } finally {
   await sql`DELETE FROM admin_users WHERE id = ${userId}`;
-  await sql`DELETE FROM admin_login_attempts WHERE username_hash = encode(hmac(${username}, ${process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"]}, 'sha256'), 'hex')`;
+  const usernameHash = createHmac("sha256", process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"]).update(username).digest("hex");
+  await sql`DELETE FROM admin_login_attempts WHERE username_hash = ${usernameHash}`;
   await sql.end();
 }
