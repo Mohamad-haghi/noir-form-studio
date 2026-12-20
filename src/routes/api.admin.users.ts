@@ -63,17 +63,20 @@ export const Route = createFileRoute("/api/admin/users")({
           const sql = getDatabase();
           const users = await sql`
             SELECT
-              id,
-              username,
-              role,
-              is_active AS "isActive",
+              u.id,
+              u.username,
+              u.role,
+              u.barber_id AS "barberId",
+              barber.display_name AS "barberName",
+              u.is_active AS "isActive",
               created_at AS "createdAt",
               last_login_at AS "lastLoginAt",
-              (mfa_enrolled_at IS NOT NULL) AS "mfaEnrolled"
-            FROM admin_users
+              (u.mfa_enrolled_at IS NOT NULL) AS "mfaEnrolled"
+            FROM admin_users u
+            LEFT JOIN barbers barber ON barber.id = u.barber_id
             ORDER BY
-              CASE role WHEN 'owner_admin' THEN 0 ELSE 1 END,
-              username_normalized ASC
+              CASE u.role WHEN 'owner_admin' THEN 0 ELSE 1 END,
+              u.username_normalized ASC
           `;
           return Response.json({ users }, { status: 200, headers });
         } catch (error) {
