@@ -459,7 +459,7 @@ export function AdminDashboard() {
                 </article>;
               })}
             </div>}
-            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">فهرست تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} /></div> : null}
+            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">فهرست تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} canDeleteGlobal={user.role === "owner_admin"} /></div> : null}
           </section>
         )}
 
