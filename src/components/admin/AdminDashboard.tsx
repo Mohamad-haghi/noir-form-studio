@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 type AdminUser = { id: string; username: string; role: "owner_admin" | "barber_operator" };
 type Service = { id: string; name: string; description: string | null; durationMinutes: number; isActive: boolean; barberIds: string[] };
@@ -140,7 +140,7 @@ export function AdminDashboard() {
     booking.status === "confirmed" && new Date(booking.endsAt).getTime() >= Date.now()
   ), [bookings]);
 
-  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(""); setNotice("");
     try {
@@ -217,7 +217,7 @@ export function AdminDashboard() {
     finally { setBusy(false); }
   }
 
-  async function createException(event: React.FormEvent<HTMLFormElement>) {
+  async function createException(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!exceptionStart || !exceptionEnd) return;
     setBusy(true); setError(""); setNotice("");
