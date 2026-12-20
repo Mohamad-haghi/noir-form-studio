@@ -4,6 +4,10 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+function hasNonceAttribute(tag, nonce) {
+  return tag.includes(`nonce="${nonce}"`) || tag.includes(`nonce='${nonce}'`);
+}
+
 async function fetchDocument() {
   const response = await fetch(baseUrl, {
     headers: { accept: "text/html" },
@@ -22,28 +26,20 @@ async function fetchDocument() {
   assert(policy.includes("https://fonts.googleapis.com"), "CSP must allow the configured Google Fonts stylesheet origin");
   assert(policy.includes("https://fonts.gstatic.com"), "CSP must allow the configured Google Fonts font origin");
 
-  const scriptTags = html.match(/<script\\b[^>]*>/gi) ?? [];
+  const scriptTags = html.match(/<script\b[^>]*>/gi) ?? [];
   assert(scriptTags.length > 0, "SSR homepage must contain framework script tags");
   for (const tag of scriptTags) {
-    assert(
-      new RegExp(`\\\\bnonce=["']${nonce.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")}["']`).test(tag),
-      `SSR script tag is missing the response nonce: ${tag.slice(0, 180)}`,
-    );
+    assert(hasNonceAttribute(tag, nonce), `SSR script tag is missing the response nonce: ${tag.slice(0, 180)}`);
   }
 
-  const styleTags = html.match(/<style\\b[^>]*>/gi) ?? [];
+  const styleTags = html.match(/<style\b[^>]*>/gi) ?? [];
   for (const tag of styleTags) {
-    assert(
-      tag.includes(`nonce="${nonce}"`) || tag.includes(`nonce='${nonce}'`),
-      `SSR style tag is missing the response nonce: ${tag.slice(0, 180)}`,
-    );
+    assert(hasNonceAttribute(tag, nonce), `SSR style tag is missing the response nonce: ${tag.slice(0, 180)}`);
   }
 
-  assert(
-    /<meta[^>]+property=["']csp-nonce["'][^>]+content=["'][^"']+["'][^>]*>/i.test(html) ||
-      /<meta[^>]+content=["'][^"']+["'][^>]+property=["']csp-nonce["'][^>]*>/i.test(html),
-    "HeadContent must expose the nonce meta tag for client hydration",
-  );
+  const nonceMeta = html.match(/<meta\b[^>]*property=["']csp-nonce["'][^>]*>/i);
+  assert(nonceMeta, "HeadContent must expose the nonce meta tag for client hydration");
+  assert(nonceMeta[0].includes(nonce), "The nonce meta tag must contain the response nonce");
 
   const cacheControl = response.headers.get("cache-control") ?? "";
   assert(/private/i.test(cacheControl) && /no-store/i.test(cacheControl), "Nonce-bearing HTML must be private and no-store");
