@@ -252,7 +252,14 @@ try {
   assert.ok(testBarber, "A seeded barber is required for booking lifecycle tests");
 
   const scheduleTestBookingId = randomUUID();
-  const scheduleTestStart = new Date(Date.now() + 13 * 60 * 60_000);
+  const tehranDateParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
+  const tehranDate = Object.fromEntries(tehranDateParts.map((part) => [part.type, part.value]));
+  const scheduleTestDay = new Date(Date.UTC(
+    Number(tehranDate.year), Number(tehranDate.month) - 1, Number(tehranDate.day) + 2,
+  )).toISOString().slice(0, 10);
+  const scheduleTestStart = new Date(`${scheduleTestDay}T15:00:00+03:30`);
   const scheduleTestEnd = new Date(scheduleTestStart.getTime() + 60 * 60_000);
   await sql`
     INSERT INTO bookings (
