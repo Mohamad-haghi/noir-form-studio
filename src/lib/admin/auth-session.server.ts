@@ -1,13 +1,19 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { getDatabase } from "@/lib/db/client.server";
-import { decryptTotpSecret, verifyAdminPassword, verifyTotp } from "@/lib/admin/auth-crypto.server";
+import { decryptTotpSecret, hashAdminPassword, verifyAdminPassword, verifyTotp } from "@/lib/admin/auth-crypto.server";
 
 const SESSION_COOKIE = "haghi_admin_session";
 const CSRF_COOKIE = "haghi_admin_csrf";
 const ABSOLUTE_SESSION_MS = 8 * 60 * 60 * 1000;
 const IDLE_SESSION_MS = 30 * 60 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+let dummyPasswordRecordPromise: ReturnType<typeof hashAdminPassword> | undefined;
+
+function getDummyPasswordRecord() {
+  dummyPasswordRecordPromise ??= hashAdminPassword(randomBytes(32).toString("base64url"));
+  return dummyPasswordRecordPromise;
+}
 
 export type AdminIdentity = {
   id: string;
@@ -142,9 +148,12 @@ export async function loginAdmin(input: { username: string; password: string; to
     mfa_enrolled_at: Date | null; mfa_last_totp_step: string | number | null;
   } | undefined;
 
-  if (!user || !user.is_active) throw genericLoginFailure();
-  const passwordValid = await verifyAdminPassword(input.password, user.password_salt, user.password_hash);
-  if (!passwordValid || !user.mfa_enrolled_at || !user.mfa_secret_ciphertext || !user.mfa_secret_iv || !user.mfa_secret_tag) {
+  const passwordRecord = user && user.is_active
+    ? { salt: user.password_salt, hash: user.password_hash }
+    : await getDummyPasswordRecord();
+  const passwordValid = await verifyAdminPassword(input.password, passwordRecord.salt, passwordRecord.hash);
+  if (!user || !user.is_active || !passwordValid ||
+      !user.mfa_enrolled_at || !user.mfa_secret_ciphertext || !user.mfa_secret_iv || !user.mfa_secret_tag) {
     throw genericLoginFailure();
   }
 
