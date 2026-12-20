@@ -3,7 +3,7 @@ import {
   BarberProvisionError,
   createBarberOperatorAdmin,
 } from "../src/lib/admin/owner-bootstrap.server.ts";
-import { getDatabase, closeDatabase } from "../src/lib/db/client.server.ts";
+import { closeDatabase } from "../src/lib/db/client.server.ts";
 
 function readTerminal(prompt, hidden = false) {
   return new Promise((resolve, reject) => {
@@ -58,7 +58,6 @@ async function main() {
   const ownerUsername = await readTerminal("Active owner username: ");
   const ownerPassword = await readTerminal("Owner password: ", true);
   const ownerTotpCode = await readTerminal("Current owner Authenticator code: ");
-  const sql = getDatabase();
   const username = await readTerminal("New barber username (Latin letters, numbers, . _ -): ");
   const password = await readTerminal("Set barber password (12–256 characters): ", true);
   const confirmation = await readTerminal("Confirm barber password: ", true);
