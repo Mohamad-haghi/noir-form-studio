@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 
 import {
@@ -18,7 +19,7 @@ assert.ok(databaseUrl, "DATABASE_URL is required");
 assert.ok(process.env["ADMIN_MFA_ENCRYPTION_KEY"], "CI MFA encryption key is required");
 
 const sql = postgres(databaseUrl, { max: 2, prepare: false });
-const username = \`ci-bootstrap-\${crypto.randomUUID().slice(0, 8)}\`;
+const username = \`ci-bootstrap-\${randomUUID().slice(0, 8)}\`;
 const password = "CI-only-owner-passphrase-2026!";
 const totpSecret = generateTotpSecret();
 const totpCode = generateTotp(totpSecret);
