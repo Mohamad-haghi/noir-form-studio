@@ -42,6 +42,27 @@ function tehranDate(offsetDays = 0) {
   return new Date(Date.UTC(Number(values["year"]), Number(values["month"]) - 1, Number(values["day"]) + offsetDays))
     .toISOString().slice(0, 10);
 }
+
+function addCalendarDays(date: string, offset: number) {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
+}
+function tehranWeekStart(offsetWeeks = 0) {
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tehran", weekday: "short" }).format(new Date());
+  const weekdayIndex: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const daysBack = ((weekdayIndex[weekday] ?? 6) + 1) % 7;
+  return tehranDate(-daysBack + offsetWeeks * 7);
+}
+function tehranDateKey(value: string) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(value));
+}
+function formatTehranDay(value: string) {
+  return new Intl.DateTimeFormat("fa-IR", {
+    timeZone: "Asia/Tehran", weekday: "long", day: "numeric", month: "short",
+  }).format(new Date(value + "T12:00:00+03:30"));
+}
 function csrfToken() {
   const secure = window.location.protocol === "https:";
   const name = secure ? "__Host-haghi_admin_csrf" : "haghi_admin_csrf";
@@ -74,6 +95,7 @@ export function AdminDashboard() {
   const [password, setPassword] = useState("");
   const [factor, setFactor] = useState("");
   const [tab, setTab] = useState<Tab>("overview");
+  const [calendarWeekOffset, setCalendarWeekOffset] = useState(0);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [calendar, setCalendar] = useState<CalendarData | null>(null);
   const [services, setServices] = useState<Service[]>([]);
@@ -103,9 +125,11 @@ export function AdminDashboard() {
     try {
       const from = tehranDate(-1);
       const to = tehranDate(14);
+      const calendarFrom = tehranWeekStart(calendarWeekOffset);
+      const calendarTo = addCalendarDays(calendarFrom, 6);
       const [bookingData, calendarData, serviceData, scheduleData] = await Promise.all([
         api(`/api/admin/bookings?from=${from}&to=${to}&status=all`),
-        api(`/api/admin/calendar?from=${from}&to=${to}`),
+        api(`/api/admin/calendar?from=${calendarFrom}&to=${calendarTo}`),
         api("/api/admin/services"),
         api("/api/admin/schedule"),
       ]);
@@ -124,7 +148,7 @@ export function AdminDashboard() {
     } finally {
       setBusy(false);
     }
-  }, [api, user]);
+  }, [api, user, calendarWeekOffset]);
 
   const checkSession = useCallback(async () => {
     try {
@@ -349,15 +373,58 @@ export function AdminDashboard() {
 
         {tab === "calendar" && (
           <section className="mt-7 space-y-5">
-            <div><h2 className="text-lg font-bold">تقویم مشترک آرایشگران</h2><p className="mt-1 text-sm text-muted-foreground">نمایش برنامه و نوبت‌های ۱۶ روز اخیر و آینده بر اساس ساعت مشهد.</p></div>
-            {calendar && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {calendar.bookings.map((booking) => <article key={booking.id} className="border border-border bg-surface p-4">
-                <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{booking.customerName}</span><span className={`border px-2 py-1 text-xs ${statusStyles[booking.status]}`}>{statusNames[booking.status]}</span></div>
-                <p className="mt-3 text-sm text-brand">{formatDate(booking.startsAt)} · {formatTime(booking.startsAt)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{booking.barberName} · {booking.services.map((service) => service.name).join("، ")}</p>
-              </article>)}
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold">تقویم هفتگی مشترک</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{formatTehranDay(tehranWeekStart(calendarWeekOffset))} تا {formatTehranDay(addCalendarDays(tehranWeekStart(calendarWeekOffset), 6))} · ساعت مشهد</p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={() => setCalendarWeekOffset((value) => value - 1)} className="h-10 border border-border px-3 text-sm">هفته قبل</button>
+                <button onClick={() => setCalendarWeekOffset(0)} className="h-10 border border-border px-3 text-sm">این هفته</button>
+                <button onClick={() => setCalendarWeekOffset((value) => value + 1)} className="h-10 border border-border px-3 text-sm">هفته بعد</button>
+              </div>
+            </div>
+            {calendar && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
+              {Array.from({ length: 7 }, (_, index) => {
+                const date = addCalendarDays(tehranWeekStart(calendarWeekOffset), index);
+                const weekday = new Date(date + "T12:00:00+03:30").getUTCDay();
+                const dayBookings = calendar.bookings
+                  .filter((booking) => tehranDateKey(booking.startsAt) === date)
+                  .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+                const dayHours = calendar.workingHours.filter((hour) => hour.weekday === weekday);
+                const dayStart = new Date(date + "T00:00:00+03:30").getTime();
+                const dayEnd = new Date(date + "T00:00:00+03:30").getTime() + 24 * 60 * 60_000;
+                const dayExceptions = calendar.exceptions.filter((item) =>
+                  Date.parse(item.startsAt) < dayEnd && Date.parse(item.endsAt) > dayStart
+                );
+                return <article key={date} className="min-h-56 border border-border bg-surface p-3">
+                  <header className="border-b border-border pb-3">
+                    <h3 className="text-sm font-bold">{formatTehranDay(date)}</h3>
+                    <div className="mt-2 space-y-1">
+                      {dayHours.map((hour) => <p key={hour.barberId} className="text-[11px] text-muted-foreground">
+                        {hour.barberName}: {hour.isOpen ? `${hour.opensAt?.slice(0, 5)} تا ${hour.closesAt?.slice(0, 5)}` : "تعطیل"}
+                      </p>)}
+                    </div>
+                  </header>
+                  <div className="mt-3 space-y-2">
+                    {dayBookings.map((booking) => <div key={booking.id} className="border border-border bg-background p-2">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-semibold">{formatTime(booking.startsAt)}</span>
+                        <span className={`border px-1 py-0.5 text-[10px] ${statusStyles[booking.status]}`}>{statusNames[booking.status]}</span>
+                      </div>
+                      <p className="mt-1 text-xs">{booking.customerName}</p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">{booking.barberName}</p>
+                      <p className="mt-1 text-[10px] leading-5 text-muted-foreground">{booking.services.map((service) => service.name).join("، ")}</p>
+                    </div>)}
+                    {dayExceptions.map((item) => <div key={item.id} className="border border-amber-500/30 bg-amber-500/5 p-2 text-[11px] text-amber-200">
+                      {item.barberName} · {item.reason || "تعطیلی / استثنا"}
+                    </div>)}
+                    {!dayBookings.length && !dayExceptions.length && <p className="py-4 text-center text-[11px] text-muted-foreground">بدون نوبت</p>}
+                  </div>
+                </article>;
+              })}
             </div>}
-            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} /></div> : null}
+            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">فهرست تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} /></div> : null}
           </section>
         )}
 
