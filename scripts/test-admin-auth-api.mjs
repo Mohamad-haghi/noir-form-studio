@@ -221,17 +221,7 @@ try {
     body: JSON.stringify({ serviceId: "haircut", durationMinutes, isActive }),
   });
   const changedServiceResponse = await updateService(75, false);
-  assert.equal(changedServiceResponse.status, 200, "Barber operators may update shared service settings");
-  const changedService = (await changedServiceResponse.json()).service;
-  assert.equal(changedService.durationMinutes, 75);
-  assert.equal(changedService.isActive, false);
-  const serviceAudit = await sql`
-    SELECT id FROM admin_audit_events
-    WHERE action = 'admin.service.update' AND entity_type = 'service' AND entity_id = 'haircut'
-  `;
-  assert.ok(serviceAudit.length > 0, "Service updates must create an admin audit event");
-  const restoredServiceResponse = await updateService(60, true);
-  assert.equal(restoredServiceResponse.status, 200, "Service settings can be restored after the test");
+  assert.equal(changedServiceResponse.status, 403, "Barber operators must not change the shared service catalog");
 
   const unauthorizedCalendar = await fetch(new URL("/api/admin/calendar?from=2026-12-21&to=2026-12-22", origin));
   assert.equal(unauthorizedCalendar.status, 401, "The shared calendar must reject unauthenticated requests");
@@ -245,8 +235,8 @@ try {
   assert.ok(Array.isArray(calendarPayload.bookings));
   assert.ok(Array.isArray(calendarPayload.workingHours));
   assert.ok(Array.isArray(calendarPayload.exceptions));
-  assert.ok(calendarPayload.workingHours.some((hours) => hours.barberId === "vahid-haghi"));
-  assert.ok(calendarPayload.workingHours.some((hours) => hours.barberId === "omid-haghi"));
+  assert.ok(calendarPayload.workingHours.every((hours) => hours.barberId === barberAId), "Operators may only read their own working hours");
+  assert.ok(calendarPayload.exceptions.every((exception) => exception.barberId === null || exception.barberId === barberAId), "Operators may read global and own exceptions only");
   const invalidCalendarRange = await fetch(new URL("/api/admin/calendar?from=2026-12-23&to=2026-12-01", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -256,8 +246,7 @@ try {
   });
   assert.equal(oversizedCalendarRange.status, 400, "The shared calendar must cap date ranges");
 
-  const [testBarber] = await sql`SELECT id FROM barbers ORDER BY id LIMIT 1`;
-  assert.ok(testBarber, "A seeded barber is required for booking lifecycle tests");
+  const testBarber = { id: barberAId };
 
   const scheduleTestBookingId = randomUUID();
   const tehranDateParts = new Intl.DateTimeFormat("en-CA", {
