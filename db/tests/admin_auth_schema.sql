@@ -76,5 +76,38 @@ BEGIN
     WHERE id = test_user_id AND barber_id = test_barber_id
   ) THEN RAISE EXCEPTION 'admin barber scope association test failed'; END IF;
 
+  BEGIN
+    INSERT INTO admin_users (
+      id, username, username_normalized, password_hash, password_salt, role
+    ) VALUES (
+      gen_random_uuid(), 'CI Missing Scope', 'ci-missing-scope', repeat('a', 128), repeat('b', 32), 'barber_operator'
+    );
+    RAISE EXCEPTION 'barber_operator without barber_id must be rejected';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO admin_users (
+      id, username, username_normalized, password_hash, password_salt, role, barber_id
+    ) VALUES (
+      gen_random_uuid(), 'CI Owner Scope', 'ci-owner-scope', repeat('a', 128), repeat('b', 32), 'owner_admin', test_barber_id
+    );
+    RAISE EXCEPTION 'owner_admin with barber_id must be rejected';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO admin_users (
+      id, username, username_normalized, password_hash, password_salt, role, barber_id
+    ) VALUES (
+      gen_random_uuid(), 'CI Unknown Barber', 'ci-unknown-barber', repeat('a', 128), repeat('b', 32), 'barber_operator', 'ci-unknown-barber'
+    );
+    RAISE EXCEPTION 'unknown barber foreign key must be rejected';
+  EXCEPTION WHEN foreign_key_violation THEN
+    NULL;
+  END;
+
   DELETE FROM admin_users WHERE id = test_user_id;
 END $$;
