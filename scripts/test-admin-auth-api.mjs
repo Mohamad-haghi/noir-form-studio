@@ -81,7 +81,7 @@ try {
 
   await sql`
     INSERT INTO admin_users (
-      id, username, username_normalized, password_hash, password_salt, role, barber_id,
+      id, username, username_normalized, password_hash, password_salt, role,
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
     ) VALUES (
       ${userId}, ${username}, ${username}, ${passwordRecord.hash}, ${passwordRecord.salt}, 'owner_admin',
@@ -91,7 +91,7 @@ try {
 
   await sql`
     INSERT INTO admin_users (
-      id, username, username_normalized, password_hash, password_salt, role,
+      id, username, username_normalized, password_hash, password_salt, role, barber_id,
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
     ) VALUES (
       ${barberUserId}, ${barberUsername}, ${barberUsername},
