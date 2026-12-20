@@ -93,6 +93,20 @@ function BarberProfilePage() {
               <p className="label mt-5 text-muted-foreground">
                 {barber.specialties.join(" · ")}
               </p>
+              <div className="mt-6">
+                <p className="label text-brand">Contact {barber.firstName}</p>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                  {barber.phoneNumbers.map((phone) => (
+                    <a
+                      key={phone.href}
+                      href={phone.href}
+                      className="text-sm font-semibold tracking-wide text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-brand"
+                    >
+                      {phone.display}
+                    </a>
+                  ))}
+                </div>
+              </div>
               <p className="mt-7 max-w-xl text-base leading-relaxed text-muted-foreground">
                 {barber.bio}
               </p>

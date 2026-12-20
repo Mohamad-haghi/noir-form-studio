@@ -44,6 +44,7 @@ export interface Barber {
   order: string;
   name: string;
   firstName: string;
+  phoneNumbers: { display: string; href: string }[];
   title: string;
   image: string;
   bio: string;
@@ -213,8 +214,9 @@ export const barbers: Barber[] = [
   {
     id: "alex",
     order: "01",
-    name: "Alex Morgan",
-    firstName: "Alex",
+    name: "Vahid Haghi",
+    firstName: "Vahid",
+    phoneNumbers: [{ display: "0933 896 0910", href: "tel:+989338960910" }],
     title: "Senior Barber · Fade Specialist",
     image: barberAlex,
     bio: "Alex builds his work around structure. Twelve years behind the chair have made him one of the most requested fade barbers in the city — precise, fast and completely unhurried in the way he reads a head of hair. He works best with clients who want a sharp, contemporary silhouette they can wear straight out of the studio.",
@@ -227,8 +229,12 @@ export const barbers: Barber[] = [
   {
     id: "daniel",
     order: "02",
-    name: "Daniel Morgan",
-    firstName: "Daniel",
+    name: "Omid Haghi",
+    firstName: "Omid",
+    phoneNumbers: [
+      { display: "0935 359 7016", href: "tel:+989353597016" },
+      { display: "0905 985 5837", href: "tel:+989059855837" },
+    ],
     title: "Master Barber · Beard & Classic",
     image: barberDaniel,
     bio: "Daniel is a traditionalist with a modern eye. Trained in scissor-led classic barbering, he specialises in beard architecture and the kind of quiet, well-tailored cut that gets noticed without announcing itself. Expect a slow consultation, a straight razor and a finish that holds for weeks.",
