@@ -172,11 +172,11 @@ try {
 
   const ownBookingId = randomUUID();
   const foreignBookingId = randomUUID();
-  const scopeBookingStart = new Date(Date.now() + 2 * 24 * 60 * 60_000);
-  const scopeBookingEnd = new Date(scopeBookingStart.getTime() + 60 * 60_000);
   const scopeDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(scopeBookingStart);
+  }).format(new Date(Date.now() + 2 * 24 * 60 * 60_000));
+  const scopeBookingStart = new Date(`${scopeDate}T12:00:00+03:30`);
+  const scopeBookingEnd = new Date(scopeBookingStart.getTime() + 60 * 60_000);
   lifecycleBookingIds.push(ownBookingId, foreignBookingId);
   for (const [id, barberId, customerName] of [
     [ownBookingId, barberAId, "CI Own Barber Customer"],
