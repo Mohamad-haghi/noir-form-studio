@@ -460,7 +460,7 @@ export async function createBooking(input: BookingRequest) {
             "کلید درخواست قبلاً برای اطلاعات دیگری استفاده شده است.",
           );
         }
-        return { booking: mapExistingBooking(existing[0] as Parameters<typeof mapExistingBooking>[0]), replayed: true };
+        return { booking: mapExistingBooking(existingBooking as Parameters<typeof mapExistingBooking>[0]), replayed: true };
       }
       throw new BookingApiError("BOOKING_CONFLICT", 409, "این زمان هم‌زمان توسط درخواست دیگری رزرو شد.");
     }
