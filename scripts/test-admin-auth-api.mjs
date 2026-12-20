@@ -341,7 +341,7 @@ try {
 
   console.log("Admin authentication API integration tests passed.");
 } finally {
-  if (lifecycleBookingIds.length > 0) await sql`DELETE FROM bookings WHERE id = ANY(${lifecycleBookingIds})`;
+  for (const bookingId of lifecycleBookingIds) await sql`DELETE FROM bookings WHERE id = ${bookingId}`;
   await sql`DELETE FROM admin_users WHERE id IN (${userId}, ${barberUserId})`;
   const secret = process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"];
   const usernameHash = createHmac("sha256", secret).update(username).digest("hex");
