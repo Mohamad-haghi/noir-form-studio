@@ -139,16 +139,16 @@ export async function createBarberOperatorAdmin(input: {
       AND is_active = TRUE
     LIMIT 1
   `;
-  if (!owner || !owner.mfa_enrolled_at || !owner.mfa_secret_ciphertext || !owner.mfa_secret_iv || !owner.mfa_secret_tag) {
+  if (!owner || !owner["mfa_enrolled_at"] || !owner["mfa_secret_ciphertext"] || !owner["mfa_secret_iv"] || !owner["mfa_secret_tag"]) {
     throw new BarberProvisionError("OWNER_AUTH_FAILED", "احراز هویت مالک ناموفق بود.");
   }
-  if (!await verifyAdminPassword(input.actorPassword, owner.password_salt, owner.password_hash)) {
+  if (!await verifyAdminPassword(input.actorPassword, owner["password_salt"], owner["password_hash"])) {
     throw new BarberProvisionError("OWNER_AUTH_FAILED", "احراز هویت مالک ناموفق بود.");
   }
 
   let actorTotpStep: number | null = null;
   try {
-    const ownerSecret = decryptTotpSecret(owner.mfa_secret_ciphertext, owner.mfa_secret_iv, owner.mfa_secret_tag);
+    const ownerSecret = decryptTotpSecret(owner["mfa_secret_ciphertext"], owner["mfa_secret_iv"], owner["mfa_secret_tag"]);
     actorTotpStep = verifyTotp(ownerSecret, input.actorTotpCode);
   } catch {
     actorTotpStep = null;
@@ -178,7 +178,7 @@ export async function createBarberOperatorAdmin(input: {
       const [actor] = await tx`
         SELECT id
         FROM admin_users
-        WHERE id = ${owner.id}
+        WHERE id = ${owner["id"]}
           AND role = 'owner_admin'
           AND is_active = TRUE
         FOR UPDATE
@@ -190,7 +190,7 @@ export async function createBarberOperatorAdmin(input: {
       const consumedOwnerStep = await tx`
         UPDATE admin_users
         SET mfa_last_totp_step = ${actorTotpStep}, updated_at = NOW()
-        WHERE id = ${owner.id}
+        WHERE id = ${owner["id"]}
           AND role = 'owner_admin'
           AND is_active = TRUE
           AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${actorTotpStep})
@@ -222,13 +222,13 @@ export async function createBarberOperatorAdmin(input: {
       }
       await tx`
         INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
-        VALUES (${randomUUID()}, ${owner.id}, 'admin.provision.barber.created', 'admin_user', ${userId})
+        VALUES (${randomUUID()}, ${owner["id"]}, 'admin.provision.barber.created', 'admin_user', ${userId})
       `;
       return inserted[0] as { id: string; username: string; role: "barber_operator" };
     });
     return { identity, recoveryCodes };
   } catch (error) {
-    if (error && typeof error === "object" && "code" in error && error.code === "23505") {
+    if (error && typeof error === "object" && "code" in error && error["code"] === "23505") {
       throw new BarberProvisionError("USERNAME_TAKEN", "این نام کاربری قبلاً استفاده شده است.");
     }
     throw error;
