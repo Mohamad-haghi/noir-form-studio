@@ -23,6 +23,7 @@ async function postBooking(idempotencyKey, body = requestBody) {
   return fetch(`${baseUrl}/api/bookings`, {
     method: "POST",
     headers: {
+      origin: baseUrl,
       "content-type": "application/json",
       "Idempotency-Key": idempotencyKey,
     },
@@ -30,7 +31,55 @@ async function postBooking(idempotencyKey, body = requestBody) {
   });
 }
 
+
+async function assertRequestGuards() {
+  const endpoint = baseUrl + "/api/bookings";
+  const payload = JSON.stringify(requestBody);
+  const crossOrigin = await fetch(endpoint, {
+    method: "POST",
+    headers: { origin: "https://attacker.example", "content-type": "application/json", "Idempotency-Key": randomUUID() },
+    body: payload,
+  });
+  assert.equal(crossOrigin.status, 403, "cross-origin booking requests must be rejected");
+
+  const missingOrigin = await fetch(endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json", "Idempotency-Key": randomUUID() },
+    body: payload,
+  });
+  assert.equal(missingOrigin.status, 403, "requests without an Origin header must be rejected");
+
+  const wrongType = await fetch(endpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/x-www-form-urlencoded", "Idempotency-Key": randomUUID() },
+    body: "barberId=vahid-haghi",
+  });
+  assert.equal(wrongType.status, 415, "non-JSON booking requests must be rejected");
+
+  const malformedJson = await fetch(endpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/json", "Idempotency-Key": randomUUID() },
+    body: "{",
+  });
+  assert.equal(malformedJson.status, 400, "malformed JSON must be rejected");
+
+  const oversized = await fetch(endpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/json", "Idempotency-Key": randomUUID() },
+    body: JSON.stringify({ note: "x".repeat(20 * 1024) }),
+  });
+  assert.equal(oversized.status, 413, "oversized request bodies must be rejected");
+
+  const invalidKey = await fetch(endpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/json", "Idempotency-Key": "not-a-uuid" },
+    body: payload,
+  });
+  assert.equal(invalidKey.status, 400, "invalid idempotency keys must be rejected");
+}
+
 try {
+  await assertRequestGuards();
   await sql`
     INSERT INTO services (id, name, description, duration_minutes, is_active)
     VALUES (${serviceId}, 'خدمت تست API', 'فقط برای تست CI', 30, TRUE)
