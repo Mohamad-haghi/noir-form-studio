@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpLeft } from "lucide-react";
 
 import { Button } from "@/components/ui-kit/Button";
 import { Reveal } from "@/components/ui-kit/Reveal";
