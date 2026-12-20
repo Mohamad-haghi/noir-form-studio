@@ -48,7 +48,7 @@ export function BookingOverlay() {
             type="button"
             onClick={close}
             tabIndex={isOpen ? 0 : -1}
-            aria-label="Close booking"
+            aria-label="بستن پنجره"
             className="grid h-11 w-11 place-items-center border border-border-strong transition-colors hover:border-brand hover:text-brand"
           >
             <X className="h-5 w-5" strokeWidth={1.5} />
