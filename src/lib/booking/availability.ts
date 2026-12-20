@@ -75,15 +75,15 @@ export function getDayOptions(barberId: string | null, today = new Date()): DayO
 
 export function getSlots(
   barberId: string | null,
-  serviceId: string | null,
+  serviceIds: string[],
   iso: string | null,
   now = new Date(),
 ): SlotOption[] {
   const barber = getBarber(barberId);
   if (!barber || !iso || !worksOnDate(barber, iso)) return [];
 
-  const service = getService(serviceId);
-  const duration = service?.duration ?? bookingSettings.slotIntervalMinutes;
+  const duration = serviceIds.reduce((total, id) => total + (getService(id)?.duration ?? 0), 0)
+    || bookingSettings.slotIntervalMinutes;
   const open = minutesOf(barber.workingHours.start);
   const close = minutesOf(barber.workingHours.end);
   const step = bookingSettings.slotIntervalMinutes;
