@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import postgres from "postgres";
 
-import { requireOperationalAdmin, requireOwnerAdmin } from "../src/lib/admin/authorization.server.ts";
+import { requireAdminMutation, requireOperationalAdmin, requireOwnerAdmin } from "../src/lib/admin/authorization.server.ts";
 
 import {
   encryptTotpSecret,
@@ -139,6 +139,31 @@ try {
   });
   const operationalSession = await requireOperationalAdmin(barberRequest);
   assert.equal(operationalSession.identity.role, "barber_operator");
+  const barberCsrf = cookieValue(barberCookies, "haghi_admin_csrf");
+  const validMutationRequest = new Request(new URL("/api/admin/example", origin), {
+    method: "POST",
+    headers: {
+      origin,
+      cookie: cookieHeader(barberCookies),
+      "x-csrf-token": barberCsrf,
+    },
+  });
+  assert.equal(
+    (await requireAdminMutation(validMutationRequest, operationalSession)).identity.role,
+    "barber_operator",
+  );
+  const invalidMutationRequest = new Request(new URL("/api/admin/example", origin), {
+    method: "POST",
+    headers: {
+      origin,
+      cookie: cookieHeader(barberCookies),
+      "x-csrf-token": "invalid",
+    },
+  });
+  await assert.rejects(
+    () => requireAdminMutation(invalidMutationRequest, operationalSession),
+    (error) => error?.code === "INVALID_CSRF" && error.status === 403,
+  );
   await assert.rejects(
     () => requireOwnerAdmin(barberRequest),
     (error) => error?.code === "FORBIDDEN" && error.status === 403,
@@ -156,7 +181,9 @@ try {
   console.log("Admin authentication API integration tests passed.");
 } finally {
   await sql`DELETE FROM admin_users WHERE id IN (${userId}, ${barberUserId})`;
-  const usernameHash = createHmac("sha256", process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"]).update(username).digest("hex");
-  await sql`DELETE FROM admin_login_attempts WHERE username_hash = ${usernameHash}`;
+  const secret = process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"];
+  const usernameHash = createHmac("sha256", secret).update(username).digest("hex");
+  const barberUsernameHash = createHmac("sha256", secret).update(barberUsername).digest("hex");
+  await sql`DELETE FROM admin_login_attempts WHERE username_hash IN (${usernameHash}, ${barberUsernameHash})`;
   await sql.end();
 }
