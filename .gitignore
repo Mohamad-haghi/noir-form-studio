@@ -1,3 +1,8 @@
+# Environment files (keep the committed example template only)
+.env
+.env.*
+!.env.example
+
 # Logs
 logs
 *.log
