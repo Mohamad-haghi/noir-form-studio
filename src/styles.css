@@ -9,8 +9,8 @@
  */
 
 @theme inline {
-  --font-display: "Syne", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Manrope", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Vazirmatn", "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Vazirmatn", "Manrope", ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: 2px;
   --radius-md: 3px;
@@ -255,4 +255,43 @@
     opacity: 1;
     transform: none;
   }
+}
+
+
+/* Persian-first typography and right-to-left layout adjustments. */
+html[dir="rtl"] {
+  direction: rtl;
+}
+
+html[dir="rtl"] body {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="rtl"] .label {
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.7;
+}
+
+html[dir="rtl"] .display-hero,
+html[dir="rtl"] .display-xl,
+html[dir="rtl"] .display-lg {
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.25;
+}
+
+html[dir="rtl"] .hairline {
+  background: linear-gradient(270deg, var(--border-strong), transparent);
+}
+
+html[dir="rtl"] input,
+html[dir="rtl"] textarea {
+  text-align: right;
+}
+
+html[dir="rtl"] bdi,
+html[dir="rtl"] [dir="ltr"] {
+  unicode-bidi: isolate;
 }
