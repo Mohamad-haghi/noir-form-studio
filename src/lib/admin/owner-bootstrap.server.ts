@@ -1,0 +1,101 @@
+import { randomUUID } from "node:crypto";
+
+import {
+  encryptTotpSecret,
+  generateRecoveryCodes,
+  hashAdminPassword,
+  hashRecoveryCode,
+  normalizeAdminUsername,
+  verifyTotp,
+} from "@/lib/admin/auth-crypto.server";
+import { getDatabase } from "@/lib/db/client.server";
+
+export class OwnerBootstrapError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+    this.name = "OwnerBootstrapError";
+  }
+}
+
+export async function createInitialOwnerAdmin(input: {
+  username: string;
+  password: string;
+  totpSecret: string;
+  totpCode: string;
+}) {
+  const username = input.username.trim();
+  const usernameNormalized = normalizeAdminUsername(username);
+  if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(usernameNormalized)) {
+    throw new OwnerBootstrapError("INVALID_USERNAME", "نام کاربری باید ۳ تا ۶۴ نویسه و شامل حروف لاتین، عدد، نقطه، خط تیره یا زیرخط باشد.");
+  }
+  if (input.password.length < 12 || input.password.length > 256) {
+    throw new OwnerBootstrapError("INVALID_PASSWORD", "رمز عبور باید حداقل ۱۲ و حداکثر ۲۵۶ نویسه داشته باشد.");
+  }
+
+  let matchedStep: number | null;
+  try {
+    matchedStep = verifyTotp(input.totpSecret, input.totpCode);
+  } catch {
+    matchedStep = null;
+  }
+  if (matchedStep === null) {
+    throw new OwnerBootstrapError("INVALID_TOTP", "کد تأیید برنامه Authenticator معتبر نیست.");
+  }
+
+  const db = getDatabase();
+  const [existingOwner] = await db\`
+    SELECT id FROM admin_users
+    WHERE role = 'owner_admin'
+    LIMIT 1
+  \`;
+  if (existingOwner) {
+    throw new OwnerBootstrapError("BOOTSTRAP_ALREADY_COMPLETED", "حساب مالک قبلاً ایجاد شده است؛ bootstrap اولیه فقط یک‌بار مجاز است.");
+  }
+
+  const passwordRecord = await hashAdminPassword(input.password);
+  const encryptedSecret = encryptTotpSecret(input.totpSecret);
+  const recoveryCodes = generateRecoveryCodes(10);
+  const recoveryHashes = recoveryCodes.map(hashRecoveryCode);
+  const userId = randomUUID();
+
+  const identity = await db.begin(async (tx) => {
+    // Serialize concurrent first-owner creation attempts.
+    await tx\`SELECT pg_advisory_xact_lock(73165036001)\`;
+    const owners = await tx\`
+      SELECT COUNT(*)::int AS count
+      FROM admin_users
+      WHERE role = 'owner_admin'
+    \`;
+    if (Number(owners[0]?.count ?? 0) > 0) {
+      throw new OwnerBootstrapError("BOOTSTRAP_ALREADY_COMPLETED", "حساب مالک قبلاً ایجاد شده است؛ bootstrap اولیه فقط یک‌بار مجاز است.");
+    }
+
+    const inserted = await tx\`
+      INSERT INTO admin_users (
+        id, username, username_normalized, password_hash, password_salt, role,
+        mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at,
+        mfa_last_totp_step
+      )
+      VALUES (
+        \${userId}, \${username}, \${usernameNormalized},
+        \${passwordRecord.hash}, \${passwordRecord.salt}, 'owner_admin',
+        \${encryptedSecret.ciphertext}, \${encryptedSecret.iv}, \${encryptedSecret.tag},
+        NOW(), \${matchedStep}
+      )
+      RETURNING id, username, role
+    \`;
+    for (const codeHash of recoveryHashes) {
+      await tx\`
+        INSERT INTO admin_mfa_recovery_codes (id, admin_user_id, code_hash)
+        VALUES (\${randomUUID()}, \${userId}, \${codeHash})
+      \`;
+    }
+    await tx\`
+      INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
+      VALUES (\${randomUUID()}, \${userId}, 'admin.bootstrap.owner.created', 'admin_user', \${userId})
+    \`;
+    return inserted[0] as { id: string; username: string; role: "owner_admin" };
+  });
+
+  return { identity, recoveryCodes };
+}
