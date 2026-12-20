@@ -73,7 +73,7 @@ export function encodeBase32(input: Uint8Array): string {
 }
 
 export function decodeBase32(input: string): Buffer {
-  const normalized = input.toUpperCase().replace(/[=\\s-]/g, "");
+  const normalized = input.toUpperCase().replace(/[=\s-]/g, "");
   if (!normalized || /[^A-Z2-7]/.test(normalized)) {
     throw new Error("Invalid Base32 value.");
   }
@@ -103,7 +103,7 @@ export function generateTotp(secret: string, timestampMs = Date.now()): string {
 }
 
 export function verifyTotp(secret: string, code: string, timestampMs = Date.now()) {
-  if (!/^\\d{6}$/.test(code)) return null;
+  if (!/^\d{6}$/.test(code)) return null;
   const currentStep = Math.floor(timestampMs / 1000 / TOTP_STEP_SECONDS);
   for (const step of [currentStep, currentStep - 1, currentStep + 1]) {
     const expected = generateTotp(secret, step * TOTP_STEP_SECONDS * 1000);
@@ -144,7 +144,7 @@ export function generateRecoveryCodes(count = 10): string[] {
 }
 
 export function hashRecoveryCode(code: string): string {
-  const normalized = code.replace(/[\\s-]/g, "").toUpperCase();
+  const normalized = code.replace(/[\s-]/g, "").toUpperCase();
   if (!/^[A-F0-9]{32}$/.test(normalized)) throw new Error("Invalid recovery code.");
   return createHmac("sha256", Buffer.from(normalized, "utf8"))
     .update("HAGHI-STUDIO-ADMIN-RECOVERY-V1")
