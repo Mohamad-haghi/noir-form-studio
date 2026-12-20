@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
@@ -24,6 +25,42 @@ const responseHeaders = {
   "Cache-Control": "no-store",
   Pragma: "no-cache",
 };
+
+async function readJsonBody(request: Request): Promise<unknown> {
+  const contentLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > 4096) {
+    throw new Error("BODY_TOO_LARGE");
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("INVALID_JSON");
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > 4096) {
+        await reader.cancel();
+        throw new Error("BODY_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+  } catch {
+    throw new Error("INVALID_JSON");
+  }
+}
 
 export const Route = createFileRoute("/api/admin/services")({
   server: {
@@ -82,21 +119,19 @@ export const Route = createFileRoute("/api/admin/services")({
         try {
           const session = await requireOperationalAdmin(request);
           await requireAdminMutation(request, session);
-          const contentLength = Number(request.headers.get("content-length"));
-          if (Number.isFinite(contentLength) && contentLength > 4096) {
-            return Response.json(
-              { error: { code: "BODY_TOO_LARGE", message: "حجم اطلاعات ارسالی بیش از حد مجاز است." } },
-              { status: 413, headers: responseHeaders },
-            );
-          }
-
           let payload: unknown;
           try {
-            payload = await request.json();
-          } catch {
+            payload = await readJsonBody(request);
+          } catch (error) {
+            const tooLarge = error instanceof Error && error.message === "BODY_TOO_LARGE";
             return Response.json(
-              { error: { code: "INVALID_JSON", message: "اطلاعات ارسالی معتبر نیست." } },
-              { status: 400, headers: responseHeaders },
+              {
+                error: {
+                  code: tooLarge ? "BODY_TOO_LARGE" : "INVALID_JSON",
+                  message: tooLarge ? "حجم اطلاعات ارسالی بیش از حد مجاز است." : "اطلاعات ارسالی معتبر نیست.",
+                },
+              },
+              { status: tooLarge ? 413 : 400, headers: responseHeaders },
             );
           }
           const parsed = updateSchema.safeParse(payload);
@@ -109,21 +144,30 @@ export const Route = createFileRoute("/api/admin/services")({
 
           const { serviceId, durationMinutes, isActive } = parsed.data;
           const sql = getDatabase();
-          const rows = await sql`
-            UPDATE services
-            SET
-              duration_minutes = COALESCE(${durationMinutes ?? null}::integer, duration_minutes),
-              is_active = COALESCE(${isActive ?? null}::boolean, is_active),
-              updated_at = NOW()
-            WHERE id = ${serviceId}
-            RETURNING
-              id,
-              name,
-              description,
-              duration_minutes AS "durationMinutes",
-              is_active AS "isActive",
-              sort_order AS "sortOrder"
-          `;
+          const rows = await sql.begin(async (tx) => {
+            const updated = await tx`
+              UPDATE services
+              SET
+                duration_minutes = COALESCE(${durationMinutes ?? null}::integer, duration_minutes),
+                is_active = COALESCE(${isActive ?? null}::boolean, is_active),
+                updated_at = NOW()
+              WHERE id = ${serviceId}
+              RETURNING
+                id,
+                name,
+                description,
+                duration_minutes AS "durationMinutes",
+                is_active AS "isActive",
+                sort_order AS "sortOrder"
+            `;
+            if (updated.length > 0) {
+              await tx`
+                INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
+                VALUES (${randomUUID()}, ${session.identity.id}, 'admin.service.update', 'service', ${serviceId})
+              `;
+            }
+            return updated;
+          });
           if (rows.length === 0) {
             return Response.json(
               { error: { code: "SERVICE_NOT_FOUND", message: "خدمت موردنظر پیدا نشد." } },
