@@ -135,10 +135,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/book': typeof BookRoute
+  '/cancel': typeof CancelRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
+  '/api/bookings/cancel': typeof ApiBookingsCancelRoute
   '/api/admin/auth/login': typeof ApiAdminAuthLoginRoute
   '/api/admin/auth/me': typeof ApiAdminAuthMeRoute
   '/api/admin/auth/logout': typeof ApiAdminAuthLogoutRoute
@@ -171,7 +173,7 @@ export interface FileRouteTypes {
   fullPaths: '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
-  id: '__root__' | '/' | '/admin' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
+  id: '__root__' | '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -222,6 +224,13 @@ declare module '@tanstack/react-router' {
       path: '/book'
       fullPath: '/book'
       preLoaderRoute: typeof BookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cancel': {
+      id: '/cancel'
+      path: '/cancel'
+      fullPath: '/cancel'
+      preLoaderRoute: typeof CancelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/barbers/$barberId': {
