@@ -226,7 +226,7 @@ export async function loginAdmin(input: { username: string; password: string } &
         WHERE id = ${user.id}
           AND is_active = TRUE
           AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${matchedStep})
-        RETURNING id, username, role, barber_id
+        RETURNING id, username, role, barber_id AS "barberId"
       `;
     }
     if (consumed.length !== 1) throw genericLoginFailure();
