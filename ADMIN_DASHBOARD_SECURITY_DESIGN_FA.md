@@ -18,7 +18,7 @@
 4. تغییر وضعیت رزرو طبق قواعد مصوب.
 5. مشاهده و مدیریت ساعات کاری و استثناهای تقویم.
 6. مدیریت کاتالوگ خدمات؛ خدمات تأییدنشده غیرفعال بمانند.
-7. مدیریت اطلاعات آرایشگران، ساعات کاری، تقویم، رزروها و اطلاعات ضروری مشتریان از همان حساب واحد.
+7. مدیریت اطلاعات آرایشگران، ساعات کاری، تقویم مشترک، رزروها و اطلاعات ضروری مشتریان از پنل عملیاتی مشترک.
 8. گزارش رویدادهای مدیریتی ضروری، بدون ثبت secret یا داده شخصی غیرضروری.
 
 خارج از محدوده: قیمت/پرداخت، ثبت‌نام عمومی، پیامک پولی، دسترسی آرایشگر به تنظیمات فنی و مالکیتی سایت، حذف رزرو تاریخی، فعال‌سازی رزرو عمومی یا انتشار سایت.
@@ -87,11 +87,11 @@
 | `POST /api/admin/auth/logout` | لغو نشست جاری | مدیر |
 | `POST /api/admin/auth/logout-all` | لغو همه نشست‌ها | مدیر |
 | `GET /api/admin/me` | هویت حداقلی مدیر جاری | مدیر |
-| `GET /api/admin/bookings` | فهرست صفحه‌بندی‌شده | مدیر |
-| `GET /api/admin/bookings/:id` | جزئیات رزرو | مدیر |
-| `PATCH /api/admin/bookings/:id/status` | تغییر وضعیت با قواعد انتقال | مدیر |
-| `GET/PATCH /api/admin/schedule` | ساعات و استثناها | مدیر |
-| `GET/POST/PATCH /api/admin/services` | کاتالوگ خدمات | مدیر |
+| `GET /api/admin/bookings` | فهرست صفحه‌بندی‌شده همه رزروها | Owner/Admin و Barber Operator |
+| `GET /api/admin/bookings/:id` | جزئیات رزرو | Owner/Admin و Barber Operator |
+| `PATCH /api/admin/bookings/:id/status` | تغییر وضعیت با قواعد انتقال | Owner/Admin و Barber Operator |
+| `GET/PATCH /api/admin/schedule` | ساعات و استثناهای تقویم مشترک | Owner/Admin و Barber Operator |
+| `GET/POST/PATCH /api/admin/services` | کاتالوگ خدمات | Owner/Admin و Barber Operator، طبق سیاست تأیید مالک |
 
 تمام ورودی‌ها با schema سمت سرور اعتبارسنجی شوند؛ pagination سقف داشته باشد؛ عملیات تغییردهنده در transaction انجام شوند.
 
