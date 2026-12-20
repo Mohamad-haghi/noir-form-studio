@@ -6,8 +6,6 @@ import { SectionHeading } from "@/components/ui-kit/SectionHeading";
 import { business } from "@/data/site";
 
 export function Contact() {
-  const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=-0.16%2C51.505%2C-0.12%2C51.525&layer=mapnik`;
-
   return (
     <section id="contact" className="scroll-mt-20 border-t border-border py-20 sm:py-28 lg:py-36">
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
@@ -48,33 +46,36 @@ export function Contact() {
                   Call the studio · <bdi dir="ltr">{business.phone}</bdi>
                 </a>
               </Button>
-              <Button variant="outline" asChild>
-                <a href={business.whatsapp} target="_blank" rel="noreferrer">
-                  <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
-                  WhatsApp
-                </a>
-              </Button>
-              <Button variant="outline" asChild>
-                <a href={business.instagramUrl} target="_blank" rel="noreferrer">
-                  <Instagram className="h-4 w-4" strokeWidth={1.5} />
-                  {business.instagram}
-                </a>
-              </Button>
+              {business.whatsapp ? (
+                <Button variant="outline" asChild>
+                  <a href={business.whatsapp} target="_blank" rel="noreferrer">
+                    <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
+                    WhatsApp
+                  </a>
+                </Button>
+              ) : null}
+              {business.instagramUrl && business.instagram ? (
+                <Button variant="outline" asChild>
+                  <a href={business.instagramUrl} target="_blank" rel="noreferrer">
+                    <Instagram className="h-4 w-4" strokeWidth={1.5} />
+                    {business.instagram}
+                  </a>
+                </Button>
+              ) : null}
             </div>
           </Reveal>
 
           <Reveal delay={120} className="relative">
-            <div className="relative aspect-4/3 overflow-hidden border border-border bg-surface lg:aspect-16/12">
-              <iframe
-                title={`Map showing ${business.address.line1}, ${business.address.city}`}
-                src={mapSrc}
-                loading="lazy"
-                className="h-full w-full opacity-70 grayscale transition-opacity duration-500 hover:opacity-90"
-              />
-              <span className="label pointer-events-none absolute bottom-4 left-4 flex items-center gap-2 border border-border-strong bg-background/85 px-3 py-2">
-                <MapPin className="h-3.5 w-3.5 text-brand" strokeWidth={1.5} />
-                {business.mapQuery}
-              </span>
+            <div className="flex aspect-4/3 flex-col justify-between border border-border bg-surface p-6 sm:p-8 lg:aspect-16/12">
+              <MapPin className="h-7 w-7 text-brand" strokeWidth={1.5} />
+              <div>
+                <p className="label text-brand">Studio location</p>
+                <p className="mt-4 font-display text-xl font-bold leading-relaxed">{business.address.line1}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{business.address.city} · {business.address.country}</p>
+                <p className="mt-5 max-w-md text-xs leading-relaxed text-muted-foreground">
+                  The exact map pin will be added after the street number and precise coordinates are confirmed.
+                </p>
+              </div>
             </div>
           </Reveal>
         </div>
