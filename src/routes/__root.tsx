@@ -22,15 +22,15 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-5">
       <div className="max-w-md">
         <p className="label text-brand">404</p>
-        <h1 className="display-xl mt-4">Page not found</h1>
+        <h1 className="display-xl mt-4">صفحه پیدا نشد</h1>
         <p className="mt-4 text-sm text-muted-foreground">
-          This page doesn't exist or has moved. The studio is still open.
+          صفحه موردنظر پیدا نشد یا نشانی آن تغییر کرده است.
         </p>
         <Link
           to="/"
           className="label mt-8 inline-flex h-12 items-center border border-border-strong px-6 transition-colors hover:border-brand hover:text-brand"
         >
-          Back to the studio
+          بازگشت به صفحه اصلی
         </Link>
       </div>
     </div>
@@ -47,10 +47,10 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-5">
       <div className="max-w-md">
-        <p className="label text-brand">Something went wrong</p>
-        <h1 className="display-lg mt-4">This page didn't load</h1>
+        <p className="label text-brand">مشکلی پیش آمد</p>
+        <h1 className="display-lg mt-4">بارگذاری صفحه انجام نشد</h1>
         <p className="mt-4 text-sm text-muted-foreground">
-          Try again, or call the studio to book by phone.
+          دوباره تلاش کنید یا برای هماهنگی نوبت با مجموعه تماس بگیرید.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button
@@ -60,13 +60,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
             }}
             className="label inline-flex h-12 items-center bg-brand px-6 text-brand-foreground transition-colors hover:bg-brand-soft"
           >
-            Try again
+            تلاش دوباره
           </button>
           <a
             href="/"
             className="label inline-flex h-12 items-center border border-border-strong px-6 transition-colors hover:border-brand hover:text-brand"
           >
-            Go home
+            بازگشت به خانه
           </a>
         </div>
       </div>
@@ -86,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "NOIR & FORM، آرایشگاه مردانه در مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان.",
       },
       { name: "theme-color", content: "#141312" },
-      { property: "og:site_name", content: "Noir & Form" },
+      { property: "og:site_name", content: "NOIR & FORM" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -97,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=Vazirmatn:wght@400;600;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap",
       },
     ],
   }),
@@ -109,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr">
+    <html lang="fa-IR" dir="rtl">
       <head>
         <HeadContent />
       </head>
