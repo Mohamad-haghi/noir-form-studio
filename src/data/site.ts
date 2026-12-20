@@ -1,7 +1,9 @@
 /**
- * NOIR & FORM — single source of truth for all business content.
+ * HAGHI STUDIO — single source of truth for all business content.
  *
- * Replace unverified content only after owner confirmation. Some portfolio, biography, service and testimonial entries remain provisional demo content.
+ * Public business name: سالن حقی
+ * Brand identity: HAGHI STUDIO
+ * Keep the brand name and local business name distinct and consistent.
  */
 
 import heroImage from "@/assets/hero.jpg";
@@ -21,6 +23,7 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface BusinessInfo {
   name: string;
+  brandName: string;
   tagline: string;
   shortDescription: string;
   phone: string;
@@ -84,9 +87,10 @@ export interface Testimonial {
 }
 
 export const business: BusinessInfo = {
-  name: "NOIR & FORM",
+  name: "سالن حقی",
+  brandName: "HAGHI STUDIO",
   tagline: "سبک شما، امضای شما",
-  shortDescription: "آرایشگاه مردانه NOIR & FORM در مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان.",
+  shortDescription: "سالن حقی با هویت برند HAGHI STUDIO، آرایشگاه مردانه در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان.",
   phone: "0935 359 7016",
   phoneHref: "tel:+989353597016",
   whatsapp: "",
@@ -94,12 +98,12 @@ export const business: BusinessInfo = {
   instagramUrl: "",
   email: "",
   address: {
-    line1: "بلوار پیروزی، میدان حافظ، جنب هتل آبان",
+    line1: "بلوار پیروزی ۶۲، جنب هتل آبان",
     city: "مشهد",
     postcode: "",
     country: "ایران",
   },
-  mapQuery: "مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان",
+  mapQuery: "مشهد، بلوار پیروزی ۶۲، جنب هتل آبان",
   openingHours: [
     { label: "شنبه تا پنج‌شنبه", value: "09:00–23:00" },
     { label: "جمعه و روزهای تعطیل", value: "با هماهنگی قبلی" },
@@ -312,7 +316,7 @@ export const bookingSettings = {
   slotIntervalMinutes: 30,
   daysAhead: 21,
   leadTimeHours: 2,
-  referencePrefix: "NF",
+  referencePrefix: "HS",
 };
 
 const legacyBarberIds: Record<string, string> = {
