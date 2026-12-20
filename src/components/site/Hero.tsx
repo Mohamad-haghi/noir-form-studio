@@ -66,22 +66,22 @@ export function Hero() {
         </p>
 
         <h1 className="display-hero text-balance">
-          <span className="anim-fade-up block [animation-delay:200ms]">Your style.</span>
+          <span className="anim-fade-up block [animation-delay:200ms]">سبک شما.</span>
           <span className="anim-fade-up block text-brand [animation-delay:340ms]">
-            Your signature.
+            امضای شما.
           </span>
         </h1>
 
         <div className="anim-fade-up mt-8 flex flex-col gap-8 [animation-delay:520ms] lg:flex-row lg:items-end lg:justify-between">
           <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Precision grooming shaped around your style.
+            پیرایش دقیق، متناسب با سلیقه و سبک شخصی شما.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button size="lg" asChild>
               <a href={business.phoneHref}>تماس برای هماهنگی نوبت</a>
             </Button>
             <Button size="lg" variant="outline" asChild>
-              <a href="#studio">Explore the studio</a>
+              <a href="#studio">درباره مجموعه</a>
             </Button>
           </div>
         </div>
@@ -89,10 +89,10 @@ export function Hero() {
 
       <a
         href="#studio"
-        aria-label="Scroll to studio introduction"
+        aria-label="رفتن به بخش معرفی مجموعه"
         className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-muted-foreground transition-colors hover:text-brand sm:flex"
       >
-        <span className="label">Scroll</span>
+        <span className="label">بیشتر ببینید</span>
         <ArrowDown className="anim-scroll-hint h-4 w-4" strokeWidth={1.5} />
       </a>
     </section>
