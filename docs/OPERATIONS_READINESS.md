@@ -11,6 +11,8 @@ This document records repository-level findings that must be resolved or explici
 - Public booking creation and customer cancellation are server-gated and remain disabled unless `PUBLIC_BOOKING_ENABLED` is exactly `true`.
 - Booking creation uses an HMAC of the normalized phone number for a per-phone rate limit, and admin login uses an HMAC of the normalized username for a per-username rate limit.
 - Admin sessions have a 30-minute idle timeout and an 8-hour absolute timeout. Session and CSRF tokens are stored as hashes.
+- Barber-operator accounts now require a foreign-key association to one active barber. Server-side booking, calendar, working-hours, and exception queries enforce that scope; shared service-catalog writes and global schedule changes remain owner-only. Owner admins retain full business scope. CI includes cross-barber negative tests and owner-scope regression tests.
+- The secure operator-provisioning script requires the owner to select an active barber profile. No owner or barber admin accounts have been provisioned; operator account creation remains deferred until the real database and hosting target are owner-approved.
 - Successful admin logins and recovery-code logins, and selected administrative mutations, create audit events.
 - CI runs migrations and seeds against an ephemeral PostgreSQL service and exercises booking, authentication, and database constraints.
 
@@ -59,23 +61,7 @@ Successful logins and selected privileged actions are audited, but failed login 
 
 Before launch, decide whether failed attempts should be recorded as aggregated events or individual events, define retention and access restrictions, and ensure logs never contain passwords, TOTP values, recovery codes, session tokens, raw IP addresses, or raw usernames. Any implementation must preserve generic authentication responses and avoid creating an unbounded audit-write path.
 
-### 5. Barber-operator authorization scope
-
-The current `admin_users` schema stores the `owner_admin` / `barber_operator` role but has no foreign-key association between a barber-operator account and a specific barber. `requireOperationalAdmin` accepts either role without applying a barber scope. In the reviewed booking, calendar, schedule, and service APIs, this means a barber-operator session can read the shared booking and schedule datasets; booking mutations are not constrained to one barber; schedule mutations accept any active barber ID (and global exceptions); and service mutations can change the shared catalog. Booking responses include customer contact details and optional notes.
-
-This is a material least-privilege gap, not merely a UI navigation issue. No barber-operator accounts have been provisioned, and none should be created until server-side scoping is implemented and tested.
-
-Before enabling barber-operator accounts:
-- Add a mandatory barber association for the `barber_operator` role and include it in the authenticated server-side identity.
-- Scope booking list, calendar, and booking mutations to that linked barber; do not rely on client-supplied barber IDs.
-- Scope working-hours and barber-specific schedule exceptions to the linked barber. Only owner admins may create or modify global exceptions.
-- Restrict shared service-catalog changes to owner admins, or explicitly design and test a narrower per-barber service workflow.
-- Add negative authorization tests proving one barber operator cannot read another barber's customer data, change another barber's bookings or schedule, or alter global settings.
-- Preserve owner-admin access to the complete business operation and audit every privileged change.
-
-Do not treat hiding controls in the dashboard as authorization. Every scope restriction must be enforced by server-side queries and mutation checks.
-
-### 6. Error reporting and log data minimization
+### 5. Error reporting and log data minimization
 
 The current browser error reporter calls optional `window.__lovableEvents` and `window.__lovableReportRuntimeError` hooks. Repository code documents the latter as editor-preview-only; the presence and operation of either hook in the eventual production runtime have not been verified. Do not treat these optional hooks as production monitoring or alerting.
 
@@ -90,7 +76,7 @@ Before launch:
 
 Do not remove stack/cause diagnostics indiscriminately; implement and test source-aware redaction after the log destination and policy are known.
 
-### 7. Content Security Policy (CSP)
+### 6. Content Security Policy (CSP)
 
 A nonce-based `Content-Security-Policy-Report-Only` response policy is now implemented for HTML requests in the supported Node.js application. Each HTML response receives a fresh 128-bit random nonce, passed into TanStack Start SSR; the policy includes the nonce in `script-src` and `style-src`, permits the observed Google Fonts origins, and sets `Cache-Control: private, no-store` to prevent shared caching of nonce-bearing HTML. The current policy also defines `default-src`, `font-src`, `img-src`, `connect-src`, `base-uri`, `form-action`, `frame-ancestors`, and `object-src`.
 
@@ -107,7 +93,7 @@ Before enforcing CSP:
 
 Do not add `unsafe-inline` or broad wildcards merely to silence violations, and do not enforce an untested restrictive policy that could break the application.
 
-### 8. Maintenance and monitoring
+### 7. Maintenance and monitoring
 
 There is no scheduled maintenance runner configured in the repository. The following operational tasks therefore remain to be designed after the hosting topology is approved:
 - Cleanup of expired sessions and rate-limit state.
@@ -119,6 +105,8 @@ There is no scheduled maintenance runner configured in the repository. The follo
 The existing `GET /api/health` endpoint checks database connectivity. It is a health probe, not a monitoring, alerting, backup, or restore system.
 
 ## Launch blockers / explicit acceptance gates
+
+Barber-operator authorization scope is implemented and CI-tested. This resolves the repository-level least-privilege gap, but it does not provision accounts or authorize their creation. Provisioning remains deferred until the actual production database/hosting target is selected and approved.
 
 Do not enable public booking or declare the site production-ready until:
 1. The actual application database and hosting target are identified and owner-approved.
@@ -133,4 +121,4 @@ Do not enable public booking or declare the site production-ready until:
 
 ## Scope and non-actions
 
-This review and document change no infrastructure. No database was created or modified, no user accounts or secrets were provisioned, no external service was activated, no Cloudflare Worker was changed, no deployment occurred, and public booking remains disabled. Visual review remains deferred until technical completion.
+This review and document change no infrastructure. No production database was created or modified; the new migration was applied only to ephemeral CI PostgreSQL. No admin/barber accounts or secrets were provisioned, no external service was activated, no Cloudflare Worker configuration or active deployment changed, and public booking remains disabled. Visual review remains deferred until technical completion.
