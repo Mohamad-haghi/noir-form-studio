@@ -277,6 +277,8 @@ try {
   }).formatToParts(scheduleTestStart);
   const weekdayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
   const scheduleWeekday = weekdayMap[scheduleLocal.find((part) => part.type === "weekday")?.value];
+  const unauthorizedSchedule = await fetch(new URL("/api/admin/schedule", origin));
+  assert.equal(unauthorizedSchedule.status, 401, "The schedule API must reject unauthenticated requests");
   const scheduleOpen = await fetch(new URL("/api/admin/schedule", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -323,6 +325,13 @@ try {
     reason: "CI conflict check",
   });
   assert.equal(overlapException.status, 409, "A schedule exception must not overlap a confirmed booking");
+  const globalOverlapException = await scheduleMutation({
+    action: "create_exception", barberId: null,
+    startsAt: new Date(scheduleTestStart.getTime() - 10 * 60_000).toISOString(),
+    endsAt: new Date(scheduleTestEnd.getTime() + 10 * 60_000).toISOString(),
+    reason: "CI global conflict check",
+  });
+  assert.equal(globalOverlapException.status, 409, "A salon-wide exception must not overlap any barber's confirmed booking");
   const exceptionStart = new Date(Date.now() + 5 * 24 * 60 * 60_000);
   const exceptionEnd = new Date(exceptionStart.getTime() + 60 * 60_000);
   const createdExceptionResponse = await scheduleMutation({
