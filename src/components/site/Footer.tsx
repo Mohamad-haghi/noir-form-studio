@@ -2,10 +2,8 @@ import { Instagram, MessageCircle } from "lucide-react";
 
 import { Button } from "@/components/ui-kit/Button";
 import { business, navigation } from "@/data/site";
-import { useBooking } from "@/lib/booking/BookingProvider";
 
 export function Footer() {
-  const { open } = useBooking();
   const year = new Date().getFullYear();
 
   return (
@@ -17,8 +15,8 @@ export function Footer() {
               Noir <span className="text-brand">&</span> Form
             </p>
             <p className="label mt-4 text-muted-foreground">{business.tagline}</p>
-            <Button className="mt-8" onClick={() => open()}>
-              Book appointment
+            <Button className="mt-8" asChild>
+              <a href={business.phoneHref}>تماس برای نوبت</a>
             </Button>
           </div>
 

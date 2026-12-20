@@ -3,10 +3,8 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui-kit/Button";
 import { business, heroMedia } from "@/data/site";
-import { useBooking } from "@/lib/booking/BookingProvider";
 
 export function Hero() {
-  const { open } = useBooking();
   const [offset, setOffset] = useState(0);
 
   useEffect(() => {
@@ -46,7 +44,7 @@ export function Hero() {
           ) : (
             <img
               src={heroMedia.image}
-              alt="A barber finishing a straight razor shave in the Noir & Form studio"
+              alt="تصویر مفهومی پیرایش مردانه"
               width={1920}
               height={1280}
               fetchPriority="high"
@@ -79,8 +77,8 @@ export function Hero() {
             Precision grooming shaped around your style.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button size="lg" onClick={() => open()}>
-              Book your appointment
+            <Button size="lg" asChild>
+              <a href={business.phoneHref}>تماس برای هماهنگی نوبت</a>
             </Button>
             <Button size="lg" variant="outline" asChild>
               <a href="#studio">Explore the studio</a>

@@ -19,7 +19,7 @@ export function Services() {
       <section id="services" className="border-t border-border py-24">
         <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
           <p className="text-sm text-muted-foreground">
-            The service list is being updated. Please call the studio to book.
+            فهرست خدمات پس از تأیید نهایی مجموعه تکمیل می‌شود. برای هماهنگی با مجموعه تماس بگیرید.
           </p>
         </div>
       </section>

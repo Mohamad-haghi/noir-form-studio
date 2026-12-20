@@ -1,32 +1,24 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, Clock } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
-import { Gallery } from "@/components/site/Gallery";
 import { Button } from "@/components/ui-kit/Button";
 import { Reveal } from "@/components/ui-kit/Reveal";
-import {
-  barbers,
-  formatDuration,
-  galleryForBarber,
-  getBarber,
-  getService,
-} from "@/data/site";
-import { useBooking } from "@/lib/booking/BookingProvider";
+import { barbers, business } from "@/data/site";
 
-const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const weekdayNames = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
 
 export const Route = createFileRoute("/barbers/$barberId")({
   loader: ({ params }) => {
-    const barber = barbers.find((b) => b.id === params.barberId);
+    const barber = barbers.find((item) => item.id === params.barberId);
     if (!barber) throw notFound();
-    return { barberId: barber.id, name: barber.name, title: barber.title, bio: barber.bio };
+    return { barberId: barber.id, name: barber.name };
   },
   head: ({ loaderData }) => {
     if (!loaderData) {
-      return { meta: [{ title: "Barber not found — Noir & Form" }, { name: "robots", content: "noindex" }] };
+      return { meta: [{ title: "آرایشگر پیدا نشد | NOIR & FORM" }, { name: "robots", content: "noindex" }] };
     }
-    const title = `${loaderData.name} — ${loaderData.title} | Noir & Form`;
-    const description = `${loaderData.name} at NOIR & FORM, Mashhad. Contact the studio to arrange an appointment.`;
+    const title = `${loaderData.name} | NOIR & FORM`;
+    const description = `${loaderData.name}، آرایشگر مجموعه NOIR & FORM در مشهد. برای هماهنگی نوبت تماس بگیرید.`;
     return {
       meta: [
         { title },
@@ -35,8 +27,6 @@ export const Route = createFileRoute("/barbers/$barberId")({
         { property: "og:description", content: description },
         { property: "og:type", content: "profile" },
         { property: "og:url", content: `/barbers/${loaderData.barberId}` },
-        { name: "twitter:title", content: title },
-        { name: "twitter:description", content: description },
       ],
       links: [{ rel: "canonical", href: `/barbers/${loaderData.barberId}` }],
     };
@@ -46,173 +36,64 @@ export const Route = createFileRoute("/barbers/$barberId")({
 
 function BarberProfilePage() {
   const { barberId } = Route.useParams();
-  const barber = getBarber(barberId);
-  const { open } = useBooking();
-
+  const barber = barbers.find((item) => item.id === barberId);
   if (!barber) return null;
-
-  const barberServices = barber.serviceIds.map((id) => getService(id)).filter(Boolean);
-  const work = galleryForBarber(barber.id);
+  const primaryPhone = barber.phoneNumbers[0];
 
   return (
-    <>
-      <section className="border-b border-border pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-40">
-        <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
-          <Link
-            to="/"
-            className="label inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-brand"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-            All barbers
-          </Link>
-
-          <div className="mt-10 grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-            <Reveal className="relative">
-              <div className="aspect-4/5 overflow-hidden bg-surface">
-                <img
-                  src={barber.image}
-                  alt={`Portrait of ${barber.name}, ${barber.title} at Noir & Form`}
-                  width={1024}
-                  height={1280}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            </Reveal>
-
-            <Reveal delay={90}>
-              <p className="label text-brand">
-                {barber.order} — {barber.title}
-              </p>
-              <h1 className="display-xl mt-5">{barber.name}</h1>
-              <p className="label mt-5 text-muted-foreground">
-                {barber.specialties.join(" · ")}
-              </p>
-              <div className="mt-6">
-                <p className="label text-brand">Contact {barber.firstName}</p>
-                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                  {barber.phoneNumbers.map((phone) => (
-                    <a
-                      key={phone.href}
-                      href={phone.href}
-                      className="text-sm font-semibold tracking-wide text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-brand"
-                    >
-                      {phone.display}
-                    </a>
-                  ))}
-                </div>
-              </div>
-              <p className="mt-7 max-w-xl text-base leading-relaxed text-muted-foreground">
-                {barber.bio}
-              </p>
-
-              <dl className="mt-10 grid grid-cols-2 gap-8 sm:grid-cols-3">
-                <div className="border-l border-border pl-4">
-                  <dt className="label text-muted-foreground">Experience</dt>
-                  <dd className="font-display text-2xl font-extrabold">
-                    {barber.experienceYears} yrs
-                  </dd>
-                </div>
-                <div className="border-l border-border pl-4">
-                  <dt className="label text-muted-foreground">Selected work</dt>
-                  <dd className="font-display text-2xl font-extrabold">
-                    {String(work.length).padStart(2, "0")}
-                  </dd>
-                </div>
-                <div className="border-l border-border pl-4">
-                  <dt className="label text-muted-foreground">Services</dt>
-                  <dd className="font-display text-2xl font-extrabold">
-                    {String(barberServices.length).padStart(2, "0")}
-                  </dd>
-                </div>
-              </dl>
-
-              <div className="mt-10 grid gap-6 sm:grid-cols-2">
-                <div>
-                  <p className="label text-brand">Working days</p>
-                  <p className="mt-3 font-display text-sm font-bold tracking-wide uppercase">
-                    {barber.workingDays.map((d) => weekdayNames[d]).join(" · ")}
-                  </p>
-                </div>
-                <div>
-                  <p className="label text-brand">Working hours</p>
-                  <p className="mt-3 font-display text-sm font-bold tracking-wide uppercase">
-                    {barber.workingHours.start} — {barber.workingHours.end}
-                  </p>
-                </div>
-              </div>
-
-              <Button size="lg" className="mt-10" onClick={() => open(barber.id)}>
-                Book with {barber.firstName}
+    <section className="border-b border-border pt-28 pb-20 sm:pt-32 lg:pt-40">
+      <div className="mx-auto max-w-4xl px-5 sm:px-8">
+        <Link
+          to="/"
+          className="label inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-brand"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+          بازگشت به صفحه اصلی
+        </Link>
+        <div className="mt-12 grid gap-10 sm:grid-cols-[0.7fr_1.3fr] sm:items-end">
+          <Reveal className="grid aspect-square place-items-center border border-border bg-surface">
+            <span className="font-display text-6xl font-extrabold tracking-widest text-brand/70">
+              {barber.order}
+            </span>
+          </Reveal>
+          <Reveal delay={90}>
+            <p className="label text-brand">آرایشگر NOIR & FORM</p>
+            <h1 className="display-xl mt-5">{barber.name}</h1>
+            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+              برای هماهنگی نوبت و دریافت اطلاعات بیشتر، مستقیماً تماس بگیرید.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-3">
+              {barber.phoneNumbers.map((phone) => (
+                <a key={phone.href} href={phone.href} dir="ltr" className="font-semibold underline decoration-border underline-offset-4">
+                  {phone.display}
+                </a>
+              ))}
+            </div>
+            {primaryPhone ? (
+              <Button asChild size="lg" className="mt-8">
+                <a href={primaryPhone.href}>تماس با {barber.firstName}</a>
               </Button>
-            </Reveal>
+            ) : null}
+          </Reveal>
+        </div>
+        <div className="mt-14 grid gap-8 border-t border-border pt-8 sm:grid-cols-2">
+          <div>
+            <p className="label text-brand">روزهای کاری</p>
+            <p className="mt-3 text-sm font-semibold">
+              {barber.workingDays.map((day) => weekdayNames[day]).join("، ")}
+            </p>
+          </div>
+          <div>
+            <p className="label text-brand">ساعات کاری</p>
+            <p className="mt-3 text-sm font-semibold" dir="ltr">
+              {barber.workingHours.start} تا {barber.workingHours.end}
+            </p>
           </div>
         </div>
-      </section>
-
-      <section className="border-b border-border py-16 sm:py-24">
-        <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
-          <Reveal className="flex items-center gap-4">
-            <span className="label text-brand">Services with {barber.firstName}</span>
-            <span className="hairline flex-1" aria-hidden="true" />
-          </Reveal>
-
-          <ul className="mt-10 border-t border-border">
-            {barberServices.map((service) =>
-              service ? (
-                <li
-                  key={service.id}
-                  className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border py-5"
-                >
-                  <span className="label w-7 text-brand">{service.index}</span>
-                  <span className="min-w-0 flex-1 font-display text-lg font-bold uppercase sm:text-xl">
-                    {service.name}
-                  </span>
-                  <span className="label flex items-center gap-1.5 text-muted-foreground">
-                    <Clock className="h-3 w-3" strokeWidth={1.5} />
-                    {formatDuration(service.duration)}
-                  </span>
-                  <Button size="sm" variant="outline" onClick={() => open(barber.id, service.id)}>
-                    Book
-                  </Button>
-                </li>
-              ) : null,
-            )}
-          </ul>
-        </div>
-      </section>
-
-      <Gallery
-        items={work}
-        showBarberFilter={false}
-        compact
-        heading={{
-          eyebrow: "Portfolio",
-          title: `Work by ${barber.firstName}`,
-          subtitle: "Tap any image to open it full screen.",
-        }}
-      />
-
-
-      <section className="border-t border-border bg-surface py-20 sm:py-28">
-        <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
-          <Reveal className="grid gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-end">
-            <div>
-              <h2 className="display-xl text-balance">Reserve your chair with {barber.firstName}</h2>
-              <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
-                Online booking is being prepared. Please contact the studio directly to arrange an appointment.
-              </p>
-            </div>
-            <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
-              <Button size="lg" onClick={() => open(barber.id)}>
-                Book with {barber.firstName}
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link to="/">Back to studio</Link>
-              </Button>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-    </>
+        <p className="mt-10 text-sm text-muted-foreground">
+          {business.address.line1}، {business.address.city}
+        </p>
+      </div>
+    </section>
   );
 }
