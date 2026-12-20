@@ -16,6 +16,7 @@ import { BookingOverlay } from "@/components/booking/BookingOverlay";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { FloatingBookButton } from "@/components/site/FloatingBookButton";
+import { business } from "@/data/site";
 
 function NotFoundComponent() {
   return (
@@ -79,14 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "NOIR & FORM — آرایشگاه مردانه در مشهد" },
+      { title: "سالن حقی | HAGHI STUDIO — آرایشگاه مردانه در مشهد" },
       {
         name: "description",
-        content:
-          "NOIR & FORM، آرایشگاه مردانه در مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان.",
+        content: "سالن حقی با برند HAGHI STUDIO، آرایشگاه مردانه در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان.",
       },
       { name: "theme-color", content: "#141312" },
-      { property: "og:site_name", content: "NOIR & FORM" },
+      { property: "og:site_name", content: "HAGHI STUDIO | سالن حقی" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
