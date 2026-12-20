@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { BookingApiError, createBooking } from "@/lib/booking/booking-api.server";
+import { isPublicBookingEnabled } from "@/lib/booking/feature-flags.server";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -84,6 +85,13 @@ export const Route = createFileRoute("/api/bookings")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (!isPublicBookingEnabled()) {
+          return Response.json(
+            { error: { code: "PUBLIC_BOOKING_DISABLED", message: "ثبت آنلاین نوبت در حال حاضر فعال نیست. برای هماهنگی با مجموعه تماس بگیرید." } },
+            { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "3600" } },
+          );
+        }
+
         const publicOrigin = getTrustedPublicOrigin();
         const origin = request.headers.get("origin");
         if (!publicOrigin || !origin || origin !== publicOrigin) {
