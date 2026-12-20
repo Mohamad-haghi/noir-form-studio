@@ -51,11 +51,25 @@ async function main() {
   }
   if (!process.env["APP_PUBLIC_ORIGIN"]) throw new Error("APP_PUBLIC_ORIGIN is not configured.");
 
+  const sql = getDatabase();
+  const activeBarbers = await sql`
+    SELECT id, display_name FROM barbers
+    WHERE is_active = TRUE
+    ORDER BY display_name, id
+  `;
+  if (activeBarbers.length === 0) throw new Error("No active barber is available for operator account assignment.");
+
   console.log("HAGHI STUDIO — secure barber account provisioning");
   console.log("This creates one barber_operator account. No default credentials are generated or logged.");
+  console.log("Active barbers:");
+  for (const barber of activeBarbers) console.log(`- ${barber["id"]}: ${barber["display_name"]}`);
 
   const ownerUsername = await readTerminal("Active owner username: ");
   const ownerPassword = await readTerminal("Owner password: ", true);
+  const barberId = await readTerminal("Assign account to the exact barber ID shown above: ");
+  if (!activeBarbers.some((barber) => barber["id"] === barberId)) {
+    throw new Error("The selected barber ID is not in the active barber list.");
+  }
   const username = await readTerminal("New barber username (Latin letters, numbers, . _ -): ");
   const password = await readTerminal("Set barber password (12–256 characters): ", true);
   const confirmation = await readTerminal("Confirm barber password: ", true);
@@ -83,7 +97,6 @@ async function main() {
 
   // Ask for the owner's short-lived TOTP only after the barber has finished enrollment.
   const ownerTotpCode = await readTerminal("Current owner Authenticator code: ");
-  const sql = getDatabase();
   const [owner] = await sql`
     SELECT id FROM admin_users
     WHERE username_normalized = ${normalizeAdminUsername(ownerUsername)}
@@ -93,7 +106,7 @@ async function main() {
   if (!owner) throw new Error("Owner authentication failed.");
   const result = await createBarberOperatorAdmin({
     actorId: owner["id"], actorPassword: ownerPassword, actorTotpCode: ownerTotpCode,
-    username, password, totpSecret, totpCode: barberTotpCode,
+    username, password, totpSecret, totpCode: barberTotpCode, barberId,
   });
   console.log("\nBarber account created and MFA enrollment verified.");
   console.log(`Username: ${result.identity.username}`);
