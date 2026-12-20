@@ -84,18 +84,17 @@ async function main() {
   // Ask for the owner's short-lived TOTP only after the barber has finished enrollment.
   const ownerTotpCode = await readTerminal("Current owner Authenticator code: ");
   const sql = getDatabase();
-  const [owner] = await sql` + "`" + `
+  const [owner] = await sql`
     SELECT id FROM admin_users
     WHERE username_normalized = ${normalizeAdminUsername(ownerUsername)}
       AND role = 'owner_admin' AND is_active = TRUE
     LIMIT 1
-  ` + "`" + `;
+  `;
   if (!owner) throw new Error("Owner authentication failed.");
   const result = await createBarberOperatorAdmin({
     actorId: owner["id"], actorPassword: ownerPassword, actorTotpCode: ownerTotpCode,
     username, password, totpSecret, totpCode: barberTotpCode,
   });
-
   console.log("\nBarber account created and MFA enrollment verified.");
   console.log(`Username: ${result.identity.username}`);
   console.log("Give the password directly to the barber through a secure channel.");
