@@ -38,7 +38,7 @@ export interface ConfirmedBooking extends BookingDraft {
   createdAt: string;
 }
 
-export type FieldErrors = Partial<Record<"barber" | "service" | "date" | "time" | "name" | "phone" | "email", string>>;
+export type FieldErrors = Partial<Record<"barber" | "service" | "date" | "time" | "name" | "phone" | "email", string | undefined>>;
 
 /**
  * Transport contract for a future backend. Swap `submitBookingLocally` for an
