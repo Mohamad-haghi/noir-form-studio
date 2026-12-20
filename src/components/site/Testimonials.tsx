@@ -23,7 +23,6 @@ export function Testimonials({ items = allTestimonials }: { items?: Testimonial[
 
         <Reveal
           className="mt-12 sm:mt-16"
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
         >
           <div
             role="group"
