@@ -8,7 +8,6 @@ import { Reveal } from "@/components/ui-kit/Reveal";
 import {
   barbers,
   formatDuration,
-  formatPrice,
   galleryForBarber,
   getBarber,
   getService,
@@ -176,9 +175,6 @@ function BarberProfilePage() {
                   <span className="label flex items-center gap-1.5 text-muted-foreground">
                     <Clock className="h-3 w-3" strokeWidth={1.5} />
                     {formatDuration(service.duration)}
-                  </span>
-                  <span className="font-display text-base font-bold">
-                    {formatPrice(service.price)}
                   </span>
                   <Button size="sm" variant="outline" onClick={() => open(barber.id, service.id)}>
                     Book
