@@ -22,7 +22,6 @@ export class OwnerBootstrapError extends Error {
 export async function createInitialOwnerAdmin(input: {
   username: string;
   password: string;
-  barberId: string;
   totpSecret: string;
   totpCode: string;
 }) {
@@ -117,6 +116,7 @@ export async function createBarberOperatorAdmin(input: {
   actorTotpCode: string;
   username: string;
   password: string;
+  barberId: string;
   totpSecret: string;
   totpCode: string;
 }) {
