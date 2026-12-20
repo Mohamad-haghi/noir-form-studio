@@ -35,8 +35,8 @@ assert.equal(normalizeAdminUsername("  Vahid.Haghi  "), "vahid.haghi");
 const recoveryCodes = generateRecoveryCodes();
 assert.equal(recoveryCodes.length, 10);
 assert.equal(new Set(recoveryCodes).size, 10);
-assert.equal(hashRecoveryCode(recoveryCodes[0]!).length, 64);
-assert.notEqual(hashRecoveryCode(recoveryCodes[0]!), hashRecoveryCode(recoveryCodes[1]!));
+assert.equal(hashRecoveryCode(recoveryCodes[0]).length, 64);
+assert.notEqual(hashRecoveryCode(recoveryCodes[0]), hashRecoveryCode(recoveryCodes[1]));
 assert.throws(() => hashRecoveryCode("not-a-recovery-code"));
 
 process.env["ADMIN_MFA_ENCRYPTION_KEY"] = Buffer.alloc(32, 7).toString("base64");
