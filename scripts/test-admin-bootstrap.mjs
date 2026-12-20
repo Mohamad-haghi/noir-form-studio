@@ -78,8 +78,9 @@ try {
   const barberTotpSecret = generateTotpSecret();
   const barberTotpCode = generateTotp(barberTotpSecret);
   const barber = await createBarberOperatorAdmin({
-    actorId: createdUserId,
-    actorTotpStep,
+    actorUsername: username,
+    actorPassword: password,
+    actorTotpCode,
     username: `${username}-barber`,
     password,
     totpSecret: barberTotpSecret,
@@ -108,17 +109,17 @@ try {
     SELECT code_hash FROM admin_mfa_recovery_codes WHERE admin_user_id = ${createdBarberId}
   `;
   assert.equal(barberRecoveryRows.length, 10);
-  const duplicateTotpSecret = generateTotpSecret();
   await assert.rejects(
     () => createBarberOperatorAdmin({
-      actorId: createdUserId,
-      actorTotpStep: actorTotpStep + 1,
-      username: `${username}-barber`,
+      actorUsername: username,
+      actorPassword: password,
+      actorTotpCode,
+      username: `${username}-second-barber`,
       password,
-      totpSecret: duplicateTotpSecret,
-      totpCode: generateTotp(duplicateTotpSecret),
+      totpSecret: barberTotpSecret,
+      totpCode: barberTotpCode,
     }),
-    (error) => error instanceof BarberProvisionError && error.code === "USERNAME_TAKEN",
+    (error) => error instanceof BarberProvisionError && error.code === "OWNER_MFA_REPLAY",
   );
 
   await assert.rejects(
