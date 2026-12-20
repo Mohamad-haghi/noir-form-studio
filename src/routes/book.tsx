@@ -1,19 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
 
 import { BookingEngine } from "@/components/booking/BookingEngine";
-import { barbers, business } from "@/data/site";
-import { useBooking } from "@/lib/booking/BookingProvider";
 
 const title = "Appointments — NOIR & FORM";
 const description =
   "Contact NOIR & FORM in Mashhad to arrange an appointment. Online booking is being prepared.";
 
 export const Route = createFileRoute("/book")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    barber: typeof search["barber"] === "string" ? search["barber"] : undefined,
-    service: typeof search["service"] === "string" ? search["service"] : undefined,
-  }),
   head: () => ({
     meta: [
       { title },
@@ -31,18 +24,6 @@ export const Route = createFileRoute("/book")({
 });
 
 function BookPage() {
-  const { barber, service } = Route.useSearch();
-  const { setBarber, setService, goTo } = useBooking();
-
-  useEffect(() => {
-    if (barber && barbers.some((b) => b.id === barber)) {
-      setBarber(barber);
-      goTo(service ? "date" : "service");
-    }
-    if (service) setService(service);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [barber, service]);
-
   return (
     <section className="pt-28 pb-24 sm:pt-32">
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
