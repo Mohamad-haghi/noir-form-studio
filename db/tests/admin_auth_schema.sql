@@ -29,6 +29,16 @@ BEGIN
     WHERE table_name = 'admin_sessions' AND column_name = 'mfa_verified_at'
   ) THEN RAISE EXCEPTION 'MFA columns are missing'; END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'admin_users' AND column_name = 'barber_id'
+  ) THEN RAISE EXCEPTION 'admin_users.barber_id is missing'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'admin_users_role_barber_scope_check'
+  ) THEN RAISE EXCEPTION 'admin user barber scope constraint is missing'; END IF;
+
   IF EXISTS (SELECT 1 FROM admin_users) THEN
     RAISE EXCEPTION 'CI database must not contain bootstrapped admin accounts';
   END IF;
@@ -44,11 +54,14 @@ DO $$
 DECLARE
   test_user_id UUID := gen_random_uuid();
   test_session_id UUID := gen_random_uuid();
+  test_barber_id TEXT := 'ci-admin-scope-barber';
 BEGIN
+  INSERT INTO barbers (id, display_name) VALUES (test_barber_id, 'CI Scope Barber');
+
   INSERT INTO admin_users (
-    id, username, username_normalized, password_hash, password_salt, role
+    id, username, username_normalized, password_hash, password_salt, role, barber_id
   ) VALUES (
-    test_user_id, 'CI Admin', 'ci-admin', repeat('a', 128), repeat('b', 32), 'barber_operator'
+    test_user_id, 'CI Admin', 'ci-admin', repeat('a', 128), repeat('b', 32), 'barber_operator', test_barber_id
   );
 
   INSERT INTO admin_sessions (
@@ -68,4 +81,5 @@ BEGIN
   ) THEN RAISE EXCEPTION 'admin session foreign key test failed'; END IF;
 
   DELETE FROM admin_users WHERE id = test_user_id;
+  DELETE FROM barbers WHERE id = test_barber_id;
 END $$;
