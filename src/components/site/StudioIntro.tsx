@@ -25,7 +25,7 @@ export function StudioIntro() {
             </Reveal>
             <dl className="mt-14 grid grid-cols-2 gap-y-10 sm:grid-cols-4 lg:mt-20">
               {studioStats.map((stat, i) => (
-                <Reveal key={stat.label} delay={i * 90} className="border-l border-border pl-4">
+                <Reveal key={stat.label} delay={i * 90} className="border-r border-border pr-4">
                   <dt className="label mt-2 text-muted-foreground">{stat.label}</dt>
                   <dd className="font-display text-3xl font-extrabold sm:text-4xl">{stat.value}</dd>
                 </Reveal>
