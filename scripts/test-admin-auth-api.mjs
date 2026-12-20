@@ -157,6 +157,20 @@ try {
   const barberLogin = await loginAs(barberUsername, barberPassword, generateTotp(barberTotpSecret));
   assert.equal(barberLogin.status, 200);
   const barberCookies = cookiesFrom(barberLogin);
+
+  const unauthorizedBookings = await fetch(new URL("/api/admin/bookings", origin));
+  assert.equal(unauthorizedBookings.status, 401, "Admin bookings must reject unauthenticated requests");
+  const operationalBookings = await fetch(new URL("/api/admin/bookings", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(operationalBookings.status, 200, "Barber operators must read the shared bookings list");
+  assert.equal(operationalBookings.headers.get("cache-control"), "no-store");
+  const bookingsPayload = await operationalBookings.json();
+  assert.ok(Array.isArray(bookingsPayload.bookings));
+  const invalidBookingsFilter = await fetch(new URL("/api/admin/bookings?from=2026-12-22&to=2026-12-01", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(invalidBookingsFilter.status, 400, "Invalid date ranges must be rejected");
   const barberRequest = new Request(new URL("/api/admin/auth/me", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
