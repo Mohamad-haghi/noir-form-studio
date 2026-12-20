@@ -5,7 +5,7 @@ import { AdminAuthError } from "@/lib/admin/auth-session.server";
 import { requireOperationalAdmin } from "@/lib/admin/authorization.server";
 import { getDatabase } from "@/lib/db/client.server";
 
-const dateSchema = z.string().regex(/^\d{4}-\\d{2}-\\d{2}$/).refine((value) => {
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T12:00:00+03:30`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }, "تاریخ معتبر نیست.");
