@@ -6,8 +6,6 @@
 
 import heroImage from "@/assets/hero.jpg";
 import studioImage from "@/assets/studio.jpg";
-import barberAlex from "@/assets/barber-alex.jpg";
-import barberDaniel from "@/assets/barber-daniel.jpg";
 import work1 from "@/assets/work-1.jpg";
 import work2 from "@/assets/work-2.jpg";
 import work3 from "@/assets/work-3.jpg";
@@ -122,7 +120,7 @@ export const barbers: Barber[] = [
     name: "Vahid Haghi",
     firstName: "Vahid",
     phoneNumbers: [{ display: "0933 896 0910", href: "tel:+989338960910" }],
-    title: "Barber",
+    title: "آرایشگر",
     image: "",
     bio: "",
     specialties: [],
@@ -164,7 +162,7 @@ export const galleryCategories: { id: "all" | GalleryCategory; label: string }[]
 
 export const testimonials: Testimonial[] = [];
 
-export const studioStats = [{ value: "02", label: "Barbers" }];
+export const studioStats = [{ value: "02", label: "آرایشگر" }];
 
 export const craftChapters = [
   {
