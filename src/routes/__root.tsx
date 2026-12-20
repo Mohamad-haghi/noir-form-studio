@@ -80,13 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "سالن حقی | HAGHI STUDIO — آرایشگاه مردانه در مشهد" },
+      { title: `${business.name} | ${business.brandName} — آرایشگاه مردانه در ${business.address.city}` },
       {
         name: "description",
-        content: "سالن حقی با برند HAGHI STUDIO، آرایشگاه مردانه در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان.",
+        content: business.shortDescription,
       },
       { name: "theme-color", content: "#141312" },
-      { property: "og:site_name", content: "HAGHI STUDIO | سالن حقی" },
+      { property: "og:site_name", content: `${business.brandName} | ${business.name}` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
