@@ -74,8 +74,10 @@ jobs:
       - name: Verify SQL migration and seed idempotency plus booking constraints
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_initial_booking_schema.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_admin_auth_schema.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/001_verified_business.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/booking_constraints.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/admin_auth_schema.sql
 
       - name: Node server and database health smoke test
         run: |
