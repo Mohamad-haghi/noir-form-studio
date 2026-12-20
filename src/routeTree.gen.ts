@@ -15,6 +15,9 @@ import { Route as BarbersBarberIdRouteImport } from './routes/barbers.$barberId'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as ApiBookingAvailabilityRouteImport } from './routes/api.booking.availability'
 import { Route as ApiBookingsRouteImport } from './routes/api.bookings'
+import { Route as ApiAdminAuthLoginRouteImport } from './routes/api.admin.auth.login'
+import { Route as ApiAdminAuthMeRouteImport } from './routes/api.admin.auth.me'
+import { Route as ApiAdminAuthLogoutRouteImport } from './routes/api.admin.auth.logout'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +49,21 @@ const ApiBookingsRoute = ApiBookingsRouteImport.update({
   path: '/api/bookings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminAuthLoginRoute = ApiAdminAuthLoginRouteImport.update({
+  id: '/api/admin/auth/login',
+  path: '/api/admin/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminAuthMeRoute = ApiAdminAuthMeRouteImport.update({
+  id: '/api/admin/auth/me',
+  path: '/api/admin/auth/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminAuthLogoutRoute = ApiAdminAuthLogoutRouteImport.update({
+  id: '/api/admin/auth/logout',
+  path: '/api/admin/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +72,15 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
+  '/api/admin/auth/login': typeof ApiAdminAuthLoginRoute
+  '/api/admin/auth/me': typeof ApiAdminAuthMeRoute
+  '/api/admin/auth/logout': typeof ApiAdminAuthLogoutRoute
+  '/api/admin/auth/login': typeof ApiAdminAuthLoginRoute
+  '/api/admin/auth/me': typeof ApiAdminAuthMeRoute
+  '/api/admin/auth/logout': typeof ApiAdminAuthLogoutRoute
+  '/api/admin/auth/login': typeof ApiAdminAuthLoginRoute
+  '/api/admin/auth/me': typeof ApiAdminAuthMeRoute
+  '/api/admin/auth/logout': typeof ApiAdminAuthLogoutRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -74,10 +101,10 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings'
+  fullPaths: '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings'
-  id: '__root__' | '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings'
+  to: '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout'
+  id: '__root__' | '/' | '/book' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -87,6 +114,9 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   ApiBookingAvailabilityRoute: typeof ApiBookingAvailabilityRoute
   ApiBookingsRoute: typeof ApiBookingsRoute
+  ApiAdminAuthLoginRoute: typeof ApiAdminAuthLoginRoute
+  ApiAdminAuthMeRoute: typeof ApiAdminAuthMeRoute
+  ApiAdminAuthLogoutRoute: typeof ApiAdminAuthLogoutRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -133,6 +163,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBookingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/auth/login': {
+      id: '/api/admin/auth/login'
+      path: '/api/admin/auth/login'
+      fullPath: '/api/admin/auth/login'
+      preLoaderRoute: typeof ApiAdminAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/auth/me': {
+      id: '/api/admin/auth/me'
+      path: '/api/admin/auth/me'
+      fullPath: '/api/admin/auth/me'
+      preLoaderRoute: typeof ApiAdminAuthMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/auth/logout': {
+      id: '/api/admin/auth/logout'
+      path: '/api/admin/auth/logout'
+      fullPath: '/api/admin/auth/logout'
+      preLoaderRoute: typeof ApiAdminAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -143,6 +194,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   ApiBookingAvailabilityRoute: ApiBookingAvailabilityRoute,
   ApiBookingsRoute: ApiBookingsRoute,
+  ApiAdminAuthLoginRoute: ApiAdminAuthLoginRoute,
+  ApiAdminAuthMeRoute: ApiAdminAuthMeRoute,
+  ApiAdminAuthLogoutRoute: ApiAdminAuthLogoutRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
