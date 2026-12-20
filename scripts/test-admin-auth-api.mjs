@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import postgres from "postgres";
+
+import {
+  encryptTotpSecret,
+  generateTotp,
+  generateTotpSecret,
+  hashAdminPassword,
+} from "../src/lib/admin/auth-crypto.server.ts";
+
+const databaseUrl = process.env["DATABASE_URL"];
+const origin = process.env["APP_PUBLIC_ORIGIN"];
+assert.ok(databaseUrl, "DATABASE_URL is required");
+assert.ok(origin, "APP_PUBLIC_ORIGIN is required");
+assert.ok(process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"], "CI admin rate-limit secret is required");
+assert.ok(process.env["ADMIN_MFA_ENCRYPTION_KEY"], "CI MFA encryption key is required");
+
+const sql = postgres(databaseUrl, { max: 2, prepare: false });
+const userId = randomUUID();
+const username = `ci-admin-${userId.slice(0, 8)}`;
+const password = "CI-only-admin-passphrase-2026!";
+const totpSecret = generateTotpSecret();
+const passwordRecord = await hashAdminPassword(password);
+const encrypted = encryptTotpSecret(totpSecret);
+
+function cookiesFrom(response) {
+  const values = response.headers.getSetCookie?.() ?? [response.headers.get("set-cookie") ?? ""];
+  return values.filter(Boolean);
+}
+
+function cookieHeader(values) {
+  return values.map((value) => value.split(";")[0]).join("; ");
+}
+
+function cookieValue(values, name) {
+  const value = values.find((item) => item.startsWith(`${name}=`));
+  assert.ok(value, `Expected ${name} cookie`);
+  return value.split(";")[0].slice(name.length + 1);
+}
+
+async function login(totpCode, requestOrigin = origin) {
+  return fetch(new URL("/api/admin/auth/login", origin), {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: requestOrigin },
+    body: JSON.stringify({ username, password, totpCode }),
+  });
+}
+
+try {
+  await sql`
+    INSERT INTO admin_users (
+      id, username, username_normalized, password_hash, password_salt, role,
+      mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
+    ) VALUES (
+      ${userId}, ${username}, ${username}, ${passwordRecord.hash}, ${passwordRecord.salt}, 'owner_admin',
+      ${encrypted.ciphertext}, ${encrypted.iv}, ${encrypted.tag}, NOW()
+    )
+  `;
+
+  const currentCode = generateTotp(totpSecret);
+  const invalidOrigin = await login(currentCode, "https://attacker.example");
+  assert.equal(invalidOrigin.status, 403, "Login must reject an untrusted Origin");
+
+  const responses = await Promise.all([login(currentCode), login(currentCode)]);
+  const successful = responses.filter((response) => response.status === 200);
+  const rejected = responses.filter((response) => response.status === 401);
+  assert.equal(successful.length, 1, "Only one concurrent login may consume a TOTP step");
+  assert.equal(rejected.length, 1, "A replayed TOTP step must be rejected");
+
+  const response = successful[0];
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const payload = await response.json();
+  assert.equal(payload.user.username, username);
+  assert.equal(payload.user.role, "owner_admin");
+
+  const setCookies = cookiesFrom(response);
+  const sessionCookie = setCookies.find((value) => value.startsWith("haghi_admin_session="));
+  const csrfCookie = setCookies.find((value) => value.startsWith("haghi_admin_csrf="));
+  assert.ok(sessionCookie?.includes("HttpOnly"));
+  assert.ok(sessionCookie?.includes("SameSite=Strict"));
+  assert.ok(csrfCookie?.includes("SameSite=Strict"));
+  assert.ok(!csrfCookie?.includes("HttpOnly"), "CSRF cookie must be readable by the browser client");
+
+  const cookies = cookieHeader(setCookies);
+  const me = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: cookies },
+  });
+  assert.equal(me.status, 200);
+  const mePayload = await me.json();
+  assert.equal(mePayload.user.id, userId);
+
+  const csrfToken = cookieValue(setCookies, "haghi_admin_csrf");
+  const invalidCsrf = await fetch(new URL("/api/admin/auth/logout", origin), {
+    method: "POST",
+    headers: { origin, cookie: cookies, "x-csrf-token": "invalid" },
+  });
+  assert.equal(invalidCsrf.status, 403);
+
+  const logout = await fetch(new URL("/api/admin/auth/logout", origin), {
+    method: "POST",
+    headers: { origin, cookie: cookies, "x-csrf-token": csrfToken },
+  });
+  assert.equal(logout.status, 200);
+  assert.ok(cookiesFrom(logout).some((value) => value.startsWith("haghi_admin_session=;")));
+
+  const afterLogout = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: cookies },
+  });
+  assert.equal(afterLogout.status, 401, "Revoked session must no longer authenticate");
+
+  const badPassword = await fetch(new URL("/api/admin/auth/login", origin), {
+    method: "POST",
+    headers: { "content-type": "application/json", origin },
+    body: JSON.stringify({ username, password: "incorrect-password", totpCode: generateTotp(totpSecret) }),
+  });
+  assert.equal(badPassword.status, 401);
+  assert.match((await badPassword.json()).error.message, /نام کاربری، رمز عبور یا کد تأیید معتبر نیست/);
+
+  console.log("Admin authentication API integration tests passed.");
+} finally {
+  await sql`DELETE FROM admin_users WHERE id = ${userId}`;
+  await sql`DELETE FROM admin_login_attempts WHERE username_hash = encode(hmac(${username}, ${process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"]}, 'sha256'), 'hex')`;
+  await sql.end();
+}
