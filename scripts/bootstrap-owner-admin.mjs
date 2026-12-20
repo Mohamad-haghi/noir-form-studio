@@ -10,7 +10,7 @@ import { closeDatabase } from "../src/lib/db/client.server.ts";
 function readTerminal(prompt, hidden = false) {
   return new Promise((resolve, reject) => {
     const input = process.stdin;
-    if (!input.isTTY || typeof input.setRawMode !== "function") {
+    if (!input.isTTY || !process.stdout.isTTY || typeof input.setRawMode !== "function") {
       reject(new Error("Bootstrap must run in an interactive terminal."));
       return;
     }
