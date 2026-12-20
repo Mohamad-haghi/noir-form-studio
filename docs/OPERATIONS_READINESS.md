@@ -18,6 +18,16 @@ This document records repository-level findings that must be resolved or explici
 
 ## Open operational controls
 
+### Application runtime and production database target
+
+The application is built for the standalone Node.js / Nitro `node_server` runtime, but no production Node.js host or PostgreSQL database has been verified for this site.
+
+The connected Cloudflare Worker inventory still shows the legacy static Worker as the active public deployment (version 70 at 100% traffic). It has no verified PostgreSQL binding or `DATABASE_URL`, and its `/api/health` endpoint returns 404; it is not the supported Node.js application runtime. Cloudflare Git build success or a preview/version upload must not be treated as an active production deployment.
+
+A read-only inventory of the connected Render workspace found two web services pointing to a different repository (`digital-sales-core`) and no Render Postgres instances. Neither service is this salon application. The connected Neon inventory also has no database connection verified for this site.
+
+Therefore, the actual production runtime and application database remain unidentified. Before launch, the owner must explicitly select and approve a Node.js host and PostgreSQL provider, then configure the production connection as a secret, run migrations against an isolated staging database, and complete staging acceptance. Do not create resources, accept paid plans, connect unrelated services, or deploy as part of this inventory review.
+
 ### 1. Data retention and deletion
 
 Repository review found no documented retention schedule, customer-data purge job, or supported deletion workflow for booking records. Booking rows contain customer names, phone numbers, and optional notes. Admin audit events and expired session rows also have no scheduled retention cleanup in the application.
