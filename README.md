@@ -1,56 +1,52 @@
-# NOIR & FORM — Premium Grooming Studio Concept
+# NOIR & FORM — وب‌سایت آرایشگاه مردانه
 
-A premium men's grooming studio website and appointment-booking experience concept.
+وب‌سایت فارسی و راست‌به‌چپ مجموعه NOIR & FORM در مشهد.
 
-NOIR & FORM explores a digital experience built around personal style, craftsmanship, service discovery, barber profiles, and a guided appointment journey. Its visual direction is dark, editorial, cinematic, and intentionally restrained.
+## وضعیت پروژه
 
-<sub>**Project status:** Concept / prototype. This repository is presented as portfolio work, not as a verified live barbershop or operational booking service.</sub>
+- پروژه در مرحله توسعه و آماده‌سازی پیش از راه‌اندازی است.
+- هیچ انتشار Production انجام نشده است.
+- رزرو آنلاین تا زمان اتصال Backend و پایگاه داده واقعی غیرفعال است؛ هماهنگی نوبت فعلاً تلفنی انجام می‌شود.
+- دامنه و هاست خریداری نشده‌اند. مقصد نهایی، دامنه اختصاصی و هاست ایرانی است که در مرحله راه‌اندازی انتخاب خواهند شد.
+- توسعه و تست باید با ابزارهای رایگان انجام شود؛ هیچ سرویس پولی یا منبع ابری هزینه‌زا بدون تأیید مالک فعال نمی‌شود.
 
-## Project at a glance
+## فناوری‌ها
 
-- **Industry concept:** Premium men's grooming and barber studio
-- **Website focus:** Brand presentation, barber and service discovery, and booking journey
-- **Visual direction:** Dark editorial design, strong typography, cinematic imagery, and refined motion
-- **Experience intent:** Responsive desktop and mobile layouts
-- **Demo content:** Fictional studio, staff, services, testimonials, prices, and contact details
+- React و TypeScript
+- Vite و TanStack Start
+- Nitro با خروجی مستقل برای Node.js
+- رابط فارسی با lang=fa-IR و dir=rtl
+- فونت اصلی فارسی: Vazirmatn
 
-## Intended website experience
+## اجرای محلی
 
-The original project brief describes an experience intended to include:
+پیش‌نیاز: نسخه سازگار Node.js و Bun.
 
-- Studio introduction and brand storytelling
-- Barber profiles and work presentation
-- Service discovery with barber-aware selection
-- Editorial gallery and image viewer
-- Before-and-after presentation
-- Testimonials and studio information
-- A multi-step appointment flow with validation and confirmation states
-- Mobile booking access and responsive navigation
-- Accessibility, reduced-motion, performance, and SEO considerations
+نصب وابستگی‌ها: bun install --frozen-lockfile
 
-This is the intended scope described in the project brief. It does not independently verify that every listed interaction is implemented or that any booking is connected to a real calendar or business.
+اجرای محیط توسعه: bun run dev
 
-## Design direction
+## ساخت و اجرای خروجی Node.js
 
-The concept aims for a premium grooming identity rather than a conventional local barbershop template. Its visual language uses deep charcoal surfaces, warm off-white typography, restrained bronze accents, generous spacing, asymmetrical compositions, and carefully controlled motion.
+ساخت: bun run build
 
-## Technical foundation
+اجرای سرور: bun run start
 
-The repository contains a React and TypeScript-oriented frontend toolchain, including Vite and TanStack Start-related dependencies. This describes the repository's technical foundation only; no production backend or live booking integration is claimed.
+سرور به‌صورت پیش‌فرض روی پورت 3000 اجرا می‌شود. برای تغییر پورت می‌توان از متغیر محیطی PORT یا NITRO_PORT استفاده کرد.
 
-## Demo-content boundaries
+## مستندات مرجع
 
-- Barber names, profiles, images, services, prices, testimonials, address, and contact details are fictional demo content.
-- No real barbershop or operating business is represented.
-- Booking is a front-end concept only; no real appointment, calendar, SMS, payment, or customer-management integration is claimed.
-- Feature completion and deployment status should be checked against the current repository before making more specific implementation claims.
+- PROJECT_EXECUTION_PLAN_FA.md — نقشه اجرایی و وضعیت پروژه
+- BACKEND_BOOKING_ARCHITECTURE_FA.md — معماری رزرو و Backend
+- SERVICE_CATALOG_PROPOSAL_FA.md — فهرست پیشنهادی خدمات؛ هنوز نیازمند تأیید مجموعه است
 
-## Project files
+## اطلاعات تأییدشده
 
-- [Original project build brief](BUILD_BRIEF.md) — preserved from the previous README, including the detailed design and implementation requirements.
-- [Portfolio overview](PORTFOLIO_SUMMARY.md) — concise project summary and scope notes.
-- [Source repository](https://github.com/Mohamad-haghi/noir-form-studio)
+- شهر: مشهد
+- نشانی: بلوار پیروزی، میدان حافظ، جنب هتل آبان
+- شماره عمومی مجموعه: 0935 359 7016
+- ساعات عادی: شنبه تا پنج‌شنبه، 09:00 تا 23:00
+- جمعه و تعطیلات: فقط با هماهنگی قبلی
+- قیمت و پرداخت آنلاین در سایت وجود نخواهد داشت.
 
----
-
-*Portfolio concept entry. Fictional business details and unverified requirements are not represented as live operational features.*
+پلاک، کدپستی و مختصات دقیق نقشه، راه‌های ارتباطی دیگر، تصاویر واقعی، فهرست نهایی خدمات و مدت آن‌ها باید پیش از انتشار از مالک دریافت و تأیید شوند.
