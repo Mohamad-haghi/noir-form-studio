@@ -4,6 +4,7 @@ import { getDatabase } from "@/lib/db/client.server";
 
 const BUSINESS_TIME_ZONE = "Asia/Tehran";
 const SLOT_INTERVAL_MINUTES = 30;
+const MAX_BOOKING_DAYS_AHEAD = 20;
 
 export class BookingApiError extends Error {
   constructor(
@@ -43,6 +44,31 @@ function parseCalendarDate(value: string) {
     throw new BookingApiError("INVALID_DATE", 400, "تاریخ معتبر نیست.");
   }
   return { year, month, day, weekday: date.getUTCDay() };
+}
+
+function assertBookingDateWindow(value: string) {
+  const target = parseCalendarDate(value);
+  const todayParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const todayValues = Object.fromEntries(todayParts.map((part) => [part.type, part.value]));
+  const todayUtc = Date.UTC(
+    Number(todayValues["year"]),
+    Number(todayValues["month"]) - 1,
+    Number(todayValues["day"]),
+  );
+  const targetUtc = Date.UTC(target.year, target.month - 1, target.day);
+  const daysAhead = (targetUtc - todayUtc) / 86_400_000;
+  if (daysAhead < 0 || daysAhead > MAX_BOOKING_DAYS_AHEAD) {
+    throw new BookingApiError(
+      "DATE_OUT_OF_RANGE",
+      400,
+      "تاریخ رزرو باید از امروز تا ۲۰ روز آینده باشد.",
+    );
+  }
 }
 
 function parseClockTime(value: string) {
@@ -215,7 +241,7 @@ export async function getAvailableSlots(
   serviceIds: string[],
   date: string,
 ) {
-  parseCalendarDate(date);
+  assertBookingDateWindow(date);
   if (!barberId || serviceIds.length === 0 || serviceIds.length > 8 || new Set(serviceIds).size !== serviceIds.length) {
     throw new BookingApiError("INVALID_QUERY", 400, "آرایشگر و خدمات انتخاب‌شده معتبر نیستند.");
   }
@@ -347,6 +373,7 @@ export async function createBooking(input: BookingRequest) {
     };
   }
 
+  assertBookingDateWindow(input.date);
   await enforceBookingPhoneRateLimit(db, normalizedPhone);
 
   try {
