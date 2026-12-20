@@ -18,7 +18,7 @@ type ScheduleException = {
 };
 type CalendarData = { bookings: Booking[]; workingHours: WorkingHour[]; exceptions: ScheduleException[] };
 type ScheduleData = { workingHours: WorkingHour[]; exceptions: ScheduleException[] };
-type AdminAccount = { id: string; username: string; role: "owner_admin" | "barber_operator"; isActive: boolean; createdAt: string; lastLoginAt: string | null; mfaEnrolled: boolean };
+type AdminAccount = { id: string; username: string; role: "owner_admin" | "barber_operator"; barberId: string | null; barberName: string | null; isActive: boolean; createdAt: string; lastLoginAt: string | null; mfaEnrolled: boolean };
 type Tab = "overview" | "bookings" | "calendar" | "services" | "schedule" | "users";
 
 const weekdayNames = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
@@ -515,7 +515,7 @@ export function AdminDashboard() {
           <section className="mt-7 space-y-5">
             <div><h2 className="text-lg font-bold">حساب‌های مدیریت</h2><p className="mt-1 text-sm text-muted-foreground">این بخش فقط برای مالک قابل مشاهده است. غیرفعال‌سازی حساب، همه نشست‌های فعال آن را فوراً باطل می‌کند.</p></div>
             <div className="space-y-3">{adminUsers.map((account) => <article key={account.id} className="grid gap-3 border border-border bg-surface p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-              <div><p className="font-semibold" dir="ltr">{account.username}</p><p className="mt-1 text-xs text-muted-foreground">{account.role === "owner_admin" ? "مالک سایت" : "آرایشگر عملیاتی"} · {account.mfaEnrolled ? "تأیید دومرحله‌ای فعال" : "تأیید دومرحله‌ای ثبت نشده"}</p><p className="mt-1 text-xs text-muted-foreground">آخرین ورود: {account.lastLoginAt ? formatDate(account.lastLoginAt) + "، " + formatTime(account.lastLoginAt) : "هنوز وارد نشده"}</p></div>
+              <div><p className="font-semibold" dir="ltr">{account.username}</p><p className="mt-1 text-xs text-muted-foreground">{account.role === "owner_admin" ? "مالک سایت" : `آرایشگر عملیاتی · ${account.barberName ?? account.barberId ?? "بدون انتساب"}`} · {account.mfaEnrolled ? "تأیید دومرحله‌ای فعال" : "تأیید دومرحله‌ای ثبت نشده"}</p><p className="mt-1 text-xs text-muted-foreground">آخرین ورود: {account.lastLoginAt ? formatDate(account.lastLoginAt) + "، " + formatTime(account.lastLoginAt) : "هنوز وارد نشده"}</p></div>
               <span className={`border px-3 py-1 text-xs ${account.isActive ? "border-emerald-500/30 text-emerald-300" : "border-red-500/30 text-red-300"}`}>{account.isActive ? "فعال" : "غیرفعال"}</span>
               <button disabled={busy} onClick={() => void setAdminUserActive(account, !account.isActive)} className="h-10 border border-border px-4 text-sm disabled:opacity-50">{account.isActive ? "غیرفعال‌سازی" : "فعال‌سازی"}</button>
             </article>)}</div>
