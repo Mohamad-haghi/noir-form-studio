@@ -66,7 +66,7 @@ async function main() {
     SELECT id, display_name FROM barbers WHERE is_active = TRUE ORDER BY display_name, id
   `;
   if (activeBarbers.length === 0) throw new Error("No active barber exists; create the barber profile before provisioning an operator account.");
-  console.log("\\nActive barber profiles:");
+  console.log("\nActive barber profiles:");
   for (const barber of activeBarbers) console.log(`- ${barber.id}: ${barber.display_name}`);
   const barberId = await readTerminal("Exact barber ID to link to this account: ");
   if (!activeBarbers.some((barber) => barber.id === barberId.trim())) {
