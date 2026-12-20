@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -123,18 +124,26 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isAdminRoute = pathname.startsWith("/admin");
 
   return (
     <QueryClientProvider client={queryClient}>
       <BookingProvider>
-        <Header />
-        <main id="main">
-          {/* Required: nested routes render here. */}
-          <Outlet />
-        </main>
-        <Footer />
-        <FloatingBookButton />
-        <BookingOverlay />
+        {isAdminRoute ? (
+          <main id="main"><Outlet /></main>
+        ) : (
+          <>
+            <Header />
+            <main id="main">
+              {/* Required: nested routes render here. */}
+              <Outlet />
+            </main>
+            <Footer />
+            <FloatingBookButton />
+            <BookingOverlay />
+          </>
+        )}
       </BookingProvider>
     </QueryClientProvider>
   );

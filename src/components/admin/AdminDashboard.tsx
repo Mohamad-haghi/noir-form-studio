@@ -1,0 +1,434 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+
+type AdminUser = { id: string; username: string; role: "owner_admin" | "barber_operator" };
+type Service = { id: string; name: string; description: string | null; durationMinutes: number; isActive: boolean; barberIds: string[] };
+type BookingService = { serviceId: string; name: string; durationMinutes: number; position: number };
+type Booking = {
+  id: string; reference: string; barberId: string; barberName: string; customerName: string;
+  customerPhone: string; customerNote: string | null; startsAt: string; endsAt: string;
+  timezone: string; status: "confirmed" | "cancelled" | "completed" | "no_show";
+  services: BookingService[];
+};
+type WorkingHour = {
+  barberId: string; barberName: string; weekday: number; isOpen: boolean;
+  opensAt: string | null; closesAt: string | null; timezone: string;
+};
+type ScheduleException = {
+  id: string; barberId: string | null; barberName: string; startsAt: string; endsAt: string; reason: string;
+};
+type CalendarData = { bookings: Booking[]; workingHours: WorkingHour[]; exceptions: ScheduleException[] };
+type ScheduleData = { workingHours: WorkingHour[]; exceptions: ScheduleException[] };
+type Tab = "overview" | "bookings" | "calendar" | "services" | "schedule";
+
+const weekdayNames = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
+const statusNames: Record<Booking["status"], string> = {
+  confirmed: "تأییدشده", cancelled: "لغوشده", completed: "انجام‌شده", no_show: "عدم مراجعه",
+};
+const statusStyles: Record<Booking["status"], string> = {
+  confirmed: "border-amber-500/40 text-amber-300", cancelled: "border-red-500/30 text-red-300",
+  completed: "border-emerald-500/30 text-emerald-300", no_show: "border-zinc-500 text-zinc-300",
+};
+const tabNames: Record<Tab, string> = {
+  overview: "نمای کلی", bookings: "نوبت‌ها", calendar: "تقویم مشترک",
+  services: "خدمات", schedule: "ساعات کاری",
+};
+
+function tehranDate(offsetDays = 0) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return new Date(Date.UTC(Number(values["year"]), Number(values["month"]) - 1, Number(values["day"]) + offsetDays))
+    .toISOString().slice(0, 10);
+}
+function csrfToken() {
+  const secure = window.location.protocol === "https:";
+  const name = secure ? "__Host-haghi_admin_csrf" : "haghi_admin_csrf";
+  const prefix = name + "=";
+  const item = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+  return item ? decodeURIComponent(item.slice(prefix.length)) : "";
+}
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("fa-IR", {
+    timeZone: "Asia/Tehran", weekday: "short", day: "numeric", month: "long",
+  }).format(new Date(value));
+}
+function formatTime(value: string) {
+  return new Intl.DateTimeFormat("fa-IR", {
+    timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit",
+  }).format(new Date(value));
+}
+function errorMessage(payload: unknown, fallback: string) {
+  if (payload && typeof payload === "object" && "error" in payload) {
+    const error = (payload as { error?: { message?: string } }).error;
+    if (error?.message) return error.message;
+  }
+  return fallback;
+}
+
+export function AdminDashboard() {
+  const [user, setUser] = useState<AdminUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [factor, setFactor] = useState("");
+  const [tab, setTab] = useState<Tab>("overview");
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [calendar, setCalendar] = useState<CalendarData | null>(null);
+  const [services, setServices] = useState<Service[]>([]);
+  const [schedule, setSchedule] = useState<ScheduleData | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [exceptionBarber, setExceptionBarber] = useState("");
+  const [exceptionStart, setExceptionStart] = useState("");
+  const [exceptionEnd, setExceptionEnd] = useState("");
+  const [exceptionReason, setExceptionReason] = useState("");
+
+  const api = useCallback(async (url: string, init: RequestInit = {}) => {
+    const response = await fetch(url, {
+      ...init, credentials: "same-origin", cache: "no-store",
+      headers: { ...(init.headers ?? {}), ...(init.method && init.method !== "GET" ? { "x-csrf-token": csrfToken() } : {}) },
+    });
+    const payload: unknown = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(errorMessage(payload, "انجام درخواست با مشکل روبه‌رو شد."));
+    return payload as Record<string, unknown>;
+  }, []);
+
+  const loadData = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const from = tehranDate(-1);
+      const to = tehranDate(14);
+      const [bookingData, calendarData, serviceData, scheduleData] = await Promise.all([
+        api(`/api/admin/bookings?from=${from}&to=${to}&status=all`),
+        api(`/api/admin/calendar?from=${from}&to=${to}`),
+        api("/api/admin/services"),
+        api("/api/admin/schedule"),
+      ]);
+      setBookings((bookingData["bookings"] ?? []) as Booking[]);
+      setCalendar(calendarData as unknown as CalendarData);
+      setServices((serviceData["services"] ?? []) as Service[]);
+      setSchedule(scheduleData as unknown as ScheduleData);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "دریافت اطلاعات پنل ممکن نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }, [api]);
+
+  const checkSession = useCallback(async () => {
+    try {
+      const result = await api("/api/admin/auth/me");
+      setUser(result["user"] as AdminUser);
+    } catch {
+      setUser(null);
+    } finally {
+      setAuthChecked(true);
+    }
+  }, [api]);
+
+  useEffect(() => { void checkSession(); }, [checkSession]);
+  useEffect(() => { if (user) void loadData(); }, [user, loadData]);
+
+  const todayBookings = useMemo(() => bookings.filter((booking) =>
+    booking.status === "confirmed" && new Date(booking.startsAt).getTime() >= Date.now()
+      && new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(booking.startsAt)) === tehranDate()
+  ), [bookings]);
+  const upcomingBookings = useMemo(() => bookings.filter((booking) =>
+    booking.status === "confirmed" && new Date(booking.endsAt).getTime() >= Date.now()
+  ), [bookings]);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const mfa = /^\d{6}$/.test(factor.trim())
+        ? { totpCode: factor.trim() }
+        : { recoveryCode: factor.trim() };
+      const result = await api("/api/admin/auth/login", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username, password, ...mfa }),
+      });
+      setUser(result["user"] as AdminUser);
+      setPassword(""); setFactor("");
+      setNotice("ورود با موفقیت انجام شد.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ورود انجام نشد.");
+    } finally { setBusy(false); }
+  }
+
+  async function handleLogout() {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/api/admin/auth/logout", { method: "POST" });
+      setUser(null); setBookings([]); setCalendar(null); setServices([]); setSchedule(null);
+      setNotice("از حساب مدیریت خارج شدید.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "خروج انجام نشد.");
+    } finally { setBusy(false); }
+  }
+
+  async function mutateBooking(bookingId: string, action: "cancel" | "complete" | "no_show") {
+    if (action === "cancel" && !window.confirm("از لغو این نوبت مطمئن هستید؟")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/api/admin/bookings", {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ bookingId, action }),
+      });
+      setNotice("وضعیت نوبت به‌روزرسانی شد.");
+      await loadData();
+    } catch (err) { setError(err instanceof Error ? err.message : "تغییر نوبت انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  async function saveService(service: Service) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/api/admin/services", {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ serviceId: service.id, durationMinutes: service.durationMinutes, isActive: service.isActive }),
+      });
+      setNotice("خدمت ذخیره شد.");
+      await loadData();
+    } catch (err) { setError(err instanceof Error ? err.message : "ذخیره خدمت انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  async function saveHours(hour: WorkingHour, form: HTMLFormElement) {
+    const data = new FormData(form);
+    const isOpen = data.get("isOpen") === "on";
+    const opensAt = isOpen ? String(data.get("opensAt") ?? "") : null;
+    const closesAt = isOpen ? String(data.get("closesAt") ?? "") : null;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/api/admin/schedule", {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "set_working_hours", barberId: hour.barberId, weekday: hour.weekday,
+          isOpen, opensAt, closesAt,
+        }),
+      });
+      setNotice("ساعات کاری ذخیره شد.");
+      await loadData();
+    } catch (err) { setError(err instanceof Error ? err.message : "ذخیره ساعات کاری انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  async function createException(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!exceptionStart || !exceptionEnd) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const asTehranInstant = (value: string) => new Date(value + ":00+03:30").toISOString();
+      await api("/api/admin/schedule", {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "create_exception", barberId: exceptionBarber || null,
+          startsAt: asTehranInstant(exceptionStart), endsAt: asTehranInstant(exceptionEnd),
+          reason: exceptionReason,
+        }),
+      });
+      setExceptionStart(""); setExceptionEnd(""); setExceptionReason("");
+      setNotice("تعطیلی یا استثنا ثبت شد.");
+      await loadData();
+    } catch (err) { setError(err instanceof Error ? err.message : "ثبت استثنا انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  async function deleteException(id: string) {
+    if (!window.confirm("این استثنا حذف شود؟")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/api/admin/schedule", {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "delete_exception", exceptionId: id }),
+      });
+      setNotice("استثنا حذف شد.");
+      await loadData();
+    } catch (err) { setError(err instanceof Error ? err.message : "حذف استثنا انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  if (!authChecked) return <div className="flex min-h-[70vh] items-center justify-center text-sm text-muted-foreground">در حال بررسی نشست امن مدیریت…</div>;
+
+  if (!user) return (
+    <section className="min-h-screen bg-background px-5 py-16 sm:px-8" dir="rtl">
+      <div className="mx-auto mt-8 max-w-md border border-border bg-surface p-6 sm:p-9">
+        <p className="label text-brand">HAGHI STUDIO · ADMIN</p>
+        <h1 className="mt-4 text-3xl font-bold">ورود مدیریت</h1>
+        <p className="mt-3 text-sm leading-7 text-muted-foreground">برای ورود، نام کاربری، گذرواژه و کد یک‌بارمصرف تأیید هویت یا یکی از کدهای بازیابی را وارد کنید.</p>
+        <form onSubmit={handleLogin} className="mt-8 space-y-5">
+          <label className="block text-sm">نام کاربری
+            <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-left" dir="ltr" />
+          </label>
+          <label className="block text-sm">گذرواژه
+            <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-left" dir="ltr" />
+          </label>
+          <label className="block text-sm">کد تأیید دو مرحله‌ای یا کد بازیابی
+            <input required inputMode="numeric" autoComplete="one-time-code" value={factor} onChange={(event) => setFactor(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-left tracking-widest" dir="ltr" />
+          </label>
+          {error && <p role="alert" className="border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-300">{error}</p>}
+          {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
+          <button disabled={busy} className="h-12 w-full bg-brand px-5 font-semibold text-brand-foreground disabled:opacity-50">{busy ? "در حال بررسی…" : "ورود امن"}</button>
+        </form>
+        <p className="mt-6 text-xs leading-6 text-muted-foreground">ثبت‌نام عمومی غیرفعال است. ایجاد حساب فقط از مسیر امن مالک انجام می‌شود.</p>
+      </div>
+    </section>
+  );
+
+  return (
+    <section className="min-h-screen bg-background px-4 py-6 sm:px-7 lg:px-10" dir="rtl">
+      <div className="mx-auto max-w-7xl">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
+          <div>
+            <p className="label text-brand">HAGHI STUDIO · MANAGEMENT</p>
+            <h1 className="mt-2 text-2xl font-bold sm:text-3xl">پنل مدیریت سالن حقی</h1>
+            <p className="mt-2 text-xs text-muted-foreground">{user.username} · {user.role === "owner_admin" ? "مدیریت مالک" : "مدیریت عملیاتی آرایشگاه"}</p>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => void loadData()} disabled={busy} className="h-10 border border-border px-4 text-sm hover:border-brand">به‌روزرسانی</button>
+            <button onClick={() => void handleLogout()} disabled={busy} className="h-10 border border-border px-4 text-sm hover:border-red-400 hover:text-red-300">خروج امن</button>
+          </div>
+        </header>
+
+        <nav className="no-scrollbar mt-6 flex gap-2 overflow-x-auto border-b border-border pb-3">
+          {(Object.keys(tabNames) as Tab[]).map((key) => (
+            <button key={key} onClick={() => setTab(key)} className={`shrink-0 px-4 py-2 text-sm transition-colors ${tab === key ? "bg-brand text-brand-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{tabNames[key]}</button>
+          ))}
+        </nav>
+
+        {error && <div role="alert" className="mt-5 border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-300">{error}</div>}
+        {notice && <div role="status" className="mt-5 border border-emerald-500/20 bg-emerald-500/5 p-3 text-sm text-emerald-300">{notice}</div>}
+        {busy && <p className="mt-4 text-xs text-muted-foreground">در حال پردازش اطلاعات…</p>}
+
+        {tab === "overview" && (
+          <div className="mt-7 space-y-7">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Stat label="نوبت‌های امروز" value={todayBookings.length} />
+              <Stat label="نوبت‌های تأییدشده آینده" value={upcomingBookings.length} />
+              <Stat label="خدمات فعال" value={services.filter((service) => service.isActive).length} />
+            </div>
+            <section>
+              <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">نوبت‌های پیش‌رو</h2><button onClick={() => setTab("bookings")} className="text-sm text-brand">همه نوبت‌ها</button></div>
+              <BookingList bookings={upcomingBookings.slice(0, 6)} onAction={mutateBooking} />
+            </section>
+          </div>
+        )}
+
+        {tab === "bookings" && (
+          <section className="mt-7">
+            <h2 className="mb-4 text-lg font-bold">مدیریت نوبت‌ها</h2>
+            <BookingList bookings={bookings} onAction={mutateBooking} showCustomer />
+          </section>
+        )}
+
+        {tab === "calendar" && (
+          <section className="mt-7 space-y-5">
+            <div><h2 className="text-lg font-bold">تقویم مشترک آرایشگران</h2><p className="mt-1 text-sm text-muted-foreground">نمایش برنامه و نوبت‌های ۱۶ روز اخیر و آینده بر اساس ساعت مشهد.</p></div>
+            {calendar && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {calendar.bookings.map((booking) => <article key={booking.id} className="border border-border bg-surface p-4">
+                <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{booking.customerName}</span><span className={`border px-2 py-1 text-xs ${statusStyles[booking.status]}`}>{statusNames[booking.status]}</span></div>
+                <p className="mt-3 text-sm text-brand">{formatDate(booking.startsAt)} · {formatTime(booking.startsAt)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{booking.barberName} · {booking.services.map((service) => service.name).join("، ")}</p>
+              </article>)}
+            </div>}
+            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} /></div> : null}
+          </section>
+        )}
+
+        {tab === "services" && (
+          <section className="mt-7">
+            <h2 className="mb-2 text-lg font-bold">مدیریت خدمات</h2>
+            <p className="mb-5 text-sm text-muted-foreground">مدت هر خدمت و فعال یا غیرفعال بودن آن قابل تنظیم است. قیمت در این سامانه ثبت نمی‌شود.</p>
+            <div className="space-y-3">{services.map((service) => <article key={service.id} className="grid gap-4 border border-border bg-surface p-4 sm:grid-cols-[1fr_130px_110px_auto] sm:items-center">
+              <div><h3 className="font-semibold">{service.name}</h3><p className="mt-1 text-xs text-muted-foreground">{service.description}</p></div>
+              <label className="text-xs text-muted-foreground">مدت (دقیقه)
+                <input type="number" min="15" max="240" step="5" value={service.durationMinutes} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, durationMinutes: Number(event.target.value) } : item))} className="mt-1 h-10 w-full border border-border bg-background px-2 text-left" dir="ltr" />
+              </label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={service.isActive} onChange={(event) => setServices((old) => old.map((item) => item.id === service.id ? { ...item, isActive: event.target.checked } : item))} />فعال</label>
+              <button onClick={() => void saveService(service)} disabled={busy} className="h-10 border border-brand px-4 text-sm text-brand disabled:opacity-50">ذخیره</button>
+            </article>)}</div>
+          </section>
+        )}
+
+        {tab === "schedule" && (
+          <section className="mt-7 space-y-8">
+            <div><h2 className="text-lg font-bold">ساعات کاری هفتگی</h2><p className="mt-1 text-sm text-muted-foreground">ساعت‌ها بر اساس منطقه زمانی Asia/Tehran ذخیره می‌شوند. تغییر ناسازگار با نوبت قطعی رد خواهد شد.</p></div>
+            {schedule && <div className="space-y-3">{schedule.workingHours.map((hour) => <form key={hour.barberId + hour.weekday} onSubmit={(event) => { event.preventDefault(); void saveHours(hour, event.currentTarget); }} className="grid gap-3 border border-border bg-surface p-4 sm:grid-cols-[1fr_100px_120px_120px_auto] sm:items-end">
+              <div><p className="font-semibold">{hour.barberName}</p><p className="mt-1 text-xs text-muted-foreground">{weekdayNames[hour.weekday]}</p></div>
+              <label className="flex h-10 items-center gap-2 text-sm"><input name="isOpen" type="checkbox" defaultChecked={hour.isOpen} />باز</label>
+              <label className="text-xs text-muted-foreground">شروع
+                <input name="opensAt" type="time" defaultValue={hour.opensAt ?? "09:00"} disabled={!hour.isOpen} className="mt-1 h-10 w-full border border-border bg-background px-2" dir="ltr" />
+              </label>
+              <label className="text-xs text-muted-foreground">پایان
+                <input name="closesAt" type="time" defaultValue={hour.closesAt ?? "23:00"} disabled={!hour.isOpen} className="mt-1 h-10 w-full border border-border bg-background px-2" dir="ltr" />
+              </label>
+              <button disabled={busy} className="h-10 border border-brand px-4 text-sm text-brand disabled:opacity-50">ذخیره</button>
+            </form>)}</div>}
+            <div className="border border-border bg-surface p-5">
+              <h3 className="font-semibold">ثبت تعطیلی یا مرخصی</h3>
+              <form onSubmit={createException} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <label className="text-sm">محدوده
+                  <select value={exceptionBarber} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
+                    <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>
+                    {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
+                  </select>
+                </label>
+                <label className="text-sm">دلیل (اختیاری)<input value={exceptionReason} onChange={(event) => setExceptionReason(event.target.value)} maxLength={240} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
+                <label className="text-sm">شروع (ساعت مشهد)<input required type="datetime-local" value={exceptionStart} onChange={(event) => setExceptionStart(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3" dir="ltr" /></label>
+                <label className="text-sm">پایان (ساعت مشهد)<input required type="datetime-local" value={exceptionEnd} onChange={(event) => setExceptionEnd(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3" dir="ltr" /></label>
+                <button disabled={busy} className="h-11 bg-brand px-5 font-semibold text-brand-foreground sm:col-span-2">ثبت استثنا</button>
+              </form>
+              <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} /></div>
+            </div>
+          </section>
+        )}
+
+        {user.role === "owner_admin" && (
+          <aside className="mt-10 border border-border p-4 text-sm text-muted-foreground">
+            <strong className="text-foreground">بخش مالک و زیرساخت</strong>
+            <p className="mt-2 leading-6">کنترل‌های فنی، امنیتی و مدیریت حساب‌ها در مرحله بعدی پنل مالک اضافه می‌شوند. این نسخه هیچ تنظیم فنی یا زیرساختی را در اختیار نقش آرایشگر قرار نمی‌دهد.</p>
+          </aside>
+        )}
+        <footer className="mt-12 border-t border-border pt-5 text-xs text-muted-foreground">پنل داخلی سالن حقی · منطقه زمانی Asia/Tehran · اطلاعات مدیریتی بدون ذخیره در حافظه مرورگر</footer>
+      </div>
+    </section>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return <div className="border border-border bg-surface p-5"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-3 text-3xl font-bold tabular-nums">{new Intl.NumberFormat("fa-IR").format(value)}</p></div>;
+}
+
+function BookingList({ bookings, onAction, showCustomer = false }: {
+  bookings: Booking[]; onAction: (id: string, action: "cancel" | "complete" | "no_show") => void; showCustomer?: boolean;
+}) {
+  if (!bookings.length) return <p className="border border-border p-6 text-center text-sm text-muted-foreground">نوبتی برای نمایش وجود ندارد.</p>;
+  return <div className="space-y-3">{bookings.map((booking) => <article key={booking.id} className="border border-border bg-surface p-4">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div><p className="font-semibold">{booking.customerName}</p><p className="mt-1 text-xs text-muted-foreground">{booking.reference} · {booking.barberName}</p>
+        <p className="mt-2 text-sm text-brand">{formatDate(booking.startsAt)} · {formatTime(booking.startsAt)} تا {formatTime(booking.endsAt)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{booking.services.map((service) => service.name).join("، ")}</p>
+        {showCustomer && <p className="mt-2 text-xs text-muted-foreground" dir="ltr">{booking.customerPhone}</p>}
+        {showCustomer && booking.customerNote && <p className="mt-2 text-xs text-muted-foreground">یادداشت: {booking.customerNote}</p>}
+      </div>
+      <span className={`border px-2 py-1 text-xs ${statusStyles[booking.status]}`}>{statusNames[booking.status]}</span>
+    </div>
+    {booking.status === "confirmed" && <div className="mt-4 flex flex-wrap gap-2">
+      {new Date(booking.endsAt).getTime() <= Date.now() && <button onClick={() => onAction(booking.id, "complete")} className="h-9 border border-emerald-500/40 px-3 text-xs text-emerald-300">ثبت انجام‌شدن</button>}
+      {new Date(booking.startsAt).getTime() + 10 * 60_000 <= Date.now() && <button onClick={() => onAction(booking.id, "no_show")} className="h-9 border border-border px-3 text-xs">عدم مراجعه</button>}
+      {new Date(booking.startsAt).getTime() - Date.now() >= 12 * 60 * 60_000 && <button onClick={() => onAction(booking.id, "cancel")} className="h-9 border border-red-500/30 px-3 text-xs text-red-300">لغو نوبت</button>}
+    </div>}
+  </article>)}</div>;
+}
+
+function ExceptionList({ items, onDelete }: { items: ScheduleException[]; onDelete: (id: string) => void }) {
+  if (!items.length) return <p className="text-sm text-muted-foreground">استثنایی ثبت نشده است.</p>;
+  return <div className="space-y-2">{items.map((item) => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border border-border p-3">
+    <div><p className="text-sm font-medium">{item.barberName} {item.reason ? "· " + item.reason : ""}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(item.startsAt)} {formatTime(item.startsAt)} تا {formatDate(item.endsAt)} {formatTime(item.endsAt)}</p></div>
+    <button onClick={() => onDelete(item.id)} className="text-xs text-red-300">حذف</button>
+  </div>)}</div>;
+}
