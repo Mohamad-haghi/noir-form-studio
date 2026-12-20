@@ -61,19 +61,15 @@ Before launch, decide whether failed attempts should be recorded as aggregated e
 
 ### 5. Barber-operator authorization scope
 
-The current `admin_users` schema stores the `owner_admin` / `barber_operator` role but has no foreign-key association between a barber-operator account and a specific barber. `requireOperationalAdmin` accepts either role without applying a barber scope. In the reviewed booking, calendar, schedule, and service APIs, this means a barber-operator session can read the shared booking and schedule datasets; booking mutations are not constrained to one barber; schedule mutations accept any active barber ID (and global exceptions); and service mutations can change the shared catalog. Booking responses include customer contact details and optional notes.
+The least-privilege gap recorded in PR77 is addressed in application code and migration `004_admin_user_barber_scope.sql` (PR79). The `admin_users.barber_id` foreign key binds each `barber_operator` to one barber; a database check requires owner accounts to have no barber association and operator accounts to have one. The migration deliberately stops if an existing operator account has no association rather than guessing its owner.
 
-This is a material least-privilege gap, not merely a UI navigation issue. No barber-operator accounts have been provisioned, and none should be created until server-side scoping is implemented and tested.
+Login and every authenticated session require the linked barber to remain active. Server-side SQL scopes booking lists and status changes, calendar bookings, working hours, and barber-specific schedule exceptions to that identity. Operators may view salon-wide exceptions but cannot create, edit, or delete them. The service API exposes only services assigned to the linked barber, and only owner admins may change the shared catalog. Client-supplied barber IDs are not authoritative for operator mutations.
 
-Before enabling barber-operator accounts:
-- Add a mandatory barber association for the `barber_operator` role and include it in the authenticated server-side identity.
-- Scope booking list, calendar, and booking mutations to that linked barber; do not rely on client-supplied barber IDs.
-- Scope working-hours and barber-specific schedule exceptions to the linked barber. Only owner admins may create or modify global exceptions.
-- Restrict shared service-catalog changes to owner admins, or explicitly design and test a narrower per-barber service workflow.
-- Add negative authorization tests proving one barber operator cannot read another barber's customer data, change another barber's bookings or schedule, or alter global settings.
-- Preserve owner-admin access to the complete business operation and audit every privileged change.
+The secure provisioning script now requires the owner to select an active barber explicitly. The CI suite verifies the database constraints, migration idempotency, cross-barber booking isolation, rejected cross-barber mutations, spoofed barber IDs, inactive-barber session invalidation, owner-wide access, and provisioning association.
 
-Do not treat hiding controls in the dashboard as authorization. Every scope restriction must be enforced by server-side queries and mutation checks.
+No barber-operator accounts have been provisioned. Do not run account provisioning or apply this migration to a live database until the intended database is identified, staging validation is approved, and the owner explicitly authorizes that step. No live database migration or production deployment is part of PR79.
+
+Dashboard controls are also adjusted to reflect the server permissions, but UI visibility is not the security boundary. Every scope restriction is enforced in authenticated server-side queries and mutation checks.
 
 ### 6. Error reporting and log data minimization
 
