@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui-kit/Button";
 import { Reveal } from "@/components/ui-kit/Reveal";
@@ -47,7 +47,7 @@ function BarberProfilePage() {
           to="/"
           className="label inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-brand"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
           بازگشت به صفحه اصلی
         </Link>
         <div className="mt-12 grid gap-10 sm:grid-cols-[0.7fr_1.3fr] sm:items-end">
@@ -57,7 +57,7 @@ function BarberProfilePage() {
             </span>
           </Reveal>
           <Reveal delay={90}>
-            <p className="label text-brand">آرایشگر NOIR & FORM</p>
+            <p className="label text-brand">آرایشگر <bdi dir="ltr">NOIR & FORM</bdi></p>
             <h1 className="display-xl mt-5">{barber.name}</h1>
             <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
               برای هماهنگی نوبت و دریافت اطلاعات بیشتر، مستقیماً تماس بگیرید.

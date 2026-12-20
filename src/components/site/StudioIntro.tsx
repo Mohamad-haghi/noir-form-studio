@@ -13,7 +13,7 @@ export function StudioIntro() {
             </Reveal>
             <Reveal delay={80}>
               <h2 className="display-xl mt-8 text-balance">
-                NOIR & FORM
+                <bdi dir="ltr">NOIR & FORM</bdi>
                 <br />
                 <span className="text-brand">آرایشگاه مردانه</span>
               </h2>
@@ -25,7 +25,7 @@ export function StudioIntro() {
             </Reveal>
             <dl className="mt-14 grid grid-cols-2 gap-y-10 sm:grid-cols-4 lg:mt-20">
               {studioStats.map((stat, i) => (
-                <Reveal key={stat.label} delay={i * 90} className="border-l border-border pl-4">
+                <Reveal key={stat.label} delay={i * 90} className="border-r border-border pr-4">
                   <dt className="label mt-2 text-muted-foreground">{stat.label}</dt>
                   <dd className="font-display text-3xl font-extrabold sm:text-4xl">{stat.value}</dd>
                 </Reveal>

@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { BookingEngine } from "@/components/booking/BookingEngine";
 
-const title = "Appointments — NOIR & FORM";
+const title = "هماهنگی نوبت | NOIR & FORM";
 const description =
-  "Contact NOIR & FORM in Mashhad to arrange an appointment. Online booking is being prepared.";
+  "رزرو آنلاین NOIR & FORM هنوز فعال نیست. برای هماهنگی نوبت با آرایشگاه مردانه در مشهد تماس بگیرید.";
 
 export const Route = createFileRoute("/book")({
   head: () => ({
@@ -27,10 +27,10 @@ function BookPage() {
   return (
     <section className="pt-28 pb-24 sm:pt-32">
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
-        <p className="label text-brand">Appointments</p>
-        <h1 className="display-xl mt-4">Arrange an appointment</h1>
+        <p className="label text-brand">هماهنگی نوبت</p>
+        <h1 className="display-xl mt-4">درخواست نوبت</h1>
         <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground">
-          Online booking is not active yet. Please contact the studio directly while the live booking system is being prepared.
+          رزرو آنلاین هنوز فعال نیست. تا زمان آماده‌شدن سامانه، برای هماهنگی نوبت مستقیماً با مجموعه تماس بگیرید.
         </p>
         <div className="mt-12">
           <BookingEngine />

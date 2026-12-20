@@ -84,8 +84,8 @@ export interface Testimonial {
 }
 
 export const business: BusinessInfo = {
-  name: "Noir & Form",
-  tagline: "Your style. Your signature.",
+  name: "NOIR & FORM",
+  tagline: "سبک شما، امضای شما",
   shortDescription: "آرایشگاه مردانه NOIR & FORM در مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان.",
   phone: "0935 359 7016",
   phoneHref: "tel:+989353597016",
@@ -101,15 +101,15 @@ export const business: BusinessInfo = {
   },
   mapQuery: "مشهد، بلوار پیروزی، میدان حافظ، جنب هتل آبان",
   openingHours: [
-    { label: "Saturday — Thursday", value: "09:00 — 23:00" },
-    { label: "Friday & holidays", value: "By prior arrangement" },
+    { label: "شنبه تا پنج‌شنبه", value: "09:00–23:00" },
+    { label: "جمعه و روزهای تعطیل", value: "با هماهنگی قبلی" },
   ],
 };
 
 export const formatDuration = (minutes: number) =>
   minutes >= 60
-    ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ""}`
-    : `${minutes} min`;
+    ? `${Math.floor(minutes / 60)} ساعت${minutes % 60 ? ` و ${minutes % 60} دقیقه` : ""}`
+    : `${minutes} دقیقه`;
 
 export const services: Service[] = [];
 
@@ -117,8 +117,8 @@ export const barbers: Barber[] = [
   {
     id: "alex",
     order: "01",
-    name: "Vahid Haghi",
-    firstName: "Vahid",
+    name: "وحید حقی",
+    firstName: "وحید",
     phoneNumbers: [{ display: "0933 896 0910", href: "tel:+989338960910" }],
     title: "آرایشگر",
     image: "",
@@ -132,13 +132,13 @@ export const barbers: Barber[] = [
   {
     id: "daniel",
     order: "02",
-    name: "Omid Haghi",
-    firstName: "Omid",
+    name: "امید حقی",
+    firstName: "امید",
     phoneNumbers: [
       { display: "0935 359 7016", href: "tel:+989353597016" },
       { display: "0905 985 5837", href: "tel:+989059855837" },
     ],
-    title: "Barber",
+    title: "آرایشگر",
     image: "",
     bio: "",
     specialties: [],
@@ -152,17 +152,17 @@ export const barbers: Barber[] = [
 export const gallery: GalleryItem[] = [];
 
 export const galleryCategories: { id: "all" | GalleryCategory; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "fade", label: "Fade" },
-  { id: "classic", label: "Classic" },
-  { id: "beard", label: "Beard" },
-  { id: "styling", label: "Styling" },
-  { id: "grooming", label: "Grooming" },
+  { id: "all", label: "همه" },
+  { id: "fade", label: "فید" },
+  { id: "classic", label: "کلاسیک" },
+  { id: "beard", label: "ریش" },
+  { id: "styling", label: "حالت‌دهی" },
+  { id: "grooming", label: "مراقبت" },
 ];
 
 export const testimonials: Testimonial[] = [];
 
-export const studioStats = [{ value: "02", label: "آرایشگر" }];
+export const studioStats = [{ value: "۰۲", label: "آرایشگر" }];
 
 export const craftChapters = [
   {
@@ -194,23 +194,23 @@ export const craftChapters = [
 export const whyUs = [
   {
     index: "01",
-    title: "Precision",
-    body: "Structured cutting, checked from four angles. Nothing leaves the chair unbalanced.",
+    title: "دقت در جزئیات",
+    body: "توجه به فرم مو، سلیقه فردی و جزئیاتی که نتیجه نهایی را کامل می‌کنند.",
   },
   {
     index: "02",
-    title: "Personal Style",
-    body: "We shape the cut around your life and your routine, not a trend cycle.",
+    title: "سبک شخصی",
+    body: "هدف، انتخاب ظاهری هماهنگ با سلیقه و سبک زندگی هر فرد است.",
   },
   {
     index: "03",
-    title: "Craftsmanship",
-    body: "Scissor-led technique, straight razor finishing and tools maintained like instruments.",
+    title: "مهارت و ظرافت",
+    body: "توجه به اجرای تمیز و انتخاب روش مناسب برای هر مدل اصلاح.",
   },
   {
     index: "04",
-    title: "Consistency",
-    body: "The same standard on your tenth visit as your first. Same barber, same result.",
+    title: "ارتباط مستقیم",
+    body: "امکان هماهنگی مستقیم با آرایشگر موردنظر پیش از مراجعه.",
   },
 ];
 
@@ -232,12 +232,9 @@ export const heroMedia = {
 export const studioMedia = { image: studioImage };
 
 export const navigation = [
-  { label: "Work", href: "/#work" },
-  { label: "Barbers", href: "/#barbers" },
-  { label: "Services", href: "/#services" },
-  { label: "The Craft", href: "/#craft" },
-  { label: "About", href: "/#studio" },
-  { label: "Contact", href: "/#contact" },
+  { label: "آرایشگران", href: "/#barbers" },
+  { label: "درباره ما", href: "/#studio" },
+  { label: "تماس با ما", href: "/#contact" },
 ];
 
 export const bookingSettings = {

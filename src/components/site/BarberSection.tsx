@@ -12,10 +12,9 @@ export function BarberSection() {
           title="آشنایی با آرایشگران"
           subtitle="برای هماهنگی نوبت می‌توانید مستقیماً با آرایشگر موردنظر خود تماس بگیرید."
         />
-
         <div className="mt-14 grid gap-14 sm:mt-20 lg:grid-cols-2 lg:gap-10">
-          {barbers.map((barber, i) => (
-            <BarberCard key={barber.id} barber={barber} delay={i * 120} />
+          {barbers.map((barber, index) => (
+            <BarberCard key={barber.id} barber={barber} delay={index * 120} />
           ))}
         </div>
       </div>
