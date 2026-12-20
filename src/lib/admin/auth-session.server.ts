@@ -45,8 +45,10 @@ function getTrustedPublicOrigin() {
   if (!configured) return null;
   try {
     const url = new URL(configured);
+    const isLocalHttp = url.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
     if (
-      (url.protocol !== "https:" && url.protocol !== "http:") ||
+      (url.protocol !== "https:" && !isLocalHttp) ||
       url.username || url.password || url.pathname !== "/" || url.search || url.hash
     ) return null;
     return url.origin;
@@ -84,19 +86,27 @@ function getSecureCookieFlag() {
   return getTrustedPublicOrigin()?.startsWith("https://") ?? false;
 }
 
+function getSessionCookieName() {
+  return getSecureCookieFlag() ? "__Host-haghi_admin_session" : SESSION_COOKIE;
+}
+
+function getCsrfCookieName() {
+  return getSecureCookieFlag() ? "__Host-haghi_admin_csrf" : CSRF_COOKIE;
+}
+
 function setAuthCookies(sessionToken: string, csrfToken: string) {
   const secure = getSecureCookieFlag();
   return [
-    `${SESSION_COOKIE}=${sessionToken}; ${cookieOptions(secure)}; Max-Age=${Math.floor(ABSOLUTE_SESSION_MS / 1000)}`,
-    `${CSRF_COOKIE}=${csrfToken}; ${csrfCookieOptions(secure)}; Max-Age=${Math.floor(ABSOLUTE_SESSION_MS / 1000)}`,
+    `${getSessionCookieName()}=${sessionToken}; ${cookieOptions(secure)}; Max-Age=${Math.floor(ABSOLUTE_SESSION_MS / 1000)}`,
+    `${getCsrfCookieName()}=${csrfToken}; ${csrfCookieOptions(secure)}; Max-Age=${Math.floor(ABSOLUTE_SESSION_MS / 1000)}`,
   ];
 }
 
 export function clearAuthCookies() {
   const secure = getSecureCookieFlag();
   return [
-    `${SESSION_COOKIE}=; ${cookieOptions(secure)}; Max-Age=0`,
-    `${CSRF_COOKIE}=; ${csrfCookieOptions(secure)}; Max-Age=0`,
+    `${getSessionCookieName()}=; ${cookieOptions(secure)}; Max-Age=0`,
+    `${getCsrfCookieName()}=; ${csrfCookieOptions(secure)}; Max-Age=0`,
   ];
 }
 
@@ -210,7 +220,7 @@ export async function loginAdmin(input: { username: string; password: string; to
 }
 
 export async function getAdminSession(request: Request) {
-  const token = getCookie(request, SESSION_COOKIE);
+  const token = getCookie(request, getSessionCookieName());
   if (!token || token.length > 128) return null;
   const tokenHash = sha256(token);
   const db = getDatabase();
