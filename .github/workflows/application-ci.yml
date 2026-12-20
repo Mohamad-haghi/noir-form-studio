@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: application-ci-${{ github.ref }}
+  group: application-ci-v2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
