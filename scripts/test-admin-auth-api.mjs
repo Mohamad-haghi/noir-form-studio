@@ -227,7 +227,7 @@ try {
 
   const [testBarber] = await sql`SELECT id FROM barbers ORDER BY id LIMIT 1`;
   assert.ok(testBarber, "A seeded barber is required for booking lifecycle tests");
-  async function createLifecycleBooking(startOffsetMinutes, durationMinutes = 60) {
+  async function createLifecycleBooking(startOffsetMinutes, durationMinutes = 60, claimSlots = false) {
     const id = randomUUID();
     const startsAt = new Date(Date.now() + startOffsetMinutes * 60_000);
     const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
@@ -241,7 +241,7 @@ try {
         '+989351112233', ${startsAt}, ${endsAt}, 'Asia/Tehran', 'confirmed', ${randomUUID()}, 'ci-lifecycle'
       )
     `;
-    if (durationMinutes > 0) {
+    if (claimSlots && durationMinutes > 0) {
       await sql`
         INSERT INTO booking_slot_claims (barber_id, slot_start_utc, booking_id)
         SELECT ${testBarber.id}, ${startsAt}::timestamptz + (n * INTERVAL '1 minute'), ${id}
@@ -250,7 +250,7 @@ try {
     }
     return id;
   }
-  const cancelId = await createLifecycleBooking(13 * 60);
+  const cancelId = await createLifecycleBooking(13 * 60, 60, true);
   const lateCancelId = await createLifecycleBooking(11 * 60);
   const noShowId = await createLifecycleBooking(-15);
   const completeId = await createLifecycleBooking(-61);
