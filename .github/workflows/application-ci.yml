@@ -64,6 +64,9 @@ jobs:
       - name: Admin authentication cryptography tests
         run: bun scripts/test-admin-auth-crypto.mjs
 
+      - name: Security response header unit tests
+        run: bun scripts/test-security-headers.mjs
+
       - name: TypeScript typecheck
         run: bun run typecheck
 
