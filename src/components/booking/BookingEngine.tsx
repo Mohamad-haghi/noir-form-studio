@@ -1,21 +1,22 @@
+import { Button } from "@/components/ui-kit/Button";
 import { business } from "@/data/site";
 
 export function BookingEngine() {
   return (
     <section className="border border-border p-6 sm:p-8" aria-labelledby="booking-unavailable-title">
-      <p className="label text-brand">Online booking</p>
+      <p className="label text-brand">رزرو آنلاین</p>
       <h2 id="booking-unavailable-title" className="display-xl mt-4 text-balance">
-        Online booking is being prepared
+        سامانه رزرو آنلاین در حال آماده‌سازی است
       </h2>
       <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-        Online availability and booking confirmation are not connected to a live booking system yet. To avoid showing sample times or creating a booking that has not actually been saved, online requests are temporarily unavailable.
+        هنوز زمان‌های آزاد و ثبت نوبت به سامانه واقعی متصل نشده‌اند. برای جلوگیری از نمایش زمان‌های نمونه یا ایجاد درخواست ثبت‌نشده، رزرو آنلاین موقتاً غیرفعال است.
       </p>
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-        Please contact the studio directly to arrange your appointment.
+        برای هماهنگی نوبت، لطفاً مستقیماً با مجموعه تماس بگیرید.
       </p>
-      <a href={business.phoneHref} className="mt-6 inline-flex border border-brand px-5 py-3 font-display text-sm font-bold tracking-wide text-brand hover:bg-brand hover:text-brand-foreground">
-        Call {business.phone}
-      </a>
+      <Button className="mt-6" asChild>
+        <a href={business.phoneHref}>تماس با مجموعه · <bdi dir="ltr">{business.phone}</bdi></a>
+      </Button>
     </section>
   );
 }
