@@ -177,6 +177,52 @@ try {
   const operationalSession = await requireOperationalAdmin(barberRequest);
   assert.equal(operationalSession.identity.role, "barber_operator");
   const barberCsrf = cookieValue(barberCookies, "haghi_admin_csrf");
+
+  const unauthorizedServices = await fetch(new URL("/api/admin/services", origin));
+  assert.equal(unauthorizedServices.status, 401, "Admin services must reject unauthenticated requests");
+  const operationalServices = await fetch(new URL("/api/admin/services", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(operationalServices.status, 200, "Barber operators must read the shared services catalog");
+  assert.equal(operationalServices.headers.get("cache-control"), "no-store");
+  const servicesPayload = await operationalServices.json();
+  assert.ok(Array.isArray(servicesPayload.services));
+  assert.ok(servicesPayload.services.some((service) => service.id === "haircut"));
+
+  const invalidServicesCsrf = await fetch(new URL("/api/admin/services", origin), {
+    method: "PATCH",
+    headers: {
+      origin,
+      cookie: cookieHeader(barberCookies),
+      "content-type": "application/json",
+      "x-csrf-token": "invalid",
+    },
+    body: JSON.stringify({ serviceId: "haircut", durationMinutes: 75 }),
+  });
+  assert.equal(invalidServicesCsrf.status, 403, "Service updates must reject invalid CSRF tokens");
+
+  const updateService = async (durationMinutes, isActive) => fetch(new URL("/api/admin/services", origin), {
+    method: "PATCH",
+    headers: {
+      origin,
+      cookie: cookieHeader(barberCookies),
+      "content-type": "application/json",
+      "x-csrf-token": barberCsrf,
+    },
+    body: JSON.stringify({ serviceId: "haircut", durationMinutes, isActive }),
+  });
+  const changedServiceResponse = await updateService(75, false);
+  assert.equal(changedServiceResponse.status, 200, "Barber operators may update shared service settings");
+  const changedService = (await changedServiceResponse.json()).service;
+  assert.equal(changedService.durationMinutes, 75);
+  assert.equal(changedService.isActive, false);
+  const serviceAudit = await sql`
+    SELECT id FROM admin_audit_events
+    WHERE action = 'admin.service.update' AND entity_type = 'service' AND entity_id = 'haircut'
+  `;
+  assert.ok(serviceAudit.length > 0, "Service updates must create an admin audit event");
+  const restoredServiceResponse = await updateService(60, true);
+  assert.equal(restoredServiceResponse.status, 200, "Service settings can be restored after the test");
   const validMutationRequest = new Request(new URL("/api/admin/example", origin), {
     method: "POST",
     headers: {
