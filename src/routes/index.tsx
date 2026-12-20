@@ -21,23 +21,33 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/" },
+      { property: "og:locale", content: "fa_IR" },
+      { property: "og:site_name", content: business.brandName },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
     ],
-    links: [{ rel: "canonical", href: "/" }],
     scripts: [
       {
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
-          "@type": "HairSalon",
-          additionalType: "https://schema.org/BarberShop",
+          "@type": "BarberShop",
           name: business.name,
           alternateName: business.brandName,
           slogan: business.tagline,
           description: business.shortDescription,
-          telephone: business.phone,
+          telephone: business.phoneHref.replace("tel:", ""),
+          areaServed: {
+            "@type": "City",
+            name: business.address.city,
+          },
+          availableLanguage: ["Persian"],
+          contactPoint: {
+            "@type": "ContactPoint",
+            telephone: business.phoneHref.replace("tel:", ""),
+            contactType: "customer service",
+            availableLanguage: ["Persian"],
+          },
           address: {
             "@type": "PostalAddress",
             streetAddress: business.address.line1,
