@@ -3,7 +3,7 @@ import postgres, { type Sql } from "postgres";
 let client: Sql | undefined;
 
 function getPoolSize() {
-  const configured = Number(process.env.DB_POOL_MAX ?? 5);
+  const configured = Number(process.env["DB_POOL_MAX"] ?? 5);
   if (!Number.isInteger(configured) || configured < 1 || configured > 20) {
     return 5;
   }
@@ -15,7 +15,7 @@ function getPoolSize() {
  * DATABASE_URL is server-only and must never be exposed through VITE_* variables.
  */
 export function getDatabase(): Sql {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = process.env["DATABASE_URL"];
   if (!connectionString) {
     throw new Error("DATABASE_URL is not configured.");
   }
