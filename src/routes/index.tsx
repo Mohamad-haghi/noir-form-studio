@@ -9,7 +9,6 @@ import { Gallery } from "@/components/site/Gallery";
 import { Hero } from "@/components/site/Hero";
 import { Services } from "@/components/site/Services";
 import { StudioIntro } from "@/components/site/StudioIntro";
-import { Testimonials } from "@/components/site/Testimonials";
 import { WhyUs } from "@/components/site/WhyUs";
 import { business } from "@/data/site";
 
@@ -79,7 +78,6 @@ function HomePage() {
       <Gallery />
       <BeforeAfter />
       <WhyUs />
-      <Testimonials />
       <BookingCta />
       <Contact />
     </>
