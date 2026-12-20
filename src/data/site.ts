@@ -115,7 +115,7 @@ export const services: Service[] = [];
 
 export const barbers: Barber[] = [
   {
-    id: "alex",
+    id: "vahid-haghi",
     order: "01",
     name: "وحید حقی",
     firstName: "وحید",
@@ -130,7 +130,7 @@ export const barbers: Barber[] = [
     workingHours: { start: "09:00", end: "23:00" },
   },
   {
-    id: "daniel",
+    id: "omid-haghi",
     order: "02",
     name: "امید حقی",
     firstName: "امید",
@@ -244,7 +244,16 @@ export const bookingSettings = {
   referencePrefix: "NF",
 };
 
-export const getBarber = (id?: string | null) => barbers.find((b) => b.id === id);
+const legacyBarberIds: Record<string, string> = {
+  alex: "vahid-haghi",
+  daniel: "omid-haghi",
+};
+
+export const getBarber = (id?: string | null) => {
+  if (!id) return undefined;
+  const canonicalId = legacyBarberIds[id] ?? id;
+  return barbers.find((barber) => barber.id === canonicalId);
+};
 export const getService = (id?: string | null) => services.find((s) => s.id === id);
 export const servicesForBarber = (barberId?: string | null) => {
   const barber = getBarber(barberId);
