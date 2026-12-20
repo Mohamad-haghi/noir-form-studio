@@ -2,7 +2,6 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Clock } from "lucide-react";
 
 import { Gallery } from "@/components/site/Gallery";
-import { Testimonials } from "@/components/site/Testimonials";
 import { Button } from "@/components/ui-kit/Button";
 import { Reveal } from "@/components/ui-kit/Reveal";
 import {
@@ -11,7 +10,6 @@ import {
   galleryForBarber,
   getBarber,
   getService,
-  testimonials,
 } from "@/data/site";
 import { useBooking } from "@/lib/booking/BookingProvider";
 
@@ -28,7 +26,7 @@ export const Route = createFileRoute("/barbers/$barberId")({
       return { meta: [{ title: "Barber not found — Noir & Form" }, { name: "robots", content: "noindex" }] };
     }
     const title = `${loaderData.name} — ${loaderData.title} | Noir & Form`;
-    const description = `${loaderData.name} at Noir & Form, London. ${loaderData.bio.slice(0, 120)}…`;
+    const description = `${loaderData.name} at NOIR & FORM, Mashhad. Contact the studio to arrange an appointment.`;
     return {
       meta: [
         { title },
@@ -55,9 +53,6 @@ function BarberProfilePage() {
 
   const barberServices = barber.serviceIds.map((id) => getService(id)).filter(Boolean);
   const work = galleryForBarber(barber.id);
-  const stories = testimonials.filter((t) =>
-    barberServices.some((s) => s?.name === t.service),
-  );
 
   return (
     <>
@@ -197,7 +192,6 @@ function BarberProfilePage() {
         }}
       />
 
-      {stories.length ? <Testimonials items={stories} /> : null}
 
       <section className="border-t border-border bg-surface py-20 sm:py-28">
         <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
@@ -205,7 +199,7 @@ function BarberProfilePage() {
             <div>
               <h2 className="display-xl text-balance">Reserve your chair with {barber.firstName}</h2>
               <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
-                Pick a service, a day and a time. You'll get a confirmation reference straight away.
+                Online booking is being prepared. Please contact the studio directly to arrange an appointment.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
