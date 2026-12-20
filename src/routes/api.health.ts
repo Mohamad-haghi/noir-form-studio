@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/health")({
         try {
           const db = getDatabase();
           const result = await db`SELECT 1 AS ok`;
-          const connected = result[0]?.ok === 1;
+          const connected = result[0]?.["ok"] === 1;
 
           return Response.json(
             { status: connected ? "ok" : "unavailable", database: connected ? "connected" : "unavailable" },
