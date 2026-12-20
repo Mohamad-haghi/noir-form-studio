@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  decryptTotpSecret,
   encryptTotpSecret,
   generateRecoveryCodes,
   hashAdminPassword,
   hashRecoveryCode,
   normalizeAdminUsername,
+  verifyAdminPassword,
   verifyTotp,
 } from "@/lib/admin/auth-crypto.server";
 import { getDatabase } from "@/lib/db/client.server";
@@ -109,8 +111,9 @@ export class BarberProvisionError extends Error {
 }
 
 export async function createBarberOperatorAdmin(input: {
-  actorId: string;
-  actorTotpStep: number;
+  actorUsername: string;
+  actorPassword: string;
+  actorTotpCode: string;
   username: string;
   password: string;
   totpSecret: string;
@@ -124,8 +127,34 @@ export async function createBarberOperatorAdmin(input: {
   if (input.password.length < 12 || input.password.length > 256) {
     throw new BarberProvisionError("INVALID_PASSWORD", "رمز عبور باید حداقل ۱۲ و حداکثر ۲۵۶ نویسه داشته باشد.");
   }
-  if (!Number.isSafeInteger(input.actorTotpStep) || input.actorTotpStep < 1) {
-    throw new BarberProvisionError("INVALID_OWNER_MFA", "تأیید هویت مالک معتبر نیست.");
+
+  const db = getDatabase();
+  const actorUsername = normalizeAdminUsername(input.actorUsername);
+  const [owner] = await db`
+    SELECT id, password_hash, password_salt, mfa_secret_ciphertext,
+           mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
+    FROM admin_users
+    WHERE username_normalized = ${actorUsername}
+      AND role = 'owner_admin'
+      AND is_active = TRUE
+    LIMIT 1
+  `;
+  if (!owner || !owner.mfa_enrolled_at || !owner.mfa_secret_ciphertext || !owner.mfa_secret_iv || !owner.mfa_secret_tag) {
+    throw new BarberProvisionError("OWNER_AUTH_FAILED", "احراز هویت مالک ناموفق بود.");
+  }
+  if (!await verifyAdminPassword(input.actorPassword, owner.password_salt, owner.password_hash)) {
+    throw new BarberProvisionError("OWNER_AUTH_FAILED", "احراز هویت مالک ناموفق بود.");
+  }
+
+  let actorTotpStep: number | null = null;
+  try {
+    const ownerSecret = decryptTotpSecret(owner.mfa_secret_ciphertext, owner.mfa_secret_iv, owner.mfa_secret_tag);
+    actorTotpStep = verifyTotp(ownerSecret, input.actorTotpCode);
+  } catch {
+    actorTotpStep = null;
+  }
+  if (actorTotpStep === null) {
+    throw new BarberProvisionError("OWNER_AUTH_FAILED", "احراز هویت مالک ناموفق بود.");
   }
 
   let operatorTotpStep: number | null;
@@ -143,14 +172,13 @@ export async function createBarberOperatorAdmin(input: {
   const recoveryCodes = generateRecoveryCodes(10);
   const recoveryHashes = recoveryCodes.map(hashRecoveryCode);
   const userId = randomUUID();
-  const db = getDatabase();
 
   try {
     const identity = await db.begin(async (tx) => {
       const [actor] = await tx`
         SELECT id
         FROM admin_users
-        WHERE id = ${input.actorId}
+        WHERE id = ${owner.id}
           AND role = 'owner_admin'
           AND is_active = TRUE
         FOR UPDATE
@@ -161,11 +189,11 @@ export async function createBarberOperatorAdmin(input: {
 
       const consumedOwnerStep = await tx`
         UPDATE admin_users
-        SET mfa_last_totp_step = ${input.actorTotpStep}, updated_at = NOW()
-        WHERE id = ${input.actorId}
+        SET mfa_last_totp_step = ${actorTotpStep}, updated_at = NOW()
+        WHERE id = ${owner.id}
           AND role = 'owner_admin'
           AND is_active = TRUE
-          AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${input.actorTotpStep})
+          AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${actorTotpStep})
         RETURNING id
       `;
       if (consumedOwnerStep.length !== 1) {
@@ -194,7 +222,7 @@ export async function createBarberOperatorAdmin(input: {
       }
       await tx`
         INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
-        VALUES (${randomUUID()}, ${input.actorId}, 'admin.provision.barber.created', 'admin_user', ${userId})
+        VALUES (${randomUUID()}, ${owner.id}, 'admin.provision.barber.created', 'admin_user', ${userId})
       `;
       return inserted[0] as { id: string; username: string; role: "barber_operator" };
     });
