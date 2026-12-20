@@ -169,6 +169,13 @@ try {
   const barberLogin = await loginAs(barberUsername, barberPassword, generateTotp(barberTotpSecret));
   assert.equal(barberLogin.status, 200);
   const barberCookies = cookiesFrom(barberLogin);
+  await sql`UPDATE barbers SET is_active = FALSE WHERE id = ${testBarber.id}`;
+  const inactiveBarberSession = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(inactiveBarberSession.status, 401,
+    "A barber operator session must stop authenticating when its linked barber is inactive");
+  await sql`UPDATE barbers SET is_active = TRUE WHERE id = ${testBarber.id}`;
 
   otherBarberBookingId = randomUUID();
   lifecycleBookingIds.push(otherBarberBookingId);
