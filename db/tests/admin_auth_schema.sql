@@ -39,6 +39,12 @@ BEGIN
     WHERE conname = 'admin_users_role_barber_scope_check'
   ) THEN RAISE EXCEPTION 'admin user barber scope constraint is missing'; END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'admin_users'::regclass AND contype = 'f'
+      AND pg_get_constraintdef(oid) LIKE '%barber_id%barbers%'
+  ) THEN RAISE EXCEPTION 'admin_users.barber_id foreign key is missing'; END IF;
+
   IF EXISTS (SELECT 1 FROM admin_users) THEN
     RAISE EXCEPTION 'CI database must not contain bootstrapped admin accounts';
   END IF;
