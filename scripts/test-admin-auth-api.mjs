@@ -171,7 +171,7 @@ try {
 
   otherBarberBookingId = randomUUID();
   lifecycleBookingIds.push(otherBarberBookingId);
-  const otherBookingStart = new Date(Date.now() + 4 * 24 * 60 * 60_000);
+  const otherBookingStart = new Date(Date.now() + 24 * 60 * 60_000);
   await sql`
     INSERT INTO bookings (
       id, reference, barber_id, customer_name, customer_phone, starts_at_utc, ends_at_utc,
@@ -341,7 +341,7 @@ try {
     endsAt: new Date(scheduleTestEnd.getTime() + 10 * 60_000).toISOString(),
     reason: "CI global conflict check",
   });
-  assert.equal(globalOverlapException.status, 409, "A salon-wide exception must not overlap any barber's confirmed booking");
+  assert.equal(globalOverlapException.status, 409, "An operator-supplied global exception must be scoped to their own barber and conflict with that barber's booking");
   const exceptionStart = new Date(Date.now() + 5 * 24 * 60 * 60_000);
   const exceptionEnd = new Date(exceptionStart.getTime() + 60 * 60_000);
   const createdExceptionResponse = await scheduleMutation({
@@ -501,7 +501,7 @@ try {
     headers: { origin, cookie: cookieHeader(ownerCookies), "content-type": "application/json", "x-csrf-token": ownerCsrf },
     body: JSON.stringify({ serviceId: "haircut", durationMinutes: 60 }),
   });
-  assert.ok([200,404].includes(ownerServiceUpdate.status),
+  assert.equal(ownerServiceUpdate.status, 200,
     "Owner admin retains shared service-catalog write access");
   const unauthorizedAdminUsers = await fetch(new URL("/api/admin/users", origin));
   assert.equal(unauthorizedAdminUsers.status, 401, "Administrative account listing must require authentication");
