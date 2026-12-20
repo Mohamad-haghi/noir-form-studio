@@ -154,6 +154,22 @@ async function getWorkingHours(
     | undefined;
 }
 
+function mapExistingBooking(row: {
+  reference: string;
+  barber_id: string;
+  starts_at_utc: Date | string;
+  ends_at_utc: Date | string;
+  status: string;
+}) {
+  return {
+    reference: row.reference,
+    barberId: row.barber_id,
+    startsAtUtc: new Date(row.starts_at_utc).toISOString(),
+    endsAtUtc: new Date(row.ends_at_utc).toISOString(),
+    status: row.status,
+  };
+}
+
 function hasOverlap(
   start: Date,
   end: Date,
@@ -170,7 +186,7 @@ export async function getAvailableSlots(
   date: string,
 ) {
   parseCalendarDate(date);
-  if (!barberId || serviceIds.length === 0 || new Set(serviceIds).size !== serviceIds.length) {
+  if (!barberId || serviceIds.length === 0 || serviceIds.length > 8 || new Set(serviceIds).size !== serviceIds.length) {
     throw new BookingApiError("INVALID_QUERY", 400, "آرایشگر و خدمات انتخاب‌شده معتبر نیستند.");
   }
 
@@ -295,7 +311,7 @@ export async function createBooking(input: BookingRequest) {
             "کلید درخواست قبلاً برای اطلاعات دیگری استفاده شده است.",
           );
         }
-        return { booking: existing[0], replayed: true };
+        return { booking: mapExistingBooking(existing[0] as Parameters<typeof mapExistingBooking>[0]), replayed: true };
       }
 
       const [barber] = await tx\`
@@ -437,7 +453,7 @@ export async function createBooking(input: BookingRequest) {
             "کلید درخواست قبلاً برای اطلاعات دیگری استفاده شده است.",
           );
         }
-        return { booking: existing[0], replayed: true };
+        return { booking: mapExistingBooking(existing[0] as Parameters<typeof mapExistingBooking>[0]), replayed: true };
       }
       throw new BookingApiError("BOOKING_CONFLICT", 409, "این زمان هم‌زمان توسط درخواست دیگری رزرو شد.");
     }
