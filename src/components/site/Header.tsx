@@ -147,14 +147,11 @@ export function Header() {
               <a href={business.phoneHref} className="block hover:text-brand">
                 {business.phone}
               </a>
-              <a
-                href={business.instagramUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="block hover:text-brand"
-              >
-                {business.instagram}
-              </a>
+              {business.instagramUrl && business.instagram ? (
+                <a href={business.instagramUrl} target="_blank" rel="noreferrer" className="block hover:text-brand">
+                  {business.instagram}
+                </a>
+              ) : null}
               <p>
                 {business.address.line1}, {business.address.city}
               </p>
