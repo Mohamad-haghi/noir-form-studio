@@ -81,6 +81,13 @@ try {
   `;
 
   await sql`
+    INSERT INTO barber_working_hours (barber_id, weekday, is_open, opens_at, closes_at, timezone)
+    VALUES
+      (${barberAId}, 1, TRUE, '09:00', '23:00', 'Asia/Tehran'),
+      (${barberBId}, 1, TRUE, '09:00', '23:00', 'Asia/Tehran')
+  `;
+
+  await sql`
     INSERT INTO admin_users (
       id, username, username_normalized, password_hash, password_salt, role,
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
