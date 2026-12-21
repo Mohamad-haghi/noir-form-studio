@@ -82,7 +82,6 @@ export const Route = createFileRoute("/api/admin/calendar")({
               LEFT JOIN booking_services bs ON bs.booking_id = b.id
               WHERE b.starts_at_utc < ((${rangeEnd}::timestamp + INTERVAL '1 day') AT TIME ZONE 'Asia/Tehran')
                 AND b.ends_at_utc > (${rangeStart}::timestamp AT TIME ZONE 'Asia/Tehran')
-                AND (${session.identity.barberId}::text IS NULL OR b.barber_id = ${session.identity.barberId})
               GROUP BY b.id, barber.display_name
               ORDER BY b.starts_at_utc ASC
               LIMIT 500
@@ -99,7 +98,6 @@ export const Route = createFileRoute("/api/admin/calendar")({
               FROM barber_working_hours wh
               INNER JOIN barbers barber ON barber.id = wh.barber_id
               WHERE barber.is_active = TRUE
-                AND (${session.identity.barberId}::text IS NULL OR wh.barber_id = ${session.identity.barberId})
               ORDER BY barber.display_name, wh.weekday
             `,
             sql`
@@ -114,7 +112,6 @@ export const Route = createFileRoute("/api/admin/calendar")({
               LEFT JOIN barbers barber ON barber.id = se.barber_id
               WHERE se.starts_at_utc < ((${rangeEnd}::timestamp + INTERVAL '1 day') AT TIME ZONE 'Asia/Tehran')
                 AND se.ends_at_utc > (${rangeStart}::timestamp AT TIME ZONE 'Asia/Tehran')
-                AND (${session.identity.barberId}::text IS NULL OR se.barber_id IS NULL OR se.barber_id = ${session.identity.barberId})
               ORDER BY se.starts_at_utc ASC
               LIMIT 200
             `,

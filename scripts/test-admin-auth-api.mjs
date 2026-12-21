@@ -23,10 +23,11 @@ assert.ok(process.env["ADMIN_MFA_ENCRYPTION_KEY"], "CI MFA encryption key is req
 const sql = postgres(databaseUrl, { max: 2, prepare: false });
 const userId = randomUUID();
 const barberUserId = randomUUID();
+
 const barberAId = `ci-auth-a-${barberUserId.slice(0, 8)}`;
 const barberBId = `ci-auth-b-${barberUserId.slice(0, 8)}`;
 const lifecycleBookingIds = [];
-const barberUsername = `ci-barber-${barberUserId.slice(0, 8)}`;
+const barberUsername = `ci-barber-a-${barberUserId.slice(0, 8)}`;
 const barberPassword = "CI-only-barber-passphrase-2026!";
 const barberTotpSecret = generateTotpSecret();
 const barberPasswordRecord = await hashAdminPassword(barberPassword);
@@ -80,6 +81,13 @@ try {
   `;
 
   await sql`
+    INSERT INTO barber_working_hours (barber_id, weekday, is_open, opens_at, closes_at, timezone)
+    VALUES
+      (${barberAId}, 1, TRUE, '09:00', '23:00', 'Asia/Tehran'),
+      (${barberBId}, 1, TRUE, '09:00', '23:00', 'Asia/Tehran')
+  `;
+
+  await sql`
     INSERT INTO admin_users (
       id, username, username_normalized, password_hash, password_salt, role,
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
@@ -95,7 +103,7 @@ try {
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
     ) VALUES (
       ${barberUserId}, ${barberUsername}, ${barberUsername},
-      ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator', ${barberAId},
+      ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator', NULL,
       ${barberEncrypted.ciphertext}, ${barberEncrypted.iv}, ${barberEncrypted.tag}, NOW()
     )
   `;
@@ -167,7 +175,7 @@ try {
   const barberLogin = await loginAs(barberUsername, barberPassword, generateTotp(barberTotpSecret));
   assert.equal(barberLogin.status, 200);
   const barberLoginPayload = await barberLogin.clone().json();
-  assert.equal(barberLoginPayload.user.barberId, barberAId, "Login identity must include its linked barber");
+  assert.equal(barberLoginPayload.user.barberId, null, "The shared operator identity must be salon-wide and not linked to one barber profile");
   const barberCookies = cookiesFrom(barberLogin);
 
   const ownBookingId = randomUUID();
@@ -204,7 +212,7 @@ try {
   const bookingsPayload = await operationalBookings.json();
   assert.ok(Array.isArray(bookingsPayload.bookings));
   assert.ok(bookingsPayload.bookings.some((booking) => booking.id === ownBookingId), "A barber operator must see their own booking");
-  assert.ok(!bookingsPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber operator must not see another barber booking");
+  assert.ok(bookingsPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber operator must see the other barber booking in the shared salon list");
   const invalidBookingsFilter = await fetch(new URL("/api/admin/bookings?from=2026-12-22&to=2026-12-01", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -220,7 +228,8 @@ try {
     headers: { origin, cookie: cookieHeader(barberCookies), "content-type": "application/json", "x-csrf-token": barberCsrf },
     body: JSON.stringify({ bookingId: foreignBookingId, action: "cancel" }),
   });
-  assert.equal(foreignBookingMutation.status, 404, "A barber operator must not mutate another barber booking");
+  assert.equal(foreignBookingMutation.status, 200, "A barber operator must be able to manage another barber booking");
+  assert.equal((await foreignBookingMutation.json()).booking.status, "cancelled");
 
   const unauthorizedServices = await fetch(new URL("/api/admin/services", origin));
   assert.equal(unauthorizedServices.status, 401, "Admin services must reject unauthenticated requests");
@@ -269,11 +278,11 @@ try {
   assert.equal(calendarPayload.range.timezone, "Asia/Tehran");
   assert.ok(Array.isArray(calendarPayload.bookings));
   assert.ok(calendarPayload.bookings.some((booking) => booking.id === ownBookingId), "A barber calendar must include its own booking");
-  assert.ok(!calendarPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber calendar must exclude other barbers bookings");
+  assert.ok(calendarPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber calendar must include other barbers bookings");
   assert.ok(Array.isArray(calendarPayload.workingHours));
   assert.ok(Array.isArray(calendarPayload.exceptions));
-  assert.ok(calendarPayload.workingHours.every((hours) => hours.barberId === barberAId), "Operators may only read their own working hours");
-  assert.ok(calendarPayload.exceptions.every((exception) => exception.barberId === null || exception.barberId === barberAId), "Operators may read global and own exceptions only");
+  assert.ok(calendarPayload.workingHours.some((hours) => hours.barberId === barberAId) && calendarPayload.workingHours.some((hours) => hours.barberId === barberBId), "Operators must read working hours for every active barber");
+  assert.ok(calendarPayload.exceptions.every((exception) => exception.barberId === null || [barberAId, barberBId].includes(exception.barberId)), "Operators must read salon-wide and all barber-specific exceptions");
   const invalidCalendarRange = await fetch(new URL("/api/admin/calendar?from=2026-12-23&to=2026-12-01", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -340,7 +349,7 @@ try {
     action: "set_working_hours", barberId: barberBId, weekday: scheduleWeekday,
     isOpen: true, opensAt: "09:00", closesAt: "23:00",
   });
-  assert.equal(crossBarberHoursUpdate.status, 403, "A barber operator must not change another barber schedule");
+  assert.equal(crossBarberHoursUpdate.status, 200, "A barber operator must be able to manage another barber schedule");
   const scheduleConflict = await scheduleMutation({
     action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday,
     isOpen: false, opensAt: null, closesAt: null,
@@ -374,21 +383,41 @@ try {
   const exceptionStart = new Date(Date.now() + 5 * 24 * 60 * 60_000);
   const exceptionEnd = new Date(exceptionStart.getTime() + 60 * 60_000);
   const createdExceptionResponse = await scheduleMutation({
-    action: "create_exception", barberId: testBarber.id,
+    action: "create_exception", barberId: barberBId,
     startsAt: exceptionStart.toISOString(), endsAt: exceptionEnd.toISOString(), reason: "CI test",
   });
   assert.equal(createdExceptionResponse.status, 200, "A non-conflicting schedule exception must be created");
   const createdException = (await createdExceptionResponse.json()).exception;
   const updatedExceptionResponse = await scheduleMutation({
-    action: "update_exception", exceptionId: createdException.id, barberId: testBarber.id,
+    action: "update_exception", exceptionId: createdException.id, barberId: barberAId,
     startsAt: exceptionStart.toISOString(), endsAt: exceptionEnd.toISOString(), reason: "CI updated",
   });
   assert.equal(updatedExceptionResponse.status, 200, "A schedule exception must be editable");
-  assert.equal((await updatedExceptionResponse.json()).exception.reason, "CI updated");
+  const updatedException = (await updatedExceptionResponse.json()).exception;
+  assert.equal(updatedException.reason, "CI updated");
+  assert.equal(updatedException.barberId, barberAId, "Operators may transfer a barber-specific exception between barber profiles");
   const deletedExceptionResponse = await scheduleMutation({
     action: "delete_exception", exceptionId: createdException.id,
   });
   assert.equal(deletedExceptionResponse.status, 200, "A schedule exception must be deletable");
+
+  const globalExceptionId = randomUUID();
+  const globalExceptionStart = new Date(exceptionStart.getTime() + 24 * 60 * 60_000);
+  const globalExceptionEnd = new Date(globalExceptionStart.getTime() + 60 * 60_000);
+  await sql`
+    INSERT INTO schedule_exceptions (id, barber_id, starts_at_utc, ends_at_utc, reason)
+    VALUES (${globalExceptionId}, NULL, ${globalExceptionStart}, ${globalExceptionEnd}, 'CI owner-only exception')
+  `;
+  const updateGlobalException = await scheduleMutation({
+    action: "update_exception", exceptionId: globalExceptionId, barberId: barberAId,
+    startsAt: globalExceptionStart.toISOString(), endsAt: globalExceptionEnd.toISOString(), reason: "CI unauthorized update",
+  });
+  assert.equal(updateGlobalException.status, 404, "Operators must not modify an existing salon-wide exception");
+  const removeGlobalException = await scheduleMutation({
+    action: "delete_exception", exceptionId: globalExceptionId,
+  });
+  assert.equal(removeGlobalException.status, 404, "Operators must not remove a salon-wide exception");
+
   const scheduleAudit = await sql`
     SELECT COUNT(*)::int AS count FROM admin_audit_events
     WHERE action IN (
@@ -522,8 +551,10 @@ try {
   const ownerUsersPayload = await ownerUsersResponse.json();
   assert.ok(ownerUsersPayload.users.some((item) => item.id === userId));
   assert.ok(ownerUsersPayload.users.some((item) => item.id === barberUserId));
-  const linkedOperator = ownerUsersPayload.users.find((item) => item.id === barberUserId);
-  assert.equal(linkedOperator.barberId, barberAId, "Owner account listing must show the operator barber association");
+  const operatorAccounts = ownerUsersPayload.users.filter((item) => item.role === "barber_operator");
+  assert.equal(operatorAccounts.length, 1, "The salon must have exactly one shared operational login");
+  assert.equal(operatorAccounts[0].id, barberUserId);
+  assert.equal(operatorAccounts[0].barberId, null, "The shared operational login must not be tied to a single barber profile");
   assert.ok(!JSON.stringify(ownerUsersPayload).includes("password_hash"), "Account listing must never expose password hashes");
 
   const ownerBookingsResponse = await fetch(new URL("/api/admin/bookings", origin), {

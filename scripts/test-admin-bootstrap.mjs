@@ -27,7 +27,6 @@ const totpSecret = generateTotpSecret();
 const totpCode = generateTotp(totpSecret);
 let createdUserId;
 let createdBarberId;
-const createdBarberProfileId = `ci-bootstrap-barber-${randomUUID().slice(0, 8)}`;
 
 try {
   const attempts = await Promise.allSettled([
@@ -78,14 +77,12 @@ try {
   const actorTotpCode = generateTotp(totpSecret, actorTotpStep * 30_000);
   const barberTotpSecret = generateTotpSecret();
   const barberTotpCode = generateTotp(barberTotpSecret);
-  await sql`INSERT INTO barbers (id, display_name) VALUES (${createdBarberProfileId}, 'CI Bootstrap Barber')`;
   const barber = await createBarberOperatorAdmin({
     actorId: createdUserId,
     actorPassword: password,
     actorTotpCode,
     username: `${username}-barber`,
     password,
-    barberId: createdBarberProfileId,
     totpSecret: barberTotpSecret,
     totpCode: barberTotpCode,
   });
@@ -99,7 +96,7 @@ try {
     WHERE id = ${createdBarberId}
   `;
   assert.ok(storedBarber.mfa_enrolled_at);
-  assert.equal(storedBarber.barber_id, createdBarberProfileId);
+  assert.equal(storedBarber.barber_id, null, "The shared operator account must not be linked to one barber profile");
   assert.ok(storedBarber.mfa_last_totp_step !== null);
   assert.equal(
     await verifyAdminPassword(password, storedBarber.password_salt, storedBarber.password_hash),
@@ -120,11 +117,10 @@ try {
       actorTotpCode,
       username: `${username}-second-barber`,
       password,
-      barberId: createdBarberProfileId,
       totpSecret: barberTotpSecret,
       totpCode: barberTotpCode,
     }),
-    (error) => error instanceof BarberProvisionError && error.code === "OWNER_MFA_REPLAY",
+    (error) => error instanceof BarberProvisionError && error.code === "OPERATOR_EXISTS",
   );
 
   await assert.rejects(
@@ -141,7 +137,6 @@ try {
 } finally {
   if (createdBarberId) await sql`DELETE FROM admin_users WHERE id = ${createdBarberId}`;
   if (createdUserId) await sql`DELETE FROM admin_users WHERE id = ${createdUserId}`;
-  await sql`DELETE FROM barbers WHERE id = ${createdBarberProfileId}`;
   await sql.end();
   await closeDatabase();
 }

@@ -171,7 +171,7 @@ export async function loginAdmin(input: { username: string; password: string } &
   const passwordValid = await verifyAdminPassword(input.password, passwordRecord.salt, passwordRecord.hash);
   if (!user || !user.is_active || !passwordValid ||
       (user.role === "owner_admin" && user.barber_id !== null) ||
-      (user.role === "barber_operator" && (!user.barber_id || user.barber_is_active !== true)) ||
+      (user.role === "barber_operator" && user.barber_id !== null) ||
       !user.mfa_enrolled_at || !user.mfa_secret_ciphertext || !user.mfa_secret_iv || !user.mfa_secret_tag) {
     throw genericLoginFailure();
   }
@@ -275,9 +275,7 @@ export async function getAdminSession(request: Request) {
       AND s.mfa_verified_at IS NOT NULL
       AND (
         (u.role = 'owner_admin' AND u.barber_id IS NULL)
-        OR (u.role = 'barber_operator' AND u.barber_id IS NOT NULL AND EXISTS (
-          SELECT 1 FROM barbers b WHERE b.id = u.barber_id AND b.is_active = TRUE
-        ))
+        OR (u.role = 'barber_operator' AND u.barber_id IS NULL)
       )
     RETURNING s.id AS session_id, s.admin_user_id, s.csrf_token_hash, u.username, u.role, u.barber_id
   `;

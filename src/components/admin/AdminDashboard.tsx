@@ -275,7 +275,7 @@ export function AdminDashboard() {
       await api("/api/admin/schedule", {
         method: "PATCH", headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          action: "create_exception", barberId: user?.role === "barber_operator" ? user.barberId : exceptionBarber || null,
+          action: "create_exception", barberId: exceptionBarber || (user?.role === "barber_operator" ? schedule?.workingHours[0]?.barberId ?? user.barberId : null),
           startsAt: asTehranInstant(exceptionStart), endsAt: asTehranInstant(exceptionEnd),
           reason: exceptionReason,
         }),
@@ -459,7 +459,7 @@ export function AdminDashboard() {
                 </article>;
               })}
             </div>}
-            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">فهرست تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId === user.barberId} /></div> : null}
+            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">فهرست تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId !== null} /></div> : null}
           </section>
         )}
 
@@ -496,9 +496,9 @@ export function AdminDashboard() {
               <h3 className="font-semibold">ثبت تعطیلی یا مرخصی</h3>
               <form onSubmit={createException} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">محدوده
-                  <select value={exceptionBarber} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
+                  <select value={exceptionBarber || (user.role === "barber_operator" ? schedule?.workingHours[0]?.barberId ?? user.barberId ?? "" : "")} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
                     {user.role === "owner_admin" && <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>}
-                    {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index && (user.role === "owner_admin" || hour.barberId === user.barberId)).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
+                    {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
                   </select>
                 </label>
                 <label className="text-sm">دلیل (اختیاری)<input value={exceptionReason} onChange={(event) => setExceptionReason(event.target.value)} maxLength={240} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
@@ -506,7 +506,7 @@ export function AdminDashboard() {
                 <label className="text-sm">پایان (ساعت مشهد)<input required type="datetime-local" value={exceptionEnd} onChange={(event) => setExceptionEnd(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3" dir="ltr" /></label>
                 <button disabled={busy} className="h-11 bg-brand px-5 font-semibold text-brand-foreground sm:col-span-2">ثبت استثنا</button>
               </form>
-              <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId === user.barberId} /></div>
+              <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId !== null} /></div>
             </div>
           </section>
         )}
@@ -515,7 +515,7 @@ export function AdminDashboard() {
           <section className="mt-7 space-y-5">
             <div><h2 className="text-lg font-bold">حساب‌های مدیریت</h2><p className="mt-1 text-sm text-muted-foreground">این بخش فقط برای مالک قابل مشاهده است. غیرفعال‌سازی حساب، همه نشست‌های فعال آن را فوراً باطل می‌کند.</p></div>
             <div className="space-y-3">{adminUsers.map((account) => <article key={account.id} className="grid gap-3 border border-border bg-surface p-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-              <div><p className="font-semibold" dir="ltr">{account.username}</p><p className="mt-1 text-xs text-muted-foreground">{account.role === "owner_admin" ? "مالک سایت" : `آرایشگر عملیاتی · ${account.barberName ?? "بدون اتصال"}`} · {account.mfaEnrolled ? "تأیید دومرحله‌ای فعال" : "تأیید دومرحله‌ای ثبت نشده"}</p><p className="mt-1 text-xs text-muted-foreground">آخرین ورود: {account.lastLoginAt ? formatDate(account.lastLoginAt) + "، " + formatTime(account.lastLoginAt) : "هنوز وارد نشده"}</p></div>
+              <div><p className="font-semibold" dir="ltr">{account.username}</p><p className="mt-1 text-xs text-muted-foreground">{account.role === "owner_admin" ? "مالک سایت" : "حساب عملیاتی مشترک · وحید و امید حقی"} · {account.mfaEnrolled ? "تأیید دومرحله‌ای فعال" : "تأیید دومرحله‌ای ثبت نشده"}</p><p className="mt-1 text-xs text-muted-foreground">آخرین ورود: {account.lastLoginAt ? formatDate(account.lastLoginAt) + "، " + formatTime(account.lastLoginAt) : "هنوز وارد نشده"}</p></div>
               <span className={`border px-3 py-1 text-xs ${account.isActive ? "border-emerald-500/30 text-emerald-300" : "border-red-500/30 text-red-300"}`}>{account.isActive ? "فعال" : "غیرفعال"}</span>
               <button disabled={busy} onClick={() => void setAdminUserActive(account, !account.isActive)} className="h-10 border border-border px-4 text-sm disabled:opacity-50">{account.isActive ? "غیرفعال‌سازی" : "فعال‌سازی"}</button>
             </article>)}</div>
