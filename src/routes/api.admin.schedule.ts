@@ -165,16 +165,12 @@ export const Route = createFileRoute("/api/admin/schedule")({
           const sql = getDatabase();
           const result = await sql.begin(async (tx) => {
             const input = parsed.data;
-            if (session.identity.role === "barber_operator") {
-              if (!session.identity.barberId) {
-                throw new ScheduleMutationError("FORBIDDEN", 403, "حساب آرایشگر به پرونده فعال متصل نیست.");
-              }
-              if (
-                (input.action === "create_exception" || input.action === "update_exception") &&
-                input.barberId === null
-              ) {
-                throw new ScheduleMutationError("FORBIDDEN", 403, "ایجاد یا تغییر تعطیلی سراسری سالن فقط برای مالک مجاز است.");
-              }
+            if (
+              session.identity.role === "barber_operator" &&
+              (input.action === "create_exception" || input.action === "update_exception") &&
+              input.barberId === null
+            ) {
+              throw new ScheduleMutationError("FORBIDDEN", 403, "ایجاد یا تغییر تعطیلی سراسری سالن فقط برای مالک مجاز است.");
             }
             if (input["action"] === "set_working_hours") {
               const barber = await tx`SELECT id FROM barbers WHERE id = ${input["barberId"]} AND is_active = TRUE FOR UPDATE`;
