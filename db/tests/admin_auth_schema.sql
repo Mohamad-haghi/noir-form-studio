@@ -39,6 +39,8 @@ BEGIN
     WHERE conname = 'admin_users_role_barber_scope_check'
   ) THEN RAISE EXCEPTION 'admin user barber scope constraint is missing'; END IF;
 
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_admin_users_single_barber_operator') THEN RAISE EXCEPTION 'single shared barber operator index is missing'; END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'admin_users'::regclass AND contype = 'f'
@@ -67,7 +69,7 @@ BEGIN
   INSERT INTO admin_users (
     id, username, username_normalized, password_hash, password_salt, role, barber_id
   ) VALUES (
-    test_user_id, 'CI Admin', 'ci-admin', repeat('a', 128), repeat('b', 32), 'barber_operator', test_barber_id
+    test_user_id, 'CI Admin', 'ci-admin', repeat('a', 128), repeat('b', 32), 'barber_operator', NULL
   );
 
   INSERT INTO admin_sessions (
@@ -77,6 +79,18 @@ BEGIN
     test_session_id, test_user_id, repeat('c', 64), repeat('d', 64),
     NOW() + INTERVAL '30 minutes', NOW() + INTERVAL '8 hours'
   );
+
+  BEGIN
+    INSERT INTO admin_users (
+      id, username, username_normalized, password_hash, password_salt, role, barber_id
+    ) VALUES (
+      gen_random_uuid(), 'CI Second Operator', 'ci-second-operator',
+      repeat('f', 128), repeat('a', 32), 'barber_operator', NULL
+    );
+    RAISE EXCEPTION 'a second shared barber operator account must be rejected';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
 
   INSERT INTO admin_mfa_recovery_codes (id, admin_user_id, code_hash)
   VALUES (gen_random_uuid(), test_user_id, repeat('e', 64));
