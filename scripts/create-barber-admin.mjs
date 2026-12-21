@@ -56,9 +56,9 @@ async function main() {
 
   const ownerUsername = await readTerminal("Active owner username: ");
   const ownerPassword = await readTerminal("Owner password: ", true);
-  const username = await readTerminal("New barber username (Latin letters, numbers, . _ -): ");
-  const password = await readTerminal("Set barber password (12–256 characters): ", true);
-  const confirmation = await readTerminal("Confirm barber password: ", true);
+  const username = await readTerminal("New shared operator username (Latin letters, numbers, . _ -): ");
+  const password = await readTerminal("Set shared operator password (12–256 characters): ", true);
+  const confirmation = await readTerminal("Confirm shared operator password: ", true);
   if (password !== confirmation) throw new Error("Password confirmation did not match.");
 
   const sql = getDatabase();
@@ -72,20 +72,20 @@ async function main() {
   console.log("\nHave both authorized barbers enroll this shared account in the agreed authenticator app:");
   console.log(`Secret: ${totpSecret}`);
   console.log(`Provisioning URI: ${provisioningUri}`);
-  console.log("The secret will be stored encrypted only after the barber verifies a current code.");
+  console.log("The secret will be stored encrypted only after the shared operator account verifies a current code.");
 
-  let barberTotpCode = "";
+  let sharedTotpCode = "";
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     const candidate = await readTerminal(`Enter the shared account's current 6-digit authenticator code (attempt ${attempt}/3): `);
     if (verifyTotp(totpSecret, candidate) !== null) {
-      barberTotpCode = candidate;
+      sharedTotpCode = candidate;
       break;
     }
     console.error("The shared account code was not accepted. Check authenticator time and try again.");
   }
-  if (!barberTotpCode) throw new Error("The shared account MFA enrollment could not be verified.");
+  if (!sharedTotpCode) throw new Error("The shared account MFA enrollment could not be verified.");
 
-  // Ask for the owner's short-lived TOTP only after the barber has finished enrollment.
+  // Ask for the owner's short-lived TOTP only after shared MFA enrollment is complete.
   const ownerTotpCode = await readTerminal("Current owner Authenticator code: ");
   const [owner] = await sql`
     SELECT id FROM admin_users
@@ -96,9 +96,9 @@ async function main() {
   if (!owner) throw new Error("Owner authentication failed.");
   const result = await createBarberOperatorAdmin({
     actorId: owner["id"], actorPassword: ownerPassword, actorTotpCode: ownerTotpCode,
-    username, password, totpSecret, totpCode: barberTotpCode,
+    username, password, totpSecret, totpCode: sharedTotpCode,
   });
-  console.log("\nBarber account created and MFA enrollment verified.");
+  console.log("\nShared barber operations account created and MFA enrollment verified.");
   console.log(`Username: ${result.identity.username}`);
   console.log("Share the single username, password, and approved MFA access with both barbers through a secure channel.");
   console.log("Save these recovery codes now. They are shown once and cannot be retrieved later:");
