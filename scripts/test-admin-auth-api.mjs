@@ -392,6 +392,24 @@ try {
     action: "delete_exception", exceptionId: createdException.id,
   });
   assert.equal(deletedExceptionResponse.status, 200, "A schedule exception must be deletable");
+
+  const globalExceptionId = randomUUID();
+  const globalExceptionStart = new Date(exceptionStart.getTime() + 24 * 60 * 60_000);
+  const globalExceptionEnd = new Date(globalExceptionStart.getTime() + 60 * 60_000);
+  await sql`
+    INSERT INTO schedule_exceptions (id, barber_id, starts_at_utc, ends_at_utc, reason)
+    VALUES (${globalExceptionId}, NULL, ${globalExceptionStart}, ${globalExceptionEnd}, 'CI owner-only exception')
+  `;
+  const updateGlobalException = await scheduleMutation({
+    action: "update_exception", exceptionId: globalExceptionId, barberId: barberAId,
+    startsAt: globalExceptionStart.toISOString(), endsAt: globalExceptionEnd.toISOString(), reason: "CI unauthorized update",
+  });
+  assert.equal(updateGlobalException.status, 404, "Operators must not modify an existing salon-wide exception");
+  const removeGlobalException = await scheduleMutation({
+    action: "delete_exception", exceptionId: globalExceptionId,
+  });
+  assert.equal(removeGlobalException.status, 404, "Operators must not remove a salon-wide exception");
+
   const scheduleAudit = await sql`
     SELECT COUNT(*)::int AS count FROM admin_audit_events
     WHERE action IN (
