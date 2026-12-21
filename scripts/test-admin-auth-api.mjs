@@ -204,7 +204,7 @@ try {
   const bookingsPayload = await operationalBookings.json();
   assert.ok(Array.isArray(bookingsPayload.bookings));
   assert.ok(bookingsPayload.bookings.some((booking) => booking.id === ownBookingId), "A barber operator must see their own booking");
-  assert.ok(!bookingsPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber operator must not see another barber booking");
+  assert.ok(bookingsPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber operator must see the other barber booking in the shared salon list");
   const invalidBookingsFilter = await fetch(new URL("/api/admin/bookings?from=2026-12-22&to=2026-12-01", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -220,7 +220,8 @@ try {
     headers: { origin, cookie: cookieHeader(barberCookies), "content-type": "application/json", "x-csrf-token": barberCsrf },
     body: JSON.stringify({ bookingId: foreignBookingId, action: "cancel" }),
   });
-  assert.equal(foreignBookingMutation.status, 404, "A barber operator must not mutate another barber booking");
+  assert.equal(foreignBookingMutation.status, 200, "A barber operator must be able to manage another barber booking");
+  assert.equal((await foreignBookingMutation.json()).booking.status, "cancelled");
 
   const unauthorizedServices = await fetch(new URL("/api/admin/services", origin));
   assert.equal(unauthorizedServices.status, 401, "Admin services must reject unauthenticated requests");
@@ -269,11 +270,11 @@ try {
   assert.equal(calendarPayload.range.timezone, "Asia/Tehran");
   assert.ok(Array.isArray(calendarPayload.bookings));
   assert.ok(calendarPayload.bookings.some((booking) => booking.id === ownBookingId), "A barber calendar must include its own booking");
-  assert.ok(!calendarPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber calendar must exclude other barbers bookings");
+  assert.ok(calendarPayload.bookings.some((booking) => booking.id === foreignBookingId), "A barber calendar must include other barbers bookings");
   assert.ok(Array.isArray(calendarPayload.workingHours));
   assert.ok(Array.isArray(calendarPayload.exceptions));
-  assert.ok(calendarPayload.workingHours.every((hours) => hours.barberId === barberAId), "Operators may only read their own working hours");
-  assert.ok(calendarPayload.exceptions.every((exception) => exception.barberId === null || exception.barberId === barberAId), "Operators may read global and own exceptions only");
+  assert.ok(calendarPayload.workingHours.some((hours) => hours.barberId === barberAId) && calendarPayload.workingHours.some((hours) => hours.barberId === barberBId), "Operators must read working hours for every active barber");
+  assert.ok(calendarPayload.exceptions.every((exception) => exception.barberId === null || [barberAId, barberBId].includes(exception.barberId)), "Operators must read salon-wide and all barber-specific exceptions");
   const invalidCalendarRange = await fetch(new URL("/api/admin/calendar?from=2026-12-23&to=2026-12-01", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });
@@ -340,7 +341,7 @@ try {
     action: "set_working_hours", barberId: barberBId, weekday: scheduleWeekday,
     isOpen: true, opensAt: "09:00", closesAt: "23:00",
   });
-  assert.equal(crossBarberHoursUpdate.status, 403, "A barber operator must not change another barber schedule");
+  assert.equal(crossBarberHoursUpdate.status, 200, "A barber operator must be able to manage another barber schedule");
   const scheduleConflict = await scheduleMutation({
     action: "set_working_hours", barberId: testBarber.id, weekday: scheduleWeekday,
     isOpen: false, opensAt: null, closesAt: null,
@@ -374,17 +375,19 @@ try {
   const exceptionStart = new Date(Date.now() + 5 * 24 * 60 * 60_000);
   const exceptionEnd = new Date(exceptionStart.getTime() + 60 * 60_000);
   const createdExceptionResponse = await scheduleMutation({
-    action: "create_exception", barberId: testBarber.id,
+    action: "create_exception", barberId: barberBId,
     startsAt: exceptionStart.toISOString(), endsAt: exceptionEnd.toISOString(), reason: "CI test",
   });
   assert.equal(createdExceptionResponse.status, 200, "A non-conflicting schedule exception must be created");
   const createdException = (await createdExceptionResponse.json()).exception;
   const updatedExceptionResponse = await scheduleMutation({
-    action: "update_exception", exceptionId: createdException.id, barberId: testBarber.id,
+    action: "update_exception", exceptionId: createdException.id, barberId: barberAId,
     startsAt: exceptionStart.toISOString(), endsAt: exceptionEnd.toISOString(), reason: "CI updated",
   });
   assert.equal(updatedExceptionResponse.status, 200, "A schedule exception must be editable");
-  assert.equal((await updatedExceptionResponse.json()).exception.reason, "CI updated");
+  const updatedException = (await updatedExceptionResponse.json()).exception;
+  assert.equal(updatedException.reason, "CI updated");
+  assert.equal(updatedException.barberId, barberAId, "Operators may transfer a barber-specific exception between barber profiles");
   const deletedExceptionResponse = await scheduleMutation({
     action: "delete_exception", exceptionId: createdException.id,
   });
