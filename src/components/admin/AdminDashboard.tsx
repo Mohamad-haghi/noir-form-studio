@@ -498,7 +498,7 @@ export function AdminDashboard() {
                 <label className="text-sm">محدوده
                   <select value={exceptionBarber} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
                     {user.role === "owner_admin" && <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>}
-                    {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index && true).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
+                    {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
                   </select>
                 </label>
                 <label className="text-sm">دلیل (اختیاری)<input value={exceptionReason} onChange={(event) => setExceptionReason(event.target.value)} maxLength={240} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
