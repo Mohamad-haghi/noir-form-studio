@@ -225,7 +225,8 @@ export const Route = createFileRoute("/api/admin/schedule")({
               const rows = await tx`
                 DELETE FROM schedule_exceptions
                 WHERE id = ${input["exceptionId"]}
-                  -- Shared operators may manage exceptions for either barber.
+                  AND (${session.identity.role} = 'owner_admin' OR barber_id IS NOT NULL)
+                  -- Shared operators may manage exceptions for either barber, but not salon-wide exceptions.
                 RETURNING id, barber_id AS "barberId"
               `;
               if (rows.length === 0) throw new ScheduleMutationError("EXCEPTION_NOT_FOUND", 404, "تعطیلی یا استثنای موردنظر پیدا نشد.");
@@ -279,7 +280,8 @@ export const Route = createFileRoute("/api/admin/schedule")({
                   ends_at_utc = ${input["endsAt"]},
                   reason = ${input["reason"]}
               WHERE id = ${input["exceptionId"]}
-                -- Shared operators may manage exceptions for either barber.
+                AND (${session.identity.role} = 'owner_admin' OR barber_id IS NOT NULL)
+                -- Shared operators may manage exceptions for either barber, but not salon-wide exceptions.
               RETURNING id, barber_id AS "barberId", starts_at_utc AS "startsAt", ends_at_utc AS "endsAt", reason
             `;
             if (rows.length === 0) throw new ScheduleMutationError("EXCEPTION_NOT_FOUND", 404, "تعطیلی یا استثنای موردنظر پیدا نشد.");
