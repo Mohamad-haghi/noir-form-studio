@@ -275,7 +275,7 @@ export function AdminDashboard() {
       await api("/api/admin/schedule", {
         method: "PATCH", headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          action: "create_exception", barberId: exceptionBarber || null,
+          action: "create_exception", barberId: exceptionBarber || (user?.role === "barber_operator" ? schedule?.workingHours[0]?.barberId ?? user.barberId : null),
           startsAt: asTehranInstant(exceptionStart), endsAt: asTehranInstant(exceptionEnd),
           reason: exceptionReason,
         }),
@@ -496,7 +496,7 @@ export function AdminDashboard() {
               <h3 className="font-semibold">ثبت تعطیلی یا مرخصی</h3>
               <form onSubmit={createException} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">محدوده
-                  <select value={exceptionBarber} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
+                  <select value={exceptionBarber || (user.role === "barber_operator" ? schedule?.workingHours[0]?.barberId ?? user.barberId ?? "" : "")} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
                     {user.role === "owner_admin" && <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>}
                     {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
                   </select>
