@@ -235,6 +235,9 @@ export async function createBarberOperatorAdmin(input: {
     return { identity, recoveryCodes };
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error["code"] === "23505") {
+      if ("constraint" in error && error["constraint"] === "idx_admin_users_single_barber_operator") {
+        throw new BarberProvisionError("OPERATOR_EXISTS", "حساب عملیاتی مشترک قبلاً ایجاد شده است.");
+      }
       throw new BarberProvisionError("USERNAME_TAKEN", "این نام کاربری قبلاً استفاده شده است.");
     }
     throw error;
