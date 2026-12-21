@@ -23,7 +23,7 @@ assert.ok(process.env["ADMIN_MFA_ENCRYPTION_KEY"], "CI MFA encryption key is req
 const sql = postgres(databaseUrl, { max: 2, prepare: false });
 const userId = randomUUID();
 const barberUserId = randomUUID();
-const barberBUserId = randomUUID();
+
 const barberAId = `ci-auth-a-${barberUserId.slice(0, 8)}`;
 const barberBId = `ci-auth-b-${barberUserId.slice(0, 8)}`;
 const lifecycleBookingIds = [];
@@ -32,11 +32,6 @@ const barberPassword = "CI-only-barber-passphrase-2026!";
 const barberTotpSecret = generateTotpSecret();
 const barberPasswordRecord = await hashAdminPassword(barberPassword);
 const barberEncrypted = encryptTotpSecret(barberTotpSecret);
-const barberBUsername = `ci-barber-b-${barberUserId.slice(0, 8)}`;
-const barberBPassword = "CI-only-second-barber-passphrase-2026!";
-const barberBTotpSecret = generateTotpSecret();
-const barberBPasswordRecord = await hashAdminPassword(barberBPassword);
-const barberBEncrypted = encryptTotpSecret(barberBTotpSecret);
 const username = `ci-admin-${userId.slice(0, 8)}`;
 const password = "CI-only-admin-passphrase-2026!";
 const totpSecret = generateTotpSecret();
@@ -101,19 +96,8 @@ try {
       mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
     ) VALUES (
       ${barberUserId}, ${barberUsername}, ${barberUsername},
-      ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator', ${barberAId},
+      ${barberPasswordRecord.hash}, ${barberPasswordRecord.salt}, 'barber_operator', NULL,
       ${barberEncrypted.ciphertext}, ${barberEncrypted.iv}, ${barberEncrypted.tag}, NOW()
-    )
-  `;
-
-  await sql`
-    INSERT INTO admin_users (
-      id, username, username_normalized, password_hash, password_salt, role, barber_id,
-      mfa_secret_ciphertext, mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
-    ) VALUES (
-      ${barberBUserId}, ${barberBUsername}, ${barberBUsername},
-      ${barberBPasswordRecord.hash}, ${barberBPasswordRecord.salt}, 'barber_operator', ${barberBId},
-      ${barberBEncrypted.ciphertext}, ${barberBEncrypted.iv}, ${barberBEncrypted.tag}, NOW()
     )
   `;
 
@@ -184,7 +168,7 @@ try {
   const barberLogin = await loginAs(barberUsername, barberPassword, generateTotp(barberTotpSecret));
   assert.equal(barberLogin.status, 200);
   const barberLoginPayload = await barberLogin.clone().json();
-  assert.equal(barberLoginPayload.user.barberId, barberAId, "Login identity must include its linked barber");
+  assert.equal(barberLoginPayload.user.barberId, null, "The shared operator identity must be salon-wide and not linked to one barber profile");
   const barberCookies = cookiesFrom(barberLogin);
 
   const ownBookingId = randomUUID();
@@ -239,24 +223,6 @@ try {
   });
   assert.equal(foreignBookingMutation.status, 200, "A barber operator must be able to manage another barber booking");
   assert.equal((await foreignBookingMutation.json()).booking.status, "cancelled");
-
-  const barberBLogin = await loginAs(barberBUsername, barberBPassword, generateTotp(barberBTotpSecret));
-  assert.equal(barberBLogin.status, 200, "The second barber must authenticate with the same operational role");
-  const barberBCookies = cookiesFrom(barberBLogin);
-  const barberBBookingsResponse = await fetch(new URL("/api/admin/bookings", origin), {
-    headers: { cookie: cookieHeader(barberBCookies) },
-  });
-  assert.equal(barberBBookingsResponse.status, 200);
-  const barberBBookings = (await barberBBookingsResponse.json()).bookings;
-  assert.ok(barberBBookings.some((booking) => booking.id === ownBookingId), "The second barber must see the first barber booking");
-  assert.ok(barberBBookings.some((booking) => booking.id === foreignBookingId), "The second barber must see their own booking");
-  const reverseCrossBarberMutation = await fetch(new URL("/api/admin/bookings", origin), {
-    method: "PATCH",
-    headers: { origin, cookie: cookieHeader(barberBCookies), "content-type": "application/json", "x-csrf-token": cookieValue(barberBCookies, "haghi_admin_csrf") },
-    body: JSON.stringify({ bookingId: ownBookingId, action: "cancel" }),
-  });
-  assert.equal(reverseCrossBarberMutation.status, 200, "The second barber must also manage the first barber booking");
-  assert.equal((await reverseCrossBarberMutation.json()).booking.status, "cancelled");
 
   const unauthorizedServices = await fetch(new URL("/api/admin/services", origin));
   assert.equal(unauthorizedServices.status, 401, "Admin services must reject unauthenticated requests");
@@ -578,8 +544,10 @@ try {
   const ownerUsersPayload = await ownerUsersResponse.json();
   assert.ok(ownerUsersPayload.users.some((item) => item.id === userId));
   assert.ok(ownerUsersPayload.users.some((item) => item.id === barberUserId));
-  const linkedOperator = ownerUsersPayload.users.find((item) => item.id === barberUserId);
-  assert.equal(linkedOperator.barberId, barberAId, "Owner account listing must show the operator barber association");
+  const operatorAccounts = ownerUsersPayload.users.filter((item) => item.role === "barber_operator");
+  assert.equal(operatorAccounts.length, 1, "The salon must have exactly one shared operational login");
+  assert.equal(operatorAccounts[0].id, barberUserId);
+  assert.equal(operatorAccounts[0].barberId, null, "The shared operational login must not be tied to a single barber profile");
   assert.ok(!JSON.stringify(ownerUsersPayload).includes("password_hash"), "Account listing must never expose password hashes");
 
   const ownerBookingsResponse = await fetch(new URL("/api/admin/bookings", origin), {
@@ -657,12 +625,11 @@ try {
   console.log("Admin authentication API integration tests passed.");
 } finally {
   for (const bookingId of lifecycleBookingIds) await sql`DELETE FROM bookings WHERE id = ${bookingId}`;
-  await sql`DELETE FROM admin_users WHERE id IN (${userId}, ${barberUserId}, ${barberBUserId})`;
+  await sql`DELETE FROM admin_users WHERE id IN (${userId}, ${barberUserId})`;
   await sql`DELETE FROM barbers WHERE id IN (${barberAId}, ${barberBId})`;
   const secret = process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"];
   const usernameHash = createHmac("sha256", secret).update(username).digest("hex");
   const barberUsernameHash = createHmac("sha256", secret).update(barberUsername).digest("hex");
-  const barberBUsernameHash = createHmac("sha256", secret).update(barberBUsername).digest("hex");
-  await sql`DELETE FROM admin_login_attempts WHERE username_hash IN (${usernameHash}, ${barberUsernameHash}, ${barberBUsernameHash})`;
+  await sql`DELETE FROM admin_login_attempts WHERE username_hash IN (${usernameHash}, ${barberUsernameHash})`;
   await sql.end();
 }
