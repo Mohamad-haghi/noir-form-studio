@@ -621,6 +621,13 @@ try {
   `;
   assert.equal(userAudit[0].count, 2, "Account status changes must be audited");
 
+  // Earlier recovery-code replay checks intentionally count as failed login attempts.
+  // Reset this test user's keyed throttle row to isolate the exact boundary below.
+  const usernameHash = createHmac("sha256", process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"])
+    .update(username)
+    .digest("hex");
+  await sql`DELETE FROM admin_login_attempts WHERE username_hash = ${usernameHash}`;
+
   const badPassword = await fetch(new URL("/api/admin/auth/login", origin), {
     method: "POST",
     headers: { "content-type": "application/json", origin },
@@ -628,6 +635,25 @@ try {
   });
   assert.equal(badPassword.status, 401);
   assert.match((await badPassword.json()).error.message, /نام کاربری، رمز عبور یا کد تأیید معتبر نیست/);
+
+  // The per-username throttle must allow ten failed attempts in one window,
+  // then reject the next attempt without disclosing whether the username exists.
+  for (let attempt = 1; attempt < 10; attempt += 1) {
+    const failedLogin = await loginAs(username, "incorrect-password", generateTotp(totpSecret));
+    assert.equal(failedLogin.status, 401, `Failed login attempt ${attempt + 1} must retain the generic response`);
+  }
+  const throttledLogin = await loginAs(username, "incorrect-password", generateTotp(totpSecret));
+  assert.equal(throttledLogin.status, 429, "The eleventh failed login attempt in one window must be throttled");
+  assert.match((await throttledLogin.json()).error.message, /تعداد تلاش‌های ورود بیش از حد مجاز است/);
+
+  const throttledRows = await sql`
+    SELECT username_hash, attempts
+    FROM admin_login_attempts
+    WHERE username_hash = ${usernameHash}
+  `;
+  assert.equal(throttledRows.length, 1, "Failed attempts must be aggregated by keyed username hash");
+  assert.equal(Number(throttledRows[0].attempts), 10, "The throttle counter must stop at ten attempts");
+  assert.ok(!JSON.stringify(throttledRows).includes(username), "Throttle state must not store the raw username");
 
   console.log("Admin authentication API integration tests passed.");
 } finally {
