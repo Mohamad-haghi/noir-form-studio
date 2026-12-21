@@ -621,6 +621,13 @@ try {
   `;
   assert.equal(userAudit[0].count, 2, "Account status changes must be audited");
 
+  // Earlier recovery-code replay checks intentionally count as failed login attempts.
+  // Reset this test user's keyed throttle row to isolate the exact boundary below.
+  const usernameHash = createHmac("sha256", process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"])
+    .update(username)
+    .digest("hex");
+  await sql`DELETE FROM admin_login_attempts WHERE username_hash = ${usernameHash}`;
+
   const badPassword = await fetch(new URL("/api/admin/auth/login", origin), {
     method: "POST",
     headers: { "content-type": "application/json", origin },
@@ -639,9 +646,6 @@ try {
   assert.equal(throttledLogin.status, 429, "The eleventh failed login attempt in one window must be throttled");
   assert.match((await throttledLogin.json()).error.message, /تعداد تلاش‌های ورود بیش از حد مجاز است/);
 
-  const usernameHash = createHmac("sha256", process.env["ADMIN_AUTH_RATE_LIMIT_SECRET"])
-    .update(username)
-    .digest("hex");
   const throttledRows = await sql`
     SELECT username_hash, attempts
     FROM admin_login_attempts
