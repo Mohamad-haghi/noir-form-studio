@@ -101,7 +101,6 @@ export const Route = createFileRoute("/api/admin/bookings")({
               (${from ?? null}::text IS NULL OR b.starts_at_utc >= (${from ?? null}::date::timestamp AT TIME ZONE 'Asia/Tehran'))
               AND (${to ?? null}::text IS NULL OR b.starts_at_utc < ((${to ?? null}::date + 1)::timestamp AT TIME ZONE 'Asia/Tehran'))
               AND (${status} = 'all' OR b.status = ${status})
-              -- Shared operational access: include bookings for both barbers.
             GROUP BY b.id, barber.display_name
             ORDER BY b.starts_at_utc ASC
             LIMIT 200
@@ -147,7 +146,6 @@ export const Route = createFileRoute("/api/admin/bookings")({
                 (starts_at_utc <= NOW() - INTERVAL '10 minutes') AS "canMarkNoShow"
               FROM bookings
               WHERE id = ${bookingId}
-                -- Shared operational access: operators may manage either barber.
               FOR UPDATE
             `;
             const booking = rows[0];
