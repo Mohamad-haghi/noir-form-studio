@@ -12,11 +12,16 @@ END $$;
 ALTER TABLE admin_users
   DROP CONSTRAINT IF EXISTS admin_users_role_barber_scope_check;
 
+-- The shared operator identity is salon-wide, never attached to an individual barber.
+UPDATE admin_users
+SET barber_id = NULL
+WHERE role = 'barber_operator' AND barber_id IS NOT NULL;
+
 ALTER TABLE admin_users
   ADD CONSTRAINT admin_users_role_barber_scope_check
   CHECK (
     (role = 'owner_admin' AND barber_id IS NULL)
-    OR role = 'barber_operator'
+    OR (role = 'barber_operator' AND barber_id IS NULL)
   );
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_users_single_barber_operator
