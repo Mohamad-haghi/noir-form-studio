@@ -116,7 +116,6 @@ export async function createBarberOperatorAdmin(input: {
   actorTotpCode: string;
   username: string;
   password: string;
-  barberId: string;
   totpSecret: string;
   totpCode: string;
 }) {
@@ -124,9 +123,6 @@ export async function createBarberOperatorAdmin(input: {
   const usernameNormalized = normalizeAdminUsername(username);
   if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(usernameNormalized)) {
     throw new BarberProvisionError("INVALID_USERNAME", "نام کاربری باید ۳ تا ۶۴ نویسه و شامل حروف لاتین، عدد، نقطه، خط تیره یا زیرخط باشد.");
-  }
-  if (typeof input.barberId !== "string" || input.barberId.trim().length < 1 || input.barberId.length > 64) {
-    throw new BarberProvisionError("INVALID_BARBER", "یک آرایشگر معتبر باید به حساب متصل شود.");
   }
   if (input.password.length < 12 || input.password.length > 256) {
     throw new BarberProvisionError("INVALID_PASSWORD", "رمز عبور باید حداقل ۱۲ و حداکثر ۲۵۶ نویسه داشته باشد.");
@@ -190,10 +186,12 @@ export async function createBarberOperatorAdmin(input: {
         throw new BarberProvisionError("OWNER_REQUIRED", "فقط مالک فعال می‌تواند حساب آرایشگر ایجاد کند.");
       }
 
-      const [barber] = await tx`
-        SELECT id FROM barbers WHERE id = ${input.barberId} AND is_active = TRUE FOR UPDATE
+      const [existingOperator] = await tx`
+        SELECT id FROM admin_users WHERE role = 'barber_operator' LIMIT 1 FOR UPDATE
       `;
-      if (!barber) throw new BarberProvisionError("BARBER_NOT_FOUND", "آرایشگر انتخاب‌شده پیدا نشد یا غیرفعال است.");
+      if (existingOperator) {
+        throw new BarberProvisionError("OPERATOR_EXISTS", "حساب عملیاتی مشترک قبلاً ایجاد شده است.");
+      }
 
       const consumedOwnerStep = await tx`
         UPDATE admin_users
@@ -216,7 +214,7 @@ export async function createBarberOperatorAdmin(input: {
         )
         VALUES (
           ${userId}, ${username}, ${usernameNormalized},
-          ${passwordRecord.hash}, ${passwordRecord.salt}, 'barber_operator', ${input.barberId},
+          ${passwordRecord.hash}, ${passwordRecord.salt}, 'barber_operator', NULL,
           ${encryptedSecret.ciphertext}, ${encryptedSecret.iv}, ${encryptedSecret.tag},
           NOW(), ${operatorTotpStep}
         )
