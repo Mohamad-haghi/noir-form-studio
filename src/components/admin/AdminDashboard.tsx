@@ -275,7 +275,7 @@ export function AdminDashboard() {
       await api("/api/admin/schedule", {
         method: "PATCH", headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          action: "create_exception", barberId: user?.role === "barber_operator" ? user.barberId : exceptionBarber || null,
+          action: "create_exception", barberId: exceptionBarber || null,
           startsAt: asTehranInstant(exceptionStart), endsAt: asTehranInstant(exceptionEnd),
           reason: exceptionReason,
         }),
@@ -459,7 +459,7 @@ export function AdminDashboard() {
                 </article>;
               })}
             </div>}
-            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">فهرست تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId === user.barberId} /></div> : null}
+            {calendar?.exceptions.length ? <div><h3 className="mb-2 font-semibold">فهرست تعطیلی‌ها و استثناها</h3><ExceptionList items={calendar.exceptions} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId !== null} /></div> : null}
           </section>
         )}
 
@@ -498,7 +498,7 @@ export function AdminDashboard() {
                 <label className="text-sm">محدوده
                   <select value={exceptionBarber} onChange={(event) => setExceptionBarber(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3">
                     {user.role === "owner_admin" && <option value="">هر دو آرایشگر (تعطیلی مشترک)</option>}
-                    {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index && (user.role === "owner_admin" || hour.barberId === user.barberId)).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
+                    {schedule?.workingHours.filter((hour, index, all) => all.findIndex((item) => item.barberId === hour.barberId) === index && true).map((hour) => <option key={hour.barberId} value={hour.barberId}>{hour.barberName}</option>)}
                   </select>
                 </label>
                 <label className="text-sm">دلیل (اختیاری)<input value={exceptionReason} onChange={(event) => setExceptionReason(event.target.value)} maxLength={240} className="mt-2 h-11 w-full border border-border bg-background px-3" /></label>
@@ -506,7 +506,7 @@ export function AdminDashboard() {
                 <label className="text-sm">پایان (ساعت مشهد)<input required type="datetime-local" value={exceptionEnd} onChange={(event) => setExceptionEnd(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3" dir="ltr" /></label>
                 <button disabled={busy} className="h-11 bg-brand px-5 font-semibold text-brand-foreground sm:col-span-2">ثبت استثنا</button>
               </form>
-              <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId === user.barberId} /></div>
+              <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId !== null} /></div>
             </div>
           </section>
         )}
