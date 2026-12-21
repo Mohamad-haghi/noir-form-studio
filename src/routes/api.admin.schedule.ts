@@ -123,7 +123,6 @@ export const Route = createFileRoute("/api/admin/schedule")({
               FROM barber_working_hours wh
               INNER JOIN barbers barber ON barber.id = wh.barber_id
               WHERE barber.is_active = TRUE
-                -- Shared schedule view includes every active barber.
               ORDER BY barber.display_name, wh.weekday
             `,
             sql`
@@ -136,7 +135,6 @@ export const Route = createFileRoute("/api/admin/schedule")({
                 se.reason
               FROM schedule_exceptions se
               LEFT JOIN barbers barber ON barber.id = se.barber_id
-              -- Shared schedule view includes every barber-specific exception.
               ORDER BY se.starts_at_utc ASC
               LIMIT 500
             `,
@@ -226,7 +224,6 @@ export const Route = createFileRoute("/api/admin/schedule")({
                 DELETE FROM schedule_exceptions
                 WHERE id = ${input["exceptionId"]}
                   AND (${session.identity.role} = 'owner_admin' OR barber_id IS NOT NULL)
-                  -- Shared operators may manage exceptions for either barber, but not salon-wide exceptions.
                 RETURNING id, barber_id AS "barberId"
               `;
               if (rows.length === 0) throw new ScheduleMutationError("EXCEPTION_NOT_FOUND", 404, "تعطیلی یا استثنای موردنظر پیدا نشد.");
@@ -281,7 +278,6 @@ export const Route = createFileRoute("/api/admin/schedule")({
                   reason = ${input["reason"]}
               WHERE id = ${input["exceptionId"]}
                 AND (${session.identity.role} = 'owner_admin' OR barber_id IS NOT NULL)
-                -- Shared operators may manage exceptions for either barber, but not salon-wide exceptions.
               RETURNING id, barber_id AS "barberId", starts_at_utc AS "startsAt", ends_at_utc AS "endsAt", reason
             `;
             if (rows.length === 0) throw new ScheduleMutationError("EXCEPTION_NOT_FOUND", 404, "تعطیلی یا استثنای موردنظر پیدا نشد.");
