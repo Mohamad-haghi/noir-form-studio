@@ -92,6 +92,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_admin_auth_schema.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/003_admin_mfa_schema.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/004_admin_barber_scope.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/005_shared_barber_operator_account.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/seeds/001_verified_business.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/booking_constraints.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/admin_auth_schema.sql
