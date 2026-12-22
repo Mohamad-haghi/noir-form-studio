@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import postgres from "postgres";
 
 import { requireAdminMutation, requireOperationalAdmin, requireOwnerAdmin } from "../src/lib/admin/authorization.server.ts";
@@ -541,6 +541,90 @@ try {
 
   const ownerCookies = cookiesFrom(recoveryLogin);
   const ownerCsrf = cookieValue(ownerCookies, "haghi_admin_csrf");
+
+  const sessionCookieName = new URL(origin).protocol === "https:"
+    ? "__Host-haghi_admin_session"
+    : "haghi_admin_session";
+  const csrfCookieName = new URL(origin).protocol === "https:"
+    ? "__Host-haghi_admin_csrf"
+    : "haghi_admin_csrf";
+  async function insertTestSession(options = {}) {
+    const id = randomUUID();
+    const token = randomBytes(32).toString("base64url");
+    const csrf = randomBytes(32).toString("base64url");
+    const now = Date.now();
+    const createdAt = options.createdAt ?? new Date(now);
+    const idleExpiresAt = options.idleExpiresAt ?? new Date(now + 30 * 60_000);
+    const absoluteExpiresAt = options.absoluteExpiresAt ?? new Date(now + 8 * 60 * 60_000);
+    await sql`
+      INSERT INTO admin_sessions (
+        id, admin_user_id, token_hash, csrf_token_hash, created_at, last_seen_at,
+        idle_expires_at, absolute_expires_at, mfa_verified_at
+      ) VALUES (
+        ${id}, ${userId},
+        ${createHash("sha256").update(token).digest("hex")},
+        ${createHash("sha256").update(csrf).digest("hex")},
+        ${createdAt}, ${createdAt}, ${idleExpiresAt}, ${absoluteExpiresAt}, ${createdAt}
+      )
+    `;
+    return {
+      id,
+      csrf,
+      cookies: `${sessionCookieName}=${token}; ${csrfCookieName}=${csrf}`,
+    };
+  }
+
+  const concurrentSession = await insertTestSession();
+  const originalOwnerSession = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  const concurrentOwnerSession = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: concurrentSession.cookies },
+  });
+  assert.equal(originalOwnerSession.status, 200, "The original owner session must remain active");
+  assert.equal(concurrentOwnerSession.status, 200, "A second concurrent session for the same owner must be accepted");
+  const logoutConcurrent = await fetch(new URL("/api/admin/auth/logout", origin), {
+    method: "POST",
+    headers: { origin, cookie: concurrentSession.cookies, "x-csrf-token": concurrentSession.csrf },
+  });
+  assert.equal(logoutConcurrent.status, 200, "A concurrent session must be independently revocable");
+  const revokedConcurrentSession = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: concurrentSession.cookies },
+  });
+  assert.equal(revokedConcurrentSession.status, 401, "Logging out one session must revoke that session");
+  const originalAfterConcurrentLogout = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(originalAfterConcurrentLogout.status, 200, "Logging out one session must not revoke other active sessions");
+
+  const idleExpiredSession = await insertTestSession({
+    idleExpiresAt: new Date(Date.now() - 60_000),
+    absoluteExpiresAt: new Date(Date.now() + 60 * 60_000),
+  });
+  const expiredIdleResponse = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: idleExpiredSession.cookies },
+  });
+  assert.equal(expiredIdleResponse.status, 401, "An idle-expired session must not authenticate");
+
+  const absoluteExpiry = new Date(Date.now() + 60_000);
+  const nearAbsoluteExpirySession = await insertTestSession({
+    createdAt: new Date(Date.now() - 7 * 60 * 60_000 - 59 * 60_000),
+    idleExpiresAt: absoluteExpiry,
+    absoluteExpiresAt: absoluteExpiry,
+  });
+  const nearAbsoluteResponse = await fetch(new URL("/api/admin/auth/me", origin), {
+    headers: { cookie: nearAbsoluteExpirySession.cookies },
+  });
+  assert.equal(nearAbsoluteResponse.status, 200, "A session may remain active immediately before its absolute expiry");
+  const refreshedExpiry = await sql`
+    SELECT idle_expires_at AS "idleExpiresAt", absolute_expires_at AS "absoluteExpiresAt"
+    FROM admin_sessions WHERE id = ${nearAbsoluteExpirySession.id}
+  `;
+  assert.equal(
+    new Date(refreshedExpiry[0].idleExpiresAt).getTime(),
+    new Date(refreshedExpiry[0].absoluteExpiresAt).getTime(),
+    "Refreshing activity must never extend idle expiry beyond the absolute session expiry",
+  );
   const unauthorizedAdminUsers = await fetch(new URL("/api/admin/users", origin));
   assert.equal(unauthorizedAdminUsers.status, 401, "Administrative account listing must require authentication");
   const ownerUsersResponse = await fetch(new URL("/api/admin/users", origin), {
