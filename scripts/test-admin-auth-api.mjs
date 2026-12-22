@@ -599,6 +599,10 @@ try {
     headers: { cookie: cookieHeader(ownerCookies) },
   });
   assert.equal(invalidAuditLimit.status, 400, "Audit page size must be bounded");
+  const duplicateAuditLimit = await fetch(new URL("/api/admin/audit?limit=1&limit=2", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(duplicateAuditLimit.status, 400, "Duplicate audit query parameters must be rejected");
   const invalidAuditCursor = await fetch(new URL("/api/admin/audit?before=not-a-date&beforeId=not-a-uuid", origin), {
     headers: { cookie: cookieHeader(ownerCookies) },
   });
