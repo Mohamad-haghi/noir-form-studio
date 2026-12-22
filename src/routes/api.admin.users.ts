@@ -103,6 +103,15 @@ export const Route = createFileRoute("/api/admin/users")({
           }
           const sql = getDatabase();
           const result = await sql.begin(async (tx) => {
+            // Serialize account mutations using a stable lock order. Locking the
+            // target first and then all owners can deadlock when two owners
+            // concurrently deactivate different owner accounts.
+            await tx`
+              SELECT id FROM admin_users
+              WHERE role = 'owner_admin' AND is_active = TRUE
+              ORDER BY id
+              FOR UPDATE
+            `;
             const [target] = await tx`
               SELECT id, role, is_active AS "isActive"
               FROM admin_users
@@ -114,12 +123,6 @@ export const Route = createFileRoute("/api/admin/users")({
               throw new AdminUserMutationError("CANNOT_DISABLE_SELF", 409, "نمی‌توانید حسابی را که با آن وارد شده‌اید غیرفعال کنید.");
             }
             if (target["role"] === "owner_admin" && !parsed.data.isActive) {
-              await tx`
-                SELECT id FROM admin_users
-                WHERE role = 'owner_admin' AND is_active = TRUE
-                ORDER BY id
-                FOR UPDATE
-              `;
               const [activeOwners] = await tx`
                 SELECT COUNT(*)::int AS count
                 FROM admin_users
