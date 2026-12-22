@@ -208,6 +208,9 @@ export function AdminDashboard() {
 
   useEffect(() => { void checkSession(); }, [checkSession]);
   useEffect(() => { if (user) void loadData(); }, [user, loadData]);
+  useEffect(() => {
+    if (user?.role === "owner_admin" && tab === "audit") void loadAudit();
+  }, [user, tab, loadAudit]);
 
   const todayBookings = useMemo(() => bookings.filter((booking) =>
     booking.status === "confirmed" && new Date(booking.startsAt).getTime() >= Date.now()
