@@ -6,6 +6,12 @@ import { isPublicBookingEnabled } from "@/lib/booking/feature-flags.server";
 
 const MAX_BODY_BYTES = 16 * 1024;
 
+function noStoreJson(data: unknown, init?: ResponseInit): Response {
+  const headers = new Headers(init?.headers);
+  headers.set("Cache-Control", "no-store");
+  return Response.json(data, { ...init, headers });
+}
+
 const bookingRequestSchema = z.object({
   barberId: z.string().trim().min(1).max(64),
   serviceIds: z.array(z.string().trim().min(1).max(64)).min(1).max(8)
@@ -86,7 +92,7 @@ export const Route = createFileRoute("/api/bookings")({
     handlers: {
       POST: async ({ request }) => {
         if (!isPublicBookingEnabled()) {
-          return Response.json(
+          return noStoreJson(
             { error: { code: "PUBLIC_BOOKING_DISABLED", message: "ثبت آنلاین نوبت در حال حاضر فعال نیست. برای هماهنگی با مجموعه تماس بگیرید." } },
             { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "3600" } },
           );
@@ -95,7 +101,7 @@ export const Route = createFileRoute("/api/bookings")({
         const publicOrigin = getTrustedPublicOrigin();
         const origin = request.headers.get("origin");
         if (!publicOrigin || !origin || origin !== publicOrigin) {
-          return Response.json(
+          return noStoreJson(
             { error: { code: "INVALID_ORIGIN", message: "مبدأ درخواست معتبر نیست." } },
             { status: 403 },
           );
@@ -103,7 +109,7 @@ export const Route = createFileRoute("/api/bookings")({
 
         const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
         if (contentType !== "application/json") {
-          return Response.json(
+          return noStoreJson(
             { error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "نوع اطلاعات ارسالی پشتیبانی نمی‌شود." } },
             { status: 415 },
           );
@@ -111,7 +117,7 @@ export const Route = createFileRoute("/api/bookings")({
 
         const idempotencyKey = request.headers.get("Idempotency-Key") ?? "";
         if (!z.string().uuid().safeParse(idempotencyKey).success) {
-          return Response.json(
+          return noStoreJson(
             { error: { code: "INVALID_IDEMPOTENCY_KEY", message: "شناسه یکتای درخواست معتبر نیست." } },
             { status: 400 },
           );
@@ -124,7 +130,7 @@ export const Route = createFileRoute("/api/bookings")({
           const apiError = error instanceof BookingApiError
             ? error
             : new BookingApiError("INVALID_JSON", 400, "اطلاعات ارسالی قابل خواندن نیست.");
-          return Response.json(
+          return noStoreJson(
             { error: { code: apiError.code, message: apiError.message } },
             { status: apiError.status },
           );
@@ -132,7 +138,7 @@ export const Route = createFileRoute("/api/bookings")({
 
         const parsed = bookingRequestSchema.safeParse(payload);
         if (!parsed.success) {
-          return Response.json(
+          return noStoreJson(
             { error: { code: "INVALID_REQUEST", message: "اطلاعات رزرو کامل یا معتبر نیست." } },
             { status: 400 },
           );
@@ -143,15 +149,15 @@ export const Route = createFileRoute("/api/bookings")({
             ...parsed.data,
             idempotencyKey,
           });
-          return Response.json(result, { status: result.replayed ? 200 : 201 });
+          return noStoreJson(result, { status: result.replayed ? 200 : 201 });
         } catch (error) {
           if (error instanceof BookingApiError) {
-            return Response.json(
+            return noStoreJson(
               { error: { code: error.code, message: error.message } },
               { status: error.status },
             );
           }
-          return Response.json(
+          return noStoreJson(
             { error: { code: "BOOKING_UNAVAILABLE", message: "ثبت نوبت موقتاً امکان‌پذیر نیست." } },
             { status: 503 },
           );
