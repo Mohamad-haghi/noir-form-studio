@@ -70,7 +70,8 @@ export const Route = createFileRoute("/api/admin/audit")({
                   event.action,
                   event.entity_type AS "entityType",
                   event.entity_id AS "entityId",
-                  event.created_at AS "createdAt"
+                  event.created_at AS "createdAt",
+                  to_char(event.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "cursorCreatedAt"
                 FROM admin_audit_events event
                 LEFT JOIN admin_users actor ON actor.id = event.admin_user_id
                 ORDER BY event.created_at DESC, event.id DESC
