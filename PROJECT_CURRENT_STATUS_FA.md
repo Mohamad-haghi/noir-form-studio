@@ -21,7 +21,7 @@
 
 - مخزن: `Mohamad-haghi/noir-form-studio`
 - شاخه اصلی: `main`
-- آخرین commit تأییدشده: `8ba6a945d5a28af3766baab718a8da46e6946a77`
+- آخرین commit تأییدشده: `1cec0ffe875c2771b71d5c06a0538d00a20bc3e3` (ادغام PR #98).
 - PRهای اخیر ادغام‌شده:
   - [PR #92](https://github.com/Mohamad-haghi/noir-form-studio/pull/92): جلوگیری از deadlock در تغییر هم‌زمان حساب‌های مدیریتی.
   - [PR #93](https://github.com/Mohamad-haghi/noir-form-studio/pull/93): API فقط‌خواندنی و owner-only برای سوابق امنیتی.
@@ -30,6 +30,7 @@
   - [PR #96](https://github.com/Mohamad-haghi/noir-form-studio/pull/96): افزودن `Cache-Control: no-store` به تمام پاسخ‌های JSON مسیر `POST /api/bookings` و تست پاسخ‌های خطا، موفق و idempotent replay.
 - CI مربوط به PR #96 با run ID `51036629306` کامل و موفق شد؛ همه 17 مرحله از جمله TypeScript، ESLint، build، migration/seed، SQL constraints و Node/PostgreSQL/server smoke tests موفق بودند.
 - PR #96 با روش squash ادغام شد؛ merge commit همان `8ba6a945d5a28af3766baab718a8da46e6946a77` است.
+- [PR #98](https://github.com/Mohamad-haghi/noir-form-studio/pull/98) با روش squash ادغام شد: آزمون CI-only از PostgreSQL 17 نسخه پشتیبان custom-format می‌گیرد، در دیتابیس موقت مستقل بازیابی می‌کند و تعداد ردیف‌های ۱۶ جدول برنامه را مقایسه می‌کند. اجرای Application CI شماره `51047524036` (run #904) با نتیجه `success` پایان یافت؛ همه ۱۸ مرحله، از جمله restore، موفق شدند. این تست هیچ دیتابیس Staging/Production یا سیاست نگهداری/نسخه پشتیبان خارج از میزبان ایجاد نمی‌کند.
 - هیچ استقرار یا انتشار پس از این ادغام انجام نشده است. موفقیت CI شاخه PR به معنی تست پس از استقرار یا انتشار Production نیست.
 
 ## وضعیت قابلیت‌ها
