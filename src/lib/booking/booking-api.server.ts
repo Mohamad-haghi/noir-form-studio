@@ -487,7 +487,7 @@ export async function createBooking(input: BookingRequest) {
       }
 
       const bookingId = randomUUID();
-      const reference = `NF-${input.date.replaceAll("-", "")}-${randomBytes(3).toString("hex").toUpperCase()}`;
+      const reference = `HS-${input.date.replaceAll("-", "")}-${randomBytes(3).toString("hex").toUpperCase()}`;
 
       await tx`
         INSERT INTO bookings (
@@ -562,7 +562,7 @@ export async function cancelCustomerBooking(input: {
   customerPhone: string;
 }) {
   const reference = input.bookingReference.trim().toUpperCase();
-  if (!/^NF-\d{8}-[A-F0-9]{6}$/.test(reference)) {
+  if (!/^HS-\d{8}-[A-F0-9]{6}$/.test(reference)) {
     throw new BookingApiError("BOOKING_NOT_FOUND", 404, "نوبت پیدا نشد یا اطلاعات واردشده مطابقت ندارد.");
   }
   const normalizedPhone = normalizePhone(input.customerPhone);

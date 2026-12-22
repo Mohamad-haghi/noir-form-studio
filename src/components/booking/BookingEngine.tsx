@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui-kit/Button";
-import { barbers, business, services } from "@/data/site";
+import { barbers, services } from "@/data/site";
 
 type BookingSlot = {
   time: string;
@@ -64,7 +64,7 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
   const [notice, setNotice] = useState("");
 
   const today = tehranToday();
-  const maxDate = addDays(today, 30);
+  const maxDate = addDays(today, 20);
   const availableServices = useMemo(
     () => services.filter((service) => service.barberIds.includes(barberId)),
     [barberId],
@@ -180,10 +180,10 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
         تا تکمیل آزمون‌های پذیرش و آماده‌شدن محیط عملیاتی، ثبت نوبت عمومی غیرفعال است. برای جلوگیری از نمایش زمان نمونه یا ایجاد رزرو ناخواسته، این بخش هنوز فعال نشده است.
       </p>
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-        برای هماهنگی نوبت جدید، لطفاً مستقیماً با مجموعه تماس بگیرید. اگر نوبت قبلی دارید و بیش از ۱۲ ساعت تا شروع آن باقی مانده، می‌توانید از <a href="/cancel" className="text-brand underline underline-offset-4">صفحه لغو آنلاین نوبت</a> استفاده کنید.
+        برای هماهنگی نوبت جدید، آرایشگر موردنظر خود را از فهرست مجموعه انتخاب کنید. اگر نوبت قبلی دارید و بیش از ۱۲ ساعت تا شروع آن باقی مانده، می‌توانید از <a href="/cancel" className="text-brand underline underline-offset-4">صفحه لغو آنلاین نوبت</a> استفاده کنید.
       </p>
       <Button className="mt-6" asChild>
-        <a href={business.phoneHref}>تماس با مجموعه · <bdi dir="ltr">{business.phone}</bdi></a>
+        <a href="/#barbers">مشاهده آرایشگران</a>
       </Button>
     </section>
   );
@@ -240,7 +240,7 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
           <legend className="mb-3 text-sm font-semibold">۳. انتخاب تاریخ</legend>
           <div className="max-w-xs">
             <input type="date" required min={today} max={maxDate} value={date} onChange={(event) => setDate(event.target.value)} className="h-12 w-full border border-border bg-background px-3 text-left" dir="ltr" />
-            <p className="mt-2 text-xs text-muted-foreground">تاریخ‌ها بر اساس ساعت مشهد محاسبه می‌شوند؛ امکان انتخاب تا ۳۰ روز آینده وجود دارد.</p>
+            <p className="mt-2 text-xs text-muted-foreground">تاریخ‌ها بر اساس ساعت مشهد محاسبه می‌شوند؛ امکان انتخاب تا ۲۰ روز آینده وجود دارد.</p>
           </div>
         </fieldset>
 

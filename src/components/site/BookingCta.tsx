@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui-kit/Button";
 import { Reveal } from "@/components/ui-kit/Reveal";
-import { business } from "@/data/site";
 
 export function BookingCta() {
   return (
@@ -12,15 +11,15 @@ export function BookingCta() {
             <h2 className="display-xl mt-6 text-balance">
               برای دریافت نوبت
               <br />
-              با ما تماس بگیرید
+              آرایشگر خود را انتخاب کنید
             </h2>
             <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
-              رزرو آنلاین هنوز فعال نیست. هماهنگی نوبت فعلاً از طریق تماس تلفنی انجام می‌شود.
+              رزرو آنلاین هنوز فعال نیست. برای هماهنگی نوبت، آرایشگر موردنظر خود را انتخاب کنید.
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
             <Button size="lg" asChild>
-              <a href={business.phoneHref}>تماس با مجموعه · <bdi dir="ltr">{business.phone}</bdi></a>
+              <a href="/#barbers">مشاهده آرایشگران</a>
             </Button>
           </div>
         </Reveal>

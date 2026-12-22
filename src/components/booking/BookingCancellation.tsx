@@ -64,7 +64,7 @@ export function BookingCancellation() {
               autoComplete="off"
               value={reference}
               onChange={(event) => setReference(event.target.value.toUpperCase())}
-              placeholder="NF-20261221-A1B2C3"
+              placeholder="HS-20261221-A1B2C3"
               className="mt-2 h-12 w-full border border-border bg-background px-3 text-left tracking-wider"
               dir="ltr"
             />

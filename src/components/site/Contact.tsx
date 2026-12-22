@@ -38,12 +38,14 @@ export function Contact() {
             </dl>
 
             <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Button variant="solid" asChild>
-                <a href={business.phoneHref}>
-                  <Phone className="h-4 w-4" strokeWidth={1.5} />
-                  تماس با مجموعه · <bdi dir="ltr">{business.phone}</bdi>
-                </a>
-              </Button>
+              {business.phoneHref ? (
+                <Button variant="solid" asChild>
+                  <a href={business.phoneHref}>
+                    <Phone className="h-4 w-4" strokeWidth={1.5} />
+                    تماس با مجموعه · <bdi dir="ltr">{business.phone}</bdi>
+                  </a>
+                </Button>
+              ) : null}
             </div>
           </Reveal>
 
