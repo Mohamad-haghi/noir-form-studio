@@ -52,7 +52,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <p className="label text-brand">خطایی رخ داد</p>
         <h1 className="display-lg mt-4">بارگذاری صفحه با مشکل روبه‌رو شد</h1>
         <p className="mt-4 text-sm text-muted-foreground">
-          لطفاً دوباره تلاش کنید یا برای هماهنگی نوبت با مجموعه تماس بگیرید.
+          لطفاً دوباره تلاش کنید یا برای هماهنگی نوبت با آرایشگر موردنظر تماس بگیرید.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button

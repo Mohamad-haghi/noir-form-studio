@@ -90,7 +90,7 @@ export function BookingCancellation() {
           </button>
         </form>
       )}
-      <p className="mt-6 text-xs leading-6 text-muted-foreground">اگر کمتر از ۱۲ ساعت تا نوبت باقی مانده، برای هماهنگی با سالن تماس بگیرید. اطلاعات تماس فقط برای تطبیق نوبت استفاده می‌شود.</p>
+      <p className="mt-6 text-xs leading-6 text-muted-foreground">اگر کمتر از ۱۲ ساعت تا نوبت باقی مانده، برای هماهنگی با آرایشگر مربوط تماس بگیرید. فهرست شماره‌های تماس در <a href="/#barbers" className="text-brand underline underline-offset-4">بخش آرایشگران</a> قرار دارد. اطلاعات تماس واردشده فقط برای تطبیق نوبت استفاده می‌شود.</p>
     </section>
   );
 }
