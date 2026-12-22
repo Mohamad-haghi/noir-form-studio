@@ -42,7 +42,7 @@ export function BookingOverlay() {
       >
         <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4 sm:px-8">
           <p className="label text-muted-foreground">
-            <bdi dir="ltr">NOIR & FORM</bdi> — هماهنگی نوبت
+            <bdi dir="ltr">HAGHI STUDIO</bdi> — هماهنگی نوبت
           </p>
           <button
             type="button"

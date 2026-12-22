@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui-kit/Button";
-import { business } from "@/data/site";
 import { cn } from "@/lib/utils";
 
 /** Persistent mobile contact CTA. */
@@ -23,7 +22,7 @@ export function FloatingBookButton() {
       )}
     >
       <Button size="lg" block asChild>
-        <a href={business.phoneHref}>تماس برای نوبت</a>
+        <a href="/#barbers">انتخاب آرایشگر</a>
       </Button>
     </div>
   );

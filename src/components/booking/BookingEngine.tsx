@@ -145,12 +145,12 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
       const payload: unknown = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(apiError(payload, "ثبت نوبت انجام نشد."));
       const result = payload as { booking?: BookingConfirmation };
-      if (!result.booking) throw new Error("پاسخ ثبت نوبت کامل نیست؛ وضعیت را از طریق تماس با سالن پیگیری کنید.");
+      if (!result.booking) throw new Error("پاسخ ثبت نوبت کامل نیست؛ وضعیت را از طریق پروفایل آرایشگر انتخاب‌شده پیگیری کنید.");
       setConfirmation(result.booking);
       setSlots([]);
       setSelectedTime("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ثبت نوبت انجام نشد. در صورت تکرار، با سالن تماس بگیرید.");
+      setError(err instanceof Error ? err.message : "ثبت نوبت انجام نشد. در صورت تکرار، از طریق پروفایل آرایشگر انتخاب‌شده پیگیری کنید.");
     } finally {
       setSubmitting(false);
     }
@@ -199,7 +199,7 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
         <div><dt className="text-xs text-muted-foreground">تاریخ</dt><dd className="mt-1 font-semibold">{formatTehranDate(date)}</dd></div>
         <div><dt className="text-xs text-muted-foreground">ساعت</dt><dd className="mt-1 font-semibold">{formatTehranTime(confirmation.startsAtUtc)}</dd></div>
       </dl>
-      <p className="mt-5 text-sm text-muted-foreground">برای لغو آنلاین تا ۱۲ ساعت پیش از نوبت، <a href="/cancel" className="text-brand underline underline-offset-4">اینجا را انتخاب کنید</a>. برای تغییر نوبت با مجموعه تماس بگیرید.</p>
+      <p className="mt-5 text-sm text-muted-foreground">برای لغو آنلاین تا ۱۲ ساعت پیش از نوبت، <a href="/cancel" className="text-brand underline underline-offset-4">اینجا را انتخاب کنید</a>. برای تغییر نوبت با آرایشگر انتخاب‌شده تماس بگیرید.</p>
       <button onClick={resetBooking} className="mt-6 h-11 border border-border px-5 text-sm hover:border-brand">ثبت نوبت دیگر</button>
     </section>
   );
