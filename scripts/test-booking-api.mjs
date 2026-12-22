@@ -100,6 +100,7 @@ async function createCancellationFixture(startOffsetHours, customerPhone) {
 
 async function assertRequestGuards() {
   const endpoint = baseUrl + "/api/bookings";
+  const assertNoStore = (response, label) => assert.equal(response.headers.get("cache-control"), "no-store", `${label} must not be cached`);
   const payload = JSON.stringify(requestBody);
   const crossOrigin = await fetch(endpoint, {
     method: "POST",
@@ -107,6 +108,7 @@ async function assertRequestGuards() {
     body: payload,
   });
   assert.equal(crossOrigin.status, 403, "cross-origin requests must be rejected");
+  assertNoStore(crossOrigin, "cross-origin error responses");
 
   const missingOrigin = await fetch(endpoint, {
     method: "POST",
@@ -114,6 +116,7 @@ async function assertRequestGuards() {
     body: payload,
   });
   assert.equal(missingOrigin.status, 403, "requests without Origin must be rejected");
+  assertNoStore(missingOrigin, "missing-Origin error responses");
 
   const wrongType = await fetch(endpoint, {
     method: "POST",
@@ -121,6 +124,7 @@ async function assertRequestGuards() {
     body: "barberId=vahid-haghi",
   });
   assert.equal(wrongType.status, 415, "non-JSON requests must be rejected");
+  assertNoStore(wrongType, "unsupported media type responses");
 
   const malformedJson = await fetch(endpoint, {
     method: "POST",
@@ -128,6 +132,7 @@ async function assertRequestGuards() {
     body: "{",
   });
   assert.equal(malformedJson.status, 400, "malformed JSON must be rejected");
+  assertNoStore(malformedJson, "malformed JSON responses");
 
   const oversized = await fetch(endpoint, {
     method: "POST",
@@ -135,6 +140,7 @@ async function assertRequestGuards() {
     body: JSON.stringify({ note: "x".repeat(20 * 1024) }),
   });
   assert.equal(oversized.status, 413, "oversized requests must be rejected");
+  assertNoStore(oversized, "oversized request responses");
 
   const cancellationEndpoint = endpoint + "/cancel";
   const cancellationPayload = JSON.stringify({ bookingReference: "NF-20261221-ABC123", customerPhone: "09351112222" });
@@ -215,6 +221,7 @@ try {
   const competingResponses = await Promise.all(
     idempotencyKeys.map((key) => postBooking(key)),
   );
+  for (const response of competingResponses) assert.equal(response.headers.get("cache-control"), "no-store");
   const statuses = competingResponses.map((response) => response.status).sort();
   assert.deepEqual(statuses, [201, 409], "exactly one concurrent booking must win");
 
@@ -226,6 +233,7 @@ try {
 
   const replayResponse = await postBooking(winnerKey);
   assert.equal(replayResponse.status, 200, "same idempotency key and payload should replay safely");
+  assert.equal(replayResponse.headers.get("cache-control"), "no-store");
   const replayBody = await replayResponse.json();
   assert.equal(replayBody.booking.reference, winnerBody.booking.reference);
   assert.equal(replayBody.replayed, true);
