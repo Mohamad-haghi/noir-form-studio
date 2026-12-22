@@ -14,7 +14,7 @@ const cursorSchema = z.object({
 function parseQuery(request: Request) {
   const params = new URL(request.url).searchParams;
   for (const key of params.keys()) {
-    if (!["limit", "before", "beforeId"].includes(key)) return null;
+    if (!["limit", "before", "beforeId"].includes(key) || params.getAll(key).length !== 1) return null;
   }
   const limitText = params.get("limit") ?? "50";
   if (!/^(?:[1-9]\d?|100)$/.test(limitText)) return null;
@@ -53,10 +53,11 @@ export const Route = createFileRoute("/api/admin/audit")({
                   event.action,
                   event.entity_type AS "entityType",
                   event.entity_id AS "entityId",
-                  event.created_at AS "createdAt"
+                  event.created_at AS "createdAt",
+                  to_char(event.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "cursorCreatedAt"
                 FROM admin_audit_events event
                 LEFT JOIN admin_users actor ON actor.id = event.admin_user_id
-                WHERE (event.created_at, event.id) < (${new Date(query.cursor.before)}, ${query.cursor.beforeId}::uuid)
+                WHERE (event.created_at, event.id) < (${query.cursor.before}::timestamptz, ${query.cursor.beforeId}::uuid)
                 ORDER BY event.created_at DESC, event.id DESC
                 LIMIT ${query.limit + 1}
               `
@@ -77,14 +78,14 @@ export const Route = createFileRoute("/api/admin/audit")({
               `;
           const hasMore = rows.length > query.limit;
           const events = rows.slice(0, query.limit);
-          const last = events.at(-1) as { id: string; createdAt: Date } | undefined;
+          const last = events.at(-1) as { id: string; cursorCreatedAt: string } | undefined;
           return Response.json({
             events,
             pagination: {
               limit: query.limit,
               hasMore,
               nextCursor: hasMore && last
-                ? { before: last.createdAt.toISOString(), beforeId: last.id }
+                ? { before: last.cursorCreatedAt, beforeId: last.id }
                 : null,
             },
           }, { status: 200, headers });
