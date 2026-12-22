@@ -156,7 +156,23 @@ export const Route = createFileRoute("/api/admin/bookings")({
             if (action === "complete" && !booking["canComplete"]) throw new BookingMutationError("BOOKING_NOT_FINISHED", 409, "ثبت پایان خدمت پیش از زمان پایان نوبت مجاز نیست.");
             if (action === "no_show" && !booking["canMarkNoShow"]) throw new BookingMutationError("NO_SHOW_TOO_EARLY", 409, "ثبت عدم حضور فقط پس از گذشت ۱۰ دقیقه از زمان شروع نوبت مجاز است.");
             if (action === "cancel") await tx`DELETE FROM booking_slot_claims WHERE booking_id = ${bookingId}`;
-            await tx`UPDATE bookings SET status = ${nextStatus}, updated_at = NOW() WHERE id = ${bookingId} AND status = 'confirmed'`;
+            if (action === "complete") {
+              // Customer identity is needed only until the appointment is finished.
+              // Clear direct identifiers and the payload-derived hash in the same transaction
+              // that marks the booking complete; keep schedule/service/status records.
+              await tx`
+                UPDATE bookings
+                SET status = 'completed',
+                    customer_name = 'اطلاعات حذف شده',
+                    customer_phone = '',
+                    customer_note = '',
+                    request_hash = 'anonymized',
+                    updated_at = NOW()
+                WHERE id = ${bookingId} AND status = 'confirmed'
+              `;
+            } else {
+              await tx`UPDATE bookings SET status = ${nextStatus}, updated_at = NOW() WHERE id = ${bookingId} AND status = 'confirmed'`;
+            }
             await tx`
               INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
               VALUES (${randomUUID()}, ${session.identity.id}, ${"admin.booking." + action}, 'booking', ${bookingId})
