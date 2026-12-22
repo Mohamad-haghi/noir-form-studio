@@ -76,16 +76,18 @@ Before launch, decide whether failed attempts should be recorded as aggregated e
 
 The current browser error reporter calls optional `window.__lovableEvents` and `window.__lovableReportRuntimeError` hooks. Repository code documents the latter as editor-preview-only; the presence and operation of either hook in the eventual production runtime have not been verified. Do not treat these optional hooks as production monitoring or alerting.
 
-The server-side error capture wrapper replaces `console.error` and expands Error objects into messages, stacks, and cause chains (up to five levels and 8,000 characters). The Node server also consumes a recently captured error when normalizing a framework-generated generic 500 response. This preserves diagnostic detail, but error messages, stack frames, and nested causes can contain request-derived or other sensitive values depending on the failure source. No source-aware redaction or structured logging policy has been verified. The wrapper's five-second in-memory capture window is diagnostic correlation, not durable monitoring.
+The server-side error capture wrapper replaces `console.error` and emits only a constrained error class name plus an integer HTTP status when it is in the 400–599 range. It does not log raw error messages, stack traces, causes, request values, strings, or arbitrary object contents. Non-Error values are represented only by a coarse type label. The process/isolate-global last-error cache has been removed, so concurrent requests cannot consume another request's captured exception. For h3-swallowed SSR failures, the Node server emits a fixed generic marker rather than recovering and logging the original exception. This materially reduces sensitive-data exposure, but also intentionally limits diagnostic detail.
+
+The wrapper's metadata-only output is not durable monitoring, alerting, or a complete audit trail. The actual production log destination, access controls, retention, and any third-party processing remain unverified. The optional browser hooks are not evidence of production error reporting.
 
 Before launch:
 - Identify the actual production log destination, access controls, retention, and any third-party processing.
-- Review error sources and establish a structured, redacted logging policy that excludes credentials, tokens, customer contact details, and request bodies.
-- Preserve a useful correlation identifier and safe error category while avoiding raw usernames, raw IP addresses, and customer data.
-- Verify production error capture and alert delivery with a controlled non-sensitive test event.
+- Verify the metadata-only server logging behavior in the selected staging runtime with controlled non-sensitive errors.
+- Decide whether additional diagnostics are necessary; if so, use a separate reviewed, access-controlled telemetry path with explicit field-level redaction. Do not reintroduce raw messages, stacks, causes, request bodies, credentials, tokens, customer contact details, raw usernames, or raw IP addresses into general logs.
+- Verify alert delivery and ownership with a controlled non-sensitive test event.
 - Do not claim monitoring coverage until the complete path from application error to an owned alert has been demonstrated.
 
-Do not remove stack/cause diagnostics indiscriminately; implement and test source-aware redaction after the log destination and policy are known.
+Do not treat reduced log detail as a substitute for monitoring, incident response, or an approved diagnostic policy.
 
 ### 6. Content Security Policy (CSP)
 
