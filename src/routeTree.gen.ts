@@ -25,6 +25,7 @@ import { Route as ApiAdminServicesRouteImport } from './routes/api.admin.service
 import { Route as ApiAdminCalendarRouteImport } from './routes/api.admin.calendar'
 import { Route as ApiAdminScheduleRouteImport } from './routes/api.admin.schedule'
 import { Route as ApiAdminUsersRouteImport } from './routes/api.admin.users'
+import { Route as ApiAdminAuditRouteImport } from './routes/api.admin.audit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -111,6 +112,11 @@ const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   path: '/api/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminAuditRoute = ApiAdminAuditRouteImport.update({
+  id: '/api/admin/audit',
+  path: '/api/admin/audit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/calendar': typeof ApiAdminCalendarRoute
   '/api/admin/schedule': typeof ApiAdminScheduleRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/admin/audit': typeof ApiAdminAuditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/api/admin/calendar': typeof ApiAdminCalendarRoute
   '/api/admin/schedule': typeof ApiAdminScheduleRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/admin/audit': typeof ApiAdminAuditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -169,13 +177,14 @@ export interface FileRoutesById {
   '/api/admin/calendar': typeof ApiAdminCalendarRoute
   '/api/admin/schedule': typeof ApiAdminScheduleRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/admin/audit': typeof ApiAdminAuditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
+  fullPaths: '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
-  id: '__root__' | '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users'
+  to: '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
+  id: '__root__' | '/' | '/admin' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -196,6 +205,7 @@ export interface RootRouteChildren {
   ApiAdminCalendarRoute: typeof ApiAdminCalendarRoute
   ApiAdminScheduleRoute: typeof ApiAdminScheduleRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
+  ApiAdminAuditRoute: typeof ApiAdminAuditRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -205,6 +215,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/users'
       fullPath: '/api/admin/users'
       preLoaderRoute: typeof ApiAdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/audit': {
+      id: '/api/admin/audit'
+      path: '/api/admin/audit'
+      fullPath: '/api/admin/audit'
+      preLoaderRoute: typeof ApiAdminAuditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
