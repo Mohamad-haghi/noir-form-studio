@@ -14,7 +14,7 @@ export function Footer() {
             </p>
             <p className="label mt-4 text-muted-foreground">{business.name} · {business.tagline}</p>
             <Button className="mt-8" asChild>
-              <a href={business.phoneHref}>تماس برای هماهنگی نوبت</a>
+              <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
             </Button>
           </div>
 
@@ -37,11 +37,6 @@ export function Footer() {
           <div>
             <p className="label text-brand">تماس و نشانی</p>
             <ul className="mt-5 space-y-3 text-sm text-muted-foreground">
-              <li>
-                <a href={business.phoneHref} className="transition-colors hover:text-foreground">
-                  <bdi dir="ltr">{business.phone}</bdi>
-                </a>
-              </li>
               <li>{business.name} · {business.address.line1}، {business.address.city}</li>
               {business.openingHours.map((row) => (
                 <li key={row.label}>

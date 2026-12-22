@@ -93,7 +93,7 @@ export function Header() {
 
         <div className="flex items-center justify-end gap-2">
           <Button size="sm" className="hidden sm:inline-flex" variant="solid" asChild>
-            <a href={business.phoneHref}>تماس برای نوبت</a>
+            <a href="/#barbers">انتخاب آرایشگر</a>
           </Button>
           <button
             type="button"
@@ -156,12 +156,9 @@ export function Header() {
 
           <div className="mt-10 space-y-6">
             <Button size="lg" block asChild>
-              <a href={business.phoneHref} onClick={() => setMenuOpen(false)}>تماس برای هماهنگی نوبت</a>
+              <a href="/#barbers" onClick={() => setMenuOpen(false)}>انتخاب آرایشگر برای هماهنگی نوبت</a>
             </Button>
             <div className="space-y-2 text-sm text-muted-foreground">
-              <a href={business.phoneHref} dir="ltr" className="block text-right hover:text-brand">
-                {business.phone}
-              </a>
               <p>{business.name} · {business.address.line1}، {business.address.city}</p>
             </div>
           </div>

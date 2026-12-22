@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui-kit/Button";
-import { barbers, business, services } from "@/data/site";
+import { barbers, services } from "@/data/site";
 
 type BookingSlot = {
   time: string;
@@ -180,10 +180,10 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
         تا تکمیل آزمون‌های پذیرش و آماده‌شدن محیط عملیاتی، ثبت نوبت عمومی غیرفعال است. برای جلوگیری از نمایش زمان نمونه یا ایجاد رزرو ناخواسته، این بخش هنوز فعال نشده است.
       </p>
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-        برای هماهنگی نوبت جدید، لطفاً مستقیماً با مجموعه تماس بگیرید. اگر نوبت قبلی دارید و بیش از ۱۲ ساعت تا شروع آن باقی مانده، می‌توانید از <a href="/cancel" className="text-brand underline underline-offset-4">صفحه لغو آنلاین نوبت</a> استفاده کنید.
+        برای هماهنگی نوبت جدید، آرایشگر موردنظر خود را از فهرست مجموعه انتخاب کنید. اگر نوبت قبلی دارید و بیش از ۱۲ ساعت تا شروع آن باقی مانده، می‌توانید از <a href="/cancel" className="text-brand underline underline-offset-4">صفحه لغو آنلاین نوبت</a> استفاده کنید.
       </p>
       <Button className="mt-6" asChild>
-        <a href={business.phoneHref}>تماس با مجموعه · <bdi dir="ltr">{business.phone}</bdi></a>
+        <a href="/#barbers">مشاهده آرایشگران</a>
       </Button>
     </section>
   );
