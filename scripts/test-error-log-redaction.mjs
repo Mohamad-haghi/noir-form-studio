@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 
-const captured: unknown[][] = [];
+const captured = [];
 const originalConsoleError = console.error;
 const originalConsoleLog = console.log;
-console.error = (...args: unknown[]) => captured.push(args);
+console.error = (...args) => captured.push(args);
 
 try {
   const { describeError } = await import("../src/lib/error-capture.ts");
   const secret = "Bearer test-secret-do-not-log";
   const error = new Error(`Authorization: ${secret}`, {
     cause: new Error(`password=${secret}`),
-  }) as Error & { statusCode: number };
+  });
   error.statusCode = 500;
 
   assert.equal(describeError(error), "[Error] status=500");
