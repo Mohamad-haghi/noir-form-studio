@@ -503,6 +503,33 @@ try {
   assert.equal(completed.status, 200, "A finished booking may be marked completed");
   assert.equal((await completed.json()).booking.status, "completed");
 
+  const anonymizedBooking = await sql`
+    SELECT customer_name AS "customerName", customer_phone AS "customerPhone",
+      customer_note AS "customerNote", request_hash AS "requestHash",
+      starts_at_utc AS "startsAt", ends_at_utc AS "endsAt"
+    FROM bookings WHERE id = ${completeId}
+  `;
+  assert.equal(anonymizedBooking[0].customerName, "اطلاعات حذف شده", "Completed booking must not retain customer name");
+  assert.equal(anonymizedBooking[0].customerPhone, "", "Completed booking must not retain customer phone");
+  assert.equal(anonymizedBooking[0].customerNote, "", "Completed booking must not retain customer note");
+  assert.equal(anonymizedBooking[0].requestHash, "anonymized", "Completed booking must not retain a payload-derived hash of personal data");
+  assert.ok(anonymizedBooking[0].startsAt && anonymizedBooking[0].endsAt, "Non-personal schedule data must remain available");
+
+  const completedListResponse = await fetch(new URL("/api/admin/bookings?status=completed", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(completedListResponse.status, 200, "Operators must still be able to view completed bookings");
+  const completedList = (await completedListResponse.json()).bookings;
+  const completedListItem = completedList.find((booking) => booking.id === completeId);
+  assert.ok(completedListItem, "Completed booking must remain in the operational list");
+  assert.equal(completedListItem.customerName, "اطلاعات حذف شده");
+  assert.equal(completedListItem.customerPhone, "");
+  assert.equal(completedListItem.customerNote, "");
+
+  const repeatedComplete = await mutateBooking(completeId, "complete");
+  assert.equal(repeatedComplete.status, 200, "Repeating completion must remain idempotent");
+  assert.equal((await repeatedComplete.json()).booking.changed, false);
+
   const lifecycleAudit = await sql`
     SELECT COUNT(*)::int AS count FROM admin_audit_events
     WHERE entity_type = 'booking' AND entity_id IN (${cancelId}, ${noShowId}, ${completeId})
