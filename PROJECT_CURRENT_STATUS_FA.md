@@ -21,7 +21,7 @@
 
 - مخزن: `Mohamad-haghi/noir-form-studio`
 - شاخه اصلی: `main`
-- آخرین commit کد/عملکردی تأییدشده: `d85e6cf131eb44722a057f39753ea567c1bcc6ba` (ادغام PR #101).
+- آخرین commit کد/عملکردی تأییدشده: `d794cd403ae334cf5e4aa2aede95e7d086bb49ae` (ادغام PR #102).
 - PRهای اخیر ادغام‌شده:
   - [PR #92](https://github.com/Mohamad-haghi/noir-form-studio/pull/92): جلوگیری از deadlock در تغییر هم‌زمان حساب‌های مدیریتی.
   - [PR #93](https://github.com/Mohamad-haghi/noir-form-studio/pull/93): API فقط‌خواندنی و owner-only برای سوابق امنیتی.
@@ -34,7 +34,8 @@
 - [PR #99](https://github.com/Mohamad-haghi/noir-form-studio/pull/99) با روش squash ادغام شد؛ سند وضعیت جاری، نتیجه PR #98 و commit اصلی را به‌روزرسانی می‌کند. Application CI روی PR #99 با run ID `51047909057` و نتیجه `success` پایان یافت.
 - [PR #100](https://github.com/Mohamad-haghi/noir-form-studio/pull/100) با روش squash ادغام شد: راهنمای فارسی Staging/Deployment و متغیرهای محیطی، secrets، provisioning امن، backup/restore و go-live gates اضافه شد. Application CI run `51049323826` (run #909) با نتیجه `success` پایان یافت؛ merge commit: `fa0c8b3fdc332f49b71c1d74261bc12f15772ef3`.
 - [PR #101](https://github.com/Mohamad-haghi/noir-form-studio/pull/101) با روش squash ادغام شد: شماره شخصی امید از contact عمومی مجموعه حذف شد، لینک‌های عمومی به فهرست آرایشگران هدایت شدند، پیشوند کد پیگیری رزرو/لغو از `NF` به `HS` هماهنگ شد و date picker با سقف ۲۰ روزه سرور منطبق شد. Application CI run `51050385231` (run #917) با نتیجه `success` پایان یافت؛ همه مراحل از جمله تست API رزرو/لغو و PostgreSQL backup/restore موفق شدند. merge commit: `d85e6cf131eb44722a057f39753ea567c1bcc6ba`.
-- هیچ استقرار یا انتشار پس از این ادغام‌ها انجام نشده است. موفقیت CI شاخه PR به معنی تست پس از استقرار یا انتشار Production نیست.
+- [PR #102](https://github.com/Mohamad-haghi/noir-form-studio/pull/102) با روش squash ادغام شد: دکمه تماس شناور موبایل به فهرست آرایشگران هدایت شد، عنوان قدیمی پنجره رزرو به HAGHI STUDIO تغییر کرد و متن‌های راهنمای لغو/خطا به تماس با آرایشگر منتخب اصلاح شدند. Application CI run `51051042903` (run #920) با نتیجه `success` پایان یافت؛ همه مراحل از جمله Node/PostgreSQL smoke tests و backup/restore موفق شدند. merge commit: `d794cd403ae334cf5e4aa2aede95e7d086bb49ae`. CI شاخه اصلی پس از ادغام نیز با run `51051361359` (run #921) موفق شد.
+- هیچ استقرار یا انتشار پس از این ادغام‌ها انجام نشده است. موفقیت CI شاخه PR یا main به معنی تست پس از استقرار یا انتشار Production نیست.
 
 ## وضعیت قابلیت‌ها
 
