@@ -38,6 +38,9 @@
 - [PR #103](https://github.com/Mohamad-haghi/noir-form-studio/pull/103) با روش squash ادغام شد: مقدار امن `PUBLIC_BOOKING_ENABLED=false` به `.env.example` افزوده شد و این سند وضعیت به‌روز شد. Application CI run `51051686583` (run #922) با نتیجه `success` پایان یافت.
 - [PR #104](https://github.com/Mohamad-haghi/noir-form-studio/pull/104) با روش squash ادغام شد: CTA اصلی Hero و CTA بخش تماس به فهرست آرایشگران هدایت شدند تا هیچ لینک تماس خالی باقی نماند. Application CI run `51052221701` (run #926) با نتیجه `success` پایان یافت؛ همه ۱۸ مرحله از جمله تست API و PostgreSQL backup/restore موفق شدند. merge commit: `8b699ab59bdf3f7590755454750922418dd866ae`.
 - [PR #105](https://github.com/Mohamad-haghi/noir-form-studio/pull/105) با روش squash ادغام شد: ثبت وضعیت PRهای #103 و #104 و اتصال لوگوی HAGHI STUDIO در Header/Footer با تأکید بر تعویق بازبینی بصری. commit مرجع این مرحله: `332ab1c34b833964a96f543c11cb9f5d2b671ced`.
+- [PR #106](https://github.com/Mohamad-haghi/noir-form-studio/pull/106) راهنمای مرجع `AGENTS.md` را اضافه می‌کند و README، این سند و Runbook را با تصمیم‌های جدید مالک هماهنگ می‌کند. آخرین commit شاخه PR: `2ff9c37f2ec1bf9c8b3658b2f530300f62a3be95`؛ CI آخرین commit در حال اجراست.
+- [PR #107](https://github.com/Mohamad-haghi/noir-form-studio/pull/107) هنگام تکمیل رزرو، نام/شماره/یادداشت مشتری و hash مشتق‌شده از payload را در همان transaction حذف/ناشناس می‌کند و تست یکپارچه را پوشش می‌دهد. CI run `51140983110` با نتیجه `success` پایان یافت. این PR هنوز merge نشده است.
+- **محدودیت Merge:** GitHub App مربوط به Cloudflare Workers به مخزن متصل است؛ check آن روی PRها build می‌زند و توضیح رسمی App اعلام می‌کند merge PR می‌تواند Deploy خودکار Cloudflare را آغاز کند. تا تصمیم صریح مالک درباره ایمن‌سازی/تغییر این اتصال یا مجوز Deploy، PRها را merge نکنید؛ Worker قدیمی نباید تغییر کند.
 - هیچ استقرار یا انتشار پس از این ادغام‌ها انجام نشده است. موفقیت CI شاخه PR یا main به معنی تست پس از استقرار یا انتشار Production نیست.
 
 ## وضعیت قابلیت‌ها
