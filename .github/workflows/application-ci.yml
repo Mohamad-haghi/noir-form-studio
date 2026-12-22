@@ -164,5 +164,56 @@ jobs:
           node scripts/test-booking-api.mjs
           bun scripts/test-admin-auth-api.mjs
           bun scripts/test-admin-bootstrap.mjs
+
+      - name: Verify PostgreSQL backup and restore on disposable CI database
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          backup_file="$RUNNER_TEMP/haghi-studio-ci-backup.dump"
+          restore_db="noir_form_restore_test"
+
+          cleanup() {
+            docker exec "$POSTGRES_CONTAINER_ID" dropdb -U noir --if-exists "$restore_db" >/dev/null 2>&1 || true
+            rm -f "$backup_file"
+          }
+          trap cleanup EXIT
+
+          docker exec "$POSTGRES_CONTAINER_ID" dropdb -U noir --if-exists "$restore_db"
+          docker exec "$POSTGRES_CONTAINER_ID" createdb -U noir --template=template0 "$restore_db"
+
+          docker exec "$POSTGRES_CONTAINER_ID" pg_dump -U noir -d noir_form_test --format=custom --no-owner --no-acl > "$backup_file"
+          test -s "$backup_file"
+
+          docker exec -i "$POSTGRES_CONTAINER_ID" pg_restore --exit-on-error --no-owner --no-acl -U noir -d "$restore_db" - < "$backup_file"
+
+          snapshot_query="SELECT
+            (SELECT count(*) FROM schema_migrations) || ':' ||
+            (SELECT count(*) FROM barbers) || ':' ||
+            (SELECT count(*) FROM barber_contacts) || ':' ||
+            (SELECT count(*) FROM services) || ':' ||
+            (SELECT count(*) FROM barber_services) || ':' ||
+            (SELECT count(*) FROM barber_working_hours) || ':' ||
+            (SELECT count(*) FROM schedule_exceptions) || ':' ||
+            (SELECT count(*) FROM bookings) || ':' ||
+            (SELECT count(*) FROM booking_services) || ':' ||
+            (SELECT count(*) FROM booking_slot_claims) || ':' ||
+            (SELECT count(*) FROM booking_rate_limits) || ':' ||
+            (SELECT count(*) FROM admin_users) || ':' ||
+            (SELECT count(*) FROM admin_sessions) || ':' ||
+            (SELECT count(*) FROM admin_login_attempts) || ':' ||
+            (SELECT count(*) FROM admin_audit_events) || ':' ||
+            (SELECT count(*) FROM admin_mfa_recovery_codes);"
+
+          source_snapshot=$(docker exec "$POSTGRES_CONTAINER_ID" psql -X -U noir -d noir_form_test -At -v ON_ERROR_STOP=1 -c "$snapshot_query")
+          restored_snapshot=$(docker exec "$POSTGRES_CONTAINER_ID" psql -X -U noir -d "$restore_db" -At -v ON_ERROR_STOP=1 -c "$snapshot_query")
+
+          if [ "$source_snapshot" != "$restored_snapshot" ]; then
+            echo "Backup/restore verification failed: table row counts differ."
+            exit 1
+          fi
+
+          echo "PostgreSQL custom-format backup restored successfully; all application table row counts match."
           node --check scripts/bootstrap-owner-admin.mjs
           node --check scripts/create-barber-admin.mjs
