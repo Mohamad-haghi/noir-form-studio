@@ -21,7 +21,7 @@
 
 - مخزن: `Mohamad-haghi/noir-form-studio`
 - شاخه اصلی: `main`
-- آخرین commit ثبت‌شده شاخه اصلی در زمان ایجاد راهنمای ادامه: `332ab1c34b833964a96f543c11cb9f5d2b671ced` (ادغام PR #105). پیش از ادامه، SHA زنده main را بررسی کنید.
+- commit مبنای قدیمی پیش از راهنمای ادامه: `332ab1c34b833964a96f543c11cb9f5d2b671ced` (ادغام PR #105). پس از ادغام PRهای #107 و #106، SHA شاخه اصلی به `888e372663aebf96ff91e9cfa23777c5775779fb` رسیده است؛ پیش از ادامه، SHA زنده main را بررسی کنید.
 - PRهای اخیر ادغام‌شده:
   - [PR #92](https://github.com/Mohamad-haghi/noir-form-studio/pull/92): جلوگیری از deadlock در تغییر هم‌زمان حساب‌های مدیریتی.
   - [PR #93](https://github.com/Mohamad-haghi/noir-form-studio/pull/93): API فقط‌خواندنی و owner-only برای سوابق امنیتی.
@@ -38,10 +38,10 @@
 - [PR #103](https://github.com/Mohamad-haghi/noir-form-studio/pull/103) با روش squash ادغام شد: مقدار امن `PUBLIC_BOOKING_ENABLED=false` به `.env.example` افزوده شد و این سند وضعیت به‌روز شد. Application CI run `51051686583` (run #922) با نتیجه `success` پایان یافت.
 - [PR #104](https://github.com/Mohamad-haghi/noir-form-studio/pull/104) با روش squash ادغام شد: CTA اصلی Hero و CTA بخش تماس به فهرست آرایشگران هدایت شدند تا هیچ لینک تماس خالی باقی نماند. Application CI run `51052221701` (run #926) با نتیجه `success` پایان یافت؛ همه ۱۸ مرحله از جمله تست API و PostgreSQL backup/restore موفق شدند. merge commit: `8b699ab59bdf3f7590755454750922418dd866ae`.
 - [PR #105](https://github.com/Mohamad-haghi/noir-form-studio/pull/105) با روش squash ادغام شد: ثبت وضعیت PRهای #103 و #104 و اتصال لوگوی HAGHI STUDIO در Header/Footer با تأکید بر تعویق بازبینی بصری. commit مرجع این مرحله: `332ab1c34b833964a96f543c11cb9f5d2b671ced`.
-- [PR #106](https://github.com/Mohamad-haghi/noir-form-studio/pull/106) راهنمای مرجع `AGENTS.md` را اضافه می‌کند و README، این سند و Runbook را با تصمیم‌های جدید مالک هماهنگ می‌کند. پس از جداسازی Cloudflare، قاعده merge و وضعیت اتصال در همین PR به‌روزرسانی شده و CI commit جدید باید بررسی شود.
-- [PR #107](https://github.com/Mohamad-haghi/noir-form-studio/pull/107) هنگام تکمیل رزرو، نام/شماره/یادداشت مشتری و hash مشتق‌شده از payload را در همان transaction حذف/ناشناس می‌کند و تست یکپارچه را پوشش می‌دهد. CI run `51140983110` با نتیجه `success` پایان یافت. این PR هنوز merge نشده است.
+- [PR #107](https://github.com/Mohamad-haghi/noir-form-studio/pull/107) هنگام تکمیل رزرو، نام/شماره/یادداشت مشتری و hash مشتق‌شده از payload را در همان transaction حذف/ناشناس می‌کند و تست یکپارچه را پوشش می‌دهد. CI run `51140983110` با نتیجه `success` پایان یافت؛ با روش squash ادغام شد و merge commit آن `1ae4732310a0f9bbf674a4ca5e9463a509bc0257` است.
+- [PR #106](https://github.com/Mohamad-haghi/noir-form-studio/pull/106) راهنمای مرجع `AGENTS.md` را اضافه کرد و README، این سند و Runbook را با تصمیم‌های جدید مالک هماهنگ کرد. CI آخرین commit شاخه PR، run `51147756851`، با نتیجه `success` پایان یافت؛ با روش squash ادغام شد و merge commit آن `888e372663aebf96ff91e9cfa23777c5775779fb` است. اکنون `AGENTS.md` در `main` قرار دارد و نقطه شروع الزامی عامل‌های بعدی است.
 - **Cloudflare Builds — اتصال خودکار جدا شده:** در ۲۲ دسامبر ۲۰۲۶ با مجوز مالک، Build configuration مربوط به Worker `noir-form-studio` حذف شد؛ در نتیجه تنظیمات Build، Triggerهای شاخه‌های اصلی/غیر اصلی و پیوند مخزن از Cloudflare Workers Builds برداشته شدند. بررسی مجدد API نشان داد Build configuration دیگر وجود ندارد (404)، اما Worker با همان نام، tag و مشخصات قبلی همچنان موجود است. هیچ Worker، Route، نسخه مستقرشده یا دامنه‌ای تغییر/Deploy نشده است. لاگ دو Build قبلی نشان داد فرمان پایانی صرفاً `echo` بوده و انتشار واقعی اجرا نشده است. Worker قدیمی را تغییر ندهید یا دوباره به Git متصل نکنید، مگر با مجوز تازه مالک.
-- هیچ استقرار یا انتشار پس از این ادغام‌ها انجام نشده است. موفقیت CI شاخه PR یا main به معنی تست پس از استقرار یا انتشار Production نیست.
+- پس از ادغام PRهای #107 و #106 هیچ Deploy یا انتشار Production انجام نشده است. پس از حذف Build configuration، checkهای جدید PR #106 فقط از GitHub Actions بودند و check جدید Cloudflare ایجاد نشد. اجرای CI شاخه main پس از آخرین merge در زمان ثبت این سند در وضعیت queued است؛ نتیجه نهایی آن را پیش از ادعای سبز بودن main بررسی کنید. موفقیت CI به معنی تست پس از استقرار یا انتشار Production نیست.
 
 ## وضعیت قابلیت‌ها
 
