@@ -67,6 +67,9 @@ jobs:
       - name: Security response header unit tests
         run: bun scripts/test-security-headers.mjs
 
+      - name: CSP-safe SSR error page tests
+        run: bun scripts/test-error-page.mjs
+
       - name: TypeScript typecheck
         run: bun run typecheck
 
