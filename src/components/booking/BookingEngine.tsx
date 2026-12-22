@@ -64,7 +64,7 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
   const [notice, setNotice] = useState("");
 
   const today = tehranToday();
-  const maxDate = addDays(today, 30);
+  const maxDate = addDays(today, 20);
   const availableServices = useMemo(
     () => services.filter((service) => service.barberIds.includes(barberId)),
     [barberId],
@@ -240,7 +240,7 @@ export function BookingEngine({ enabled = false }: { enabled?: boolean }) {
           <legend className="mb-3 text-sm font-semibold">۳. انتخاب تاریخ</legend>
           <div className="max-w-xs">
             <input type="date" required min={today} max={maxDate} value={date} onChange={(event) => setDate(event.target.value)} className="h-12 w-full border border-border bg-background px-3 text-left" dir="ltr" />
-            <p className="mt-2 text-xs text-muted-foreground">تاریخ‌ها بر اساس ساعت مشهد محاسبه می‌شوند؛ امکان انتخاب تا ۳۰ روز آینده وجود دارد.</p>
+            <p className="mt-2 text-xs text-muted-foreground">تاریخ‌ها بر اساس ساعت مشهد محاسبه می‌شوند؛ امکان انتخاب تا ۲۰ روز آینده وجود دارد.</p>
           </div>
         </fieldset>
 
