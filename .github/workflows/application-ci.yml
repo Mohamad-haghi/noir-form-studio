@@ -70,6 +70,9 @@ jobs:
       - name: CSP-safe SSR error page tests
         run: bun scripts/test-error-page.mjs
 
+      - name: Server error log redaction tests
+        run: bun scripts/test-error-log-redaction.mjs
+
       - name: TypeScript typecheck
         run: bun run typecheck
 
