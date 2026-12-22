@@ -17,4 +17,4 @@ Upload the approved salon logo artwork into this directory.
 4. Do not upload screenshots, mockups, or images containing several logo options unless they are explicitly labeled as references.
 5. Keep the existing `public/favicon.ico` until a separately prepared favicon has been reviewed and approved.
 
-The website integration should use the approved asset from this folder after the logo has been visually inspected. Do not treat an uploaded file as approval to publish or deploy the website.
+Current technical integration: `Header.tsx` (desktop and mobile navigation) and `Footer.tsx` use `/brand/haghi-studio-logo.JPG` as uploaded. This wiring is technical only; no visual review has been performed. Defer visual assessment to the single final visual review after technical completion. Do not rename, convert, or replace the original asset without approval. Uploading or wiring the logo does not authorize publishing or deploying the website.
