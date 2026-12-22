@@ -589,6 +589,42 @@ try {
   });
   assert.equal(barberUsersResponse.status, 403, "Barber operators must not list administrative accounts");
 
+  const unauthorizedAudit = await fetch(new URL("/api/admin/audit", origin));
+  assert.equal(unauthorizedAudit.status, 401, "Audit history must reject unauthenticated requests");
+  const operatorAudit = await fetch(new URL("/api/admin/audit", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(operatorAudit.status, 403, "Barber operators must not read administrative audit history");
+  const invalidAuditLimit = await fetch(new URL("/api/admin/audit?limit=101", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(invalidAuditLimit.status, 400, "Audit page size must be bounded");
+  const invalidAuditCursor = await fetch(new URL("/api/admin/audit?before=not-a-date&beforeId=not-a-uuid", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(invalidAuditCursor.status, 400, "Audit pagination cursor must be validated");
+  const auditPage = await fetch(new URL("/api/admin/audit?limit=1", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(auditPage.status, 200, "Owners must be able to read audit history");
+  assert.equal(auditPage.headers.get("cache-control"), "no-store");
+  const auditPayload = await auditPage.json();
+  assert.equal(auditPayload.events.length, 1);
+  assert.equal(auditPayload.pagination.limit, 1);
+  assert.equal(auditPayload.pagination.hasMore, true, "Audit history must expose a next page when older events exist");
+  assert.ok(auditPayload.pagination.nextCursor);
+  assert.ok(!JSON.stringify(auditPayload).match(/password|token_hash|csrf|mfa_secret|recovery_code_hash/i), "Audit API must not expose credentials or secret material");
+  const nextAuditPage = await fetch(new URL(
+    "/api/admin/audit?limit=1&before=" +
+      encodeURIComponent(auditPayload.pagination.nextCursor.before) +
+      "&beforeId=" + encodeURIComponent(auditPayload.pagination.nextCursor.beforeId),
+    origin,
+  ), { headers: { cookie: cookieHeader(ownerCookies) } });
+  assert.equal(nextAuditPage.status, 200, "A valid audit cursor must load the next page");
+  const nextAuditPayload = await nextAuditPage.json();
+  assert.equal(nextAuditPayload.events.length, 1);
+  assert.notEqual(nextAuditPayload.events[0].id, auditPayload.events[0].id, "Audit pagination must not repeat the previous event");
+
   async function updateAdminUser(targetId, isActive) {
     return fetch(new URL("/api/admin/users", origin), {
       method: "PATCH",
