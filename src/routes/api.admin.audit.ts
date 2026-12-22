@@ -17,7 +17,7 @@ function parseQuery(request: Request) {
     if (!["limit", "before", "beforeId"].includes(key)) return null;
   }
   const limitText = params.get("limit") ?? "50";
-  if (!/^(?:[1-9]\\d?|100)$/.test(limitText)) return null;
+  if (!/^(?:[1-9]\d?|100)$/.test(limitText)) return null;
   const before = params.get("before");
   const beforeId = params.get("beforeId");
   if ((before === null) !== (beforeId === null)) return null;
