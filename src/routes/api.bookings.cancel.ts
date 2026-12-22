@@ -6,7 +6,7 @@ import { isPublicBookingEnabled } from "@/lib/booking/feature-flags.server";
 
 const MAX_BODY_BYTES = 4096;
 const cancellationSchema = z.object({
-  bookingReference: z.string().trim().toUpperCase().regex(/^NF-\d{8}-[A-F0-9]{6}$/),
+  bookingReference: z.string().trim().toUpperCase().regex(/^HS-\d{8}-[A-F0-9]{6}$/),
   customerPhone: z.string().trim().min(8).max(24),
 }).strict();
 

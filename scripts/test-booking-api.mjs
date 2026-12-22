@@ -72,7 +72,7 @@ async function createCancellationFixture(startOffsetHours, customerPhone) {
   const localDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(startsAt).replaceAll("-", "");
-  const reference = `NF-${localDate}-${randomUUID().replaceAll("-", "").slice(0, 6).toUpperCase()}`;
+  const reference = `HS-${localDate}-${randomUUID().replaceAll("-", "").slice(0, 6).toUpperCase()}`;
   const normalizedPhone = "+989353334444";
   const idempotencyKey = randomUUID();
   await sql`
@@ -143,7 +143,7 @@ async function assertRequestGuards() {
   assertNoStore(oversized, "oversized request responses");
 
   const cancellationEndpoint = endpoint + "/cancel";
-  const cancellationPayload = JSON.stringify({ bookingReference: "NF-20261221-ABC123", customerPhone: "09351112222" });
+  const cancellationPayload = JSON.stringify({ bookingReference: "HS-20261221-ABC123", customerPhone: "09351112222" });
   const cancellationCrossOrigin = await fetch(cancellationEndpoint, {
     method: "POST",
     headers: { origin: "https://attacker.example", "content-type": "application/json" },
@@ -169,7 +169,7 @@ async function assertRequestGuards() {
   const cancellationOversized = await fetch(cancellationEndpoint, {
     method: "POST",
     headers: { origin: baseUrl, "content-type": "application/json" },
-    body: JSON.stringify({ bookingReference: "NF-20261221-ABC123", customerPhone: "0".repeat(5000) }),
+    body: JSON.stringify({ bookingReference: "HS-20261221-ABC123", customerPhone: "0".repeat(5000) }),
   });
   assert.equal(cancellationOversized.status, 413, "oversized cancellation requests must be rejected");
 }
@@ -293,12 +293,12 @@ try {
   const cancellationRatePhoneHash = createHmac("sha256", rateLimitSecret).update("+989355556666").digest("hex");
   for (let index = 0; index < 10; index += 1) {
     const response = await postCancellation(
-      `NF-20261221-${String(index).padStart(6, "0")}`,
+      `HS-20261221-${String(index).padStart(6, "0")}`,
       cancellationRatePhone,
     );
     assert.equal(response.status, 404, "Unknown references should not reveal booking data");
   }
-  const cancellationRateLimited = await postCancellation("NF-20261221-ABCDEF", cancellationRatePhone);
+  const cancellationRateLimited = await postCancellation("HS-20261221-ABCDEF", cancellationRatePhone);
   assert.equal(cancellationRateLimited.status, 429, "Cancellation requests must share the phone rate limit");
 
   const cancellationAudit = await sql`
