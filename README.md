@@ -63,6 +63,8 @@
 - PROJECT_EXECUTION_PLAN_FA.md — نقشه اجرایی و وضعیت پروژه
 - BACKEND_BOOKING_ARCHITECTURE_FA.md — معماری رزرو و Backend
 - SERVICE_CATALOG_PROPOSAL_FA.md — کاتالوگ پایه خدمات
+- STAGING_DEPLOYMENT_RUNBOOK_FA.md — راهنمای آماده‌سازی Staging، استقرار، secretها و معیارهای عبور به Production
+- PROJECT_CURRENT_STATUS_FA.md — وضعیت جاری، موانع و محدودیت‌های بهره‌برداری
 
 ## قواعد برند
 
