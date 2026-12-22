@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 
 const captured: unknown[][] = [];
 const originalConsoleError = console.error;
+const originalConsoleLog = console.log;
 console.error = (...args: unknown[]) => captured.push(args);
 
 try {
@@ -29,8 +30,7 @@ try {
   assert.ok(!serialized.includes("password="), "Logs must not contain nested cause messages");
   assert.ok(!serialized.includes("at "), "Logs must not contain stack traces");
 
-  console.log = originalConsoleError;
-  originalConsoleError("Server error log redaction checks passed.");
+  originalConsoleLog("Server error log redaction checks passed.");
 } finally {
   console.error = originalConsoleError;
 }
