@@ -78,7 +78,7 @@ export function Hero() {
           </p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button size="lg" asChild>
-              <a href={business.phoneHref}>تماس برای هماهنگی نوبت</a>
+              <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
             </Button>
             <Button size="lg" variant="outline" asChild>
               <a href="#studio">درباره مجموعه</a>
