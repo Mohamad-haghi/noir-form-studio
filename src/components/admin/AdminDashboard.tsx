@@ -17,9 +17,14 @@ type ScheduleException = {
   id: string; barberId: string | null; barberName: string; startsAt: string; endsAt: string; reason: string;
 };
 type CalendarData = { bookings: Booking[]; workingHours: WorkingHour[]; exceptions: ScheduleException[] };
+type AuditEvent = {
+  id: string; actorId: string | null; actorUsername: string | null; actorRole: string | null;
+  action: string; entityType: string | null; entityId: string | null; createdAt: string;
+};
+type AuditCursor = { before: string; beforeId: string };
 type ScheduleData = { workingHours: WorkingHour[]; exceptions: ScheduleException[] };
 type AdminAccount = { id: string; username: string; role: "owner_admin" | "barber_operator"; barberId: string | null; barberName: string | null; isActive: boolean; createdAt: string; lastLoginAt: string | null; mfaEnrolled: boolean };
-type Tab = "overview" | "bookings" | "calendar" | "services" | "schedule" | "users";
+type Tab = "overview" | "bookings" | "calendar" | "services" | "schedule" | "users" | "audit";
 
 const weekdayNames = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
 const statusNames: Record<Booking["status"], string> = {
@@ -31,7 +36,7 @@ const statusStyles: Record<Booking["status"], string> = {
 };
 const tabNames: Record<Tab, string> = {
   overview: "نمای کلی", bookings: "نوبت‌ها", calendar: "تقویم مشترک",
-  services: "خدمات", schedule: "ساعات کاری", users: "حساب‌های مدیریت",
+  services: "خدمات", schedule: "ساعات کاری", users: "حساب‌های مدیریت", audit: "سوابق امنیتی",
 };
 
 function tehranDate(offsetDays = 0) {
@@ -104,6 +109,9 @@ export function AdminDashboard() {
   const [services, setServices] = useState<Service[]>([]);
   const [schedule, setSchedule] = useState<ScheduleData | null>(null);
   const [adminUsers, setAdminUsers] = useState<AdminAccount[]>([]);
+  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
+  const [auditCursor, setAuditCursor] = useState<AuditCursor | null>(null);
+  const [auditHasMore, setAuditHasMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -166,6 +174,27 @@ export function AdminDashboard() {
     }
   }, [api, bookingFrom, bookingTo, bookingStatus]);
 
+  const loadAudit = useCallback(async (cursor?: AuditCursor | null) => {
+    setBusy(true);
+    setError("");
+    try {
+      const params = new URLSearchParams({ limit: "50" });
+      if (cursor) {
+        params.set("before", cursor.before);
+        params.set("beforeId", cursor.beforeId);
+      }
+      const result = await api(`/api/admin/audit?${params.toString()}`);
+      setAuditEvents((result["events"] ?? []) as AuditEvent[]);
+      const pagination = result["pagination"] as { hasMore?: boolean; nextCursor?: AuditCursor | null } | undefined;
+      setAuditHasMore(Boolean(pagination?.hasMore));
+      setAuditCursor(pagination?.nextCursor ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "دریافت سوابق امنیتی ممکن نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }, [api]);
+
   const checkSession = useCallback(async () => {
     try {
       const result = await api("/api/admin/auth/me");
@@ -179,6 +208,9 @@ export function AdminDashboard() {
 
   useEffect(() => { void checkSession(); }, [checkSession]);
   useEffect(() => { if (user) void loadData(); }, [user, loadData]);
+  useEffect(() => {
+    if (user?.role === "owner_admin" && tab === "audit") void loadAudit();
+  }, [user, tab, loadAudit]);
 
   const todayBookings = useMemo(() => bookings.filter((booking) =>
     booking.status === "confirmed" && new Date(booking.startsAt).getTime() >= Date.now()
@@ -358,7 +390,9 @@ export function AdminDashboard() {
         </header>
 
         <nav className="no-scrollbar mt-6 flex gap-2 overflow-x-auto border-b border-border pb-3">
-          {(Object.keys(tabNames) as Tab[]).filter((key) => key !== "users" || user.role === "owner_admin").map((key) => (
+          {(Object.keys(tabNames) as Tab[]).filter((key) =>
+            (key !== "users" && key !== "audit") || user.role === "owner_admin"
+          ).map((key) => (
             <button key={key} onClick={() => setTab(key)} className={`shrink-0 px-4 py-2 text-sm transition-colors ${tab === key ? "bg-brand text-brand-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{tabNames[key]}</button>
           ))}
         </nav>
@@ -507,6 +541,42 @@ export function AdminDashboard() {
                 <button disabled={busy} className="h-11 bg-brand px-5 font-semibold text-brand-foreground sm:col-span-2">ثبت استثنا</button>
               </form>
               <div className="mt-5"><ExceptionList items={schedule?.exceptions ?? []} onDelete={deleteException} canDelete={(item) => user.role === "owner_admin" || item.barberId !== null} /></div>
+            </div>
+          </section>
+        )}
+
+        {tab === "audit" && user.role === "owner_admin" && (
+          <section className="mt-7 space-y-5">
+            <div>
+              <h2 className="text-lg font-bold">سوابق امنیتی و مدیریتی</h2>
+              <p className="mt-1 text-sm text-muted-foreground">این گزارش فقط برای مالک قابل مشاهده است و اطلاعات حساس ورود یا نشست را نمایش نمی‌دهد.</p>
+            </div>
+            <div className="overflow-x-auto border border-border">
+              <table className="w-full min-w-[760px] text-right text-sm">
+                <thead className="bg-surface text-xs text-muted-foreground">
+                  <tr>
+                    <th className="p-3">زمان</th><th className="p-3">حساب اجراکننده</th>
+                    <th className="p-3">عملیات</th><th className="p-3">نوع موجودیت</th><th className="p-3">شناسه موجودیت</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditEvents.map((event) => <tr key={event.id} className="border-t border-border">
+                    <td className="whitespace-nowrap p-3">{formatDate(event.createdAt)} · {formatTime(event.createdAt)}</td>
+                    <td className="p-3" dir="ltr">{event.actorUsername ?? "حساب حذف‌شده"}</td>
+                    <td className="p-3" dir="ltr">{event.action}</td>
+                    <td className="p-3" dir="ltr">{event.entityType ?? "—"}</td>
+                    <td className="max-w-48 truncate p-3 font-mono text-xs" dir="ltr">{event.entityId ?? "—"}</td>
+                  </tr>)}
+                  {!auditEvents.length && <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">رویدادی برای نمایش وجود ندارد.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">حداکثر ۵۰ رویداد در هر صفحه · مرتب‌سازی از جدید به قدیم</p>
+              <div className="flex gap-2">
+                <button onClick={() => void loadAudit()} disabled={busy} className="h-10 border border-border px-4 text-sm">صفحه نخست / تازه‌سازی</button>
+                <button onClick={() => auditCursor && void loadAudit(auditCursor)} disabled={busy || !auditHasMore || !auditCursor} className="h-10 border border-brand px-4 text-sm text-brand disabled:opacity-40">رویدادهای قدیمی‌تر</button>
+              </div>
             </div>
           </section>
         )}
