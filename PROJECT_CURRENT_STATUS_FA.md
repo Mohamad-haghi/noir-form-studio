@@ -4,9 +4,9 @@
 
 ## آخرین وضعیت اجرایی — ۲۳ دسامبر ۲۰۲۶
 
-آخرین همگام‌سازی: ۲۳ دسامبر ۲۰۲۶ — PR #109 و PR #110 ادغام شده‌اند. PR #110 تست مستقل `scripts/staging-smoke.mjs` و فرمان `bun run staging:smoke` را اضافه کرد؛ این تست در CI روی Node server جداگانه با `PUBLIC_BOOKING_ENABLED=false` اجرا شد و همه مراحل موفق شدند (Application CI run `51154486935`، run #953، نتیجه `success`). تست، صفحه فارسی RTL، اتصال PostgreSQL، هدرهای امنیتی و پاسخ 503 با کد `PUBLIC_BOOKING_DISABLED` برای ثبت و لغو عمومی را بررسی می‌کند. merge commit مربوط به PR #110: `9370a8deb8ccea9e79e1ef3216610ccefa817712`. این موفقیت فقط آزمون CI است؛ Staging واقعی، دیتابیس ابری و Deploy ایجاد/اجرا نشده‌اند و رزرو عمومی همچنان غیرفعال می‌ماند.
+PRهای #109 تا #111 ادغام شده‌اند. PR #110 تست مستقل `scripts/staging-smoke.mjs` و فرمان `bun run staging:smoke` را اضافه کرد. CI مربوط به PR #110 (run #953)، اجرای main پس از همگام‌سازی قبلی (run #958)، CI مربوط به PR #111 (run #959) و CI شاخه main پس از ادغام PR #111 (run #960) همگی موفق‌اند. هر دو run #959 و #960 تمام ۱۹ مرحله را با موفقیت گذرانده‌اند؛ از جمله تست Staging با رزرو عمومی خاموش و تست Backup/Restore آزمایشی PostgreSQL. PR #111 فقط Runbook را با شواهد run #958 به‌روز کرد و با commit `7234e7bb65dee61af8b0640b775a77828b8612fb` ادغام شد. این‌ها شواهد CI هستند، نه آزمون Staging واقعی.
 
-- [PR #109](https://github.com/Mohamad-haghi/noir-form-studio/pull/109) و [PR #110](https://github.com/Mohamad-haghi/noir-form-studio/pull/110) هر دو squash-merge شده‌اند. PR #110 تست smoke بسته‌بودن رزرو عمومی را در CI اضافه کرده است.
+- [PR #109](https://github.com/Mohamad-haghi/noir-form-studio/pull/109)، [PR #110](https://github.com/Mohamad-haghi/noir-form-studio/pull/110) و [PR #111](https://github.com/Mohamad-haghi/noir-form-studio/pull/111) squash-merge شده‌اند.
 - هنوز Staging واقعی یا دیتابیس مستقل ایجاد نشده؛ انتخاب Render/Neon همچنان صرفاً نامزد و نیازمند تصمیم/مجوز است. هیچ Deploy یا بازبینی بصری انجام نشده است.
 
 ## هویت و اطلاعات تأییدشده کسب‌وکار
