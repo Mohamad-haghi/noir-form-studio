@@ -18,9 +18,21 @@ export const Route = createFileRoute("/api/booking/availability")({
         }
 
         const url = new URL(request.url);
-        const barberId = url.searchParams.get("barberId") ?? "";
-        const date = url.searchParams.get("date") ?? "";
-        const rawServiceIds = url.searchParams.get("serviceIds") ?? "";
+        const params = url.searchParams;
+        const allowedParameters = new Set(["barberId", "date", "serviceIds"]);
+        const requiredParameters = ["barberId", "date", "serviceIds"];
+        const hasInvalidParameters = [...params.keys()].some(
+          (key) => !allowedParameters.has(key) || params.getAll(key).length !== 1,
+        ) || requiredParameters.some((key) => params.getAll(key).length !== 1);
+        if (hasInvalidParameters) {
+          return Response.json(
+            { error: { code: "INVALID_QUERY", message: "پارامترهای درخواست معتبر نیستند." } },
+            { status: 400, headers: { "Cache-Control": "no-store" } },
+          );
+        }
+        const barberId = params.get("barberId") ?? "";
+        const date = params.get("date") ?? "";
+        const rawServiceIds = params.get("serviceIds") ?? "";
         if (
           barberId.length > MAX_BARBER_ID_LENGTH ||
           date.length > 10 ||

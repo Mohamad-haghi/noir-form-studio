@@ -196,6 +196,9 @@ try {
     "barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + "x".repeat(65),
     "barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + "x".repeat(520),
     "barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + serviceId + "," + serviceId,
+    "barberId=vahid-haghi&barberId=omid-haghi&date=" + bookingDate + "&serviceIds=" + serviceId,
+    "barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + serviceId + "&serviceIds=" + serviceId,
+    "barberId=vahid-haghi&date=" + bookingDate + "&serviceIds=" + serviceId + "&unexpected=1",
   ];
   for (const query of invalidAvailabilityQueries) {
     const invalidResponse = await fetch(baseUrl + "/api/booking/availability?" + query);
