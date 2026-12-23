@@ -68,16 +68,18 @@
 
 ## 5. وضعیت پایه‌ای که نباید از نو ساخته شود
 
-در baseline ثبت‌شده پس از PR #108 (۲۲ دسامبر ۲۰۲۶):
+در baseline ثبت‌شده پس از PR #110 (۲۳ دسامبر ۲۰۲۶):
+
+آخرین همگام‌سازی: ۲۳ دسامبر ۲۰۲۶ — PR #109 و PR #110 ادغام شده‌اند. PR #110 تست مستقل `scripts/staging-smoke.mjs` و فرمان `bun run staging:smoke` را اضافه کرد؛ این تست در CI روی Node server جداگانه با `PUBLIC_BOOKING_ENABLED=false` اجرا شد و همه مراحل موفق شدند (Application CI run `51154486935`، run #953، نتیجه `success`). تست، صفحه فارسی RTL، اتصال PostgreSQL، هدرهای امنیتی و پاسخ 503 با کد `PUBLIC_BOOKING_DISABLED` برای ثبت و لغو عمومی را بررسی می‌کند. merge commit مربوط به PR #110: `9370a8deb8ccea9e79e1ef3216610ccefa817712`. این موفقیت فقط آزمون CI است؛ Staging واقعی، دیتابیس ابری و Deploy ایجاد/اجرا نشده‌اند و رزرو عمومی همچنان غیرفعال می‌ماند.
 - برنامه با React، TypeScript، Vite، TanStack Start و خروجی Node.js/Nitro ساخته می‌شود.
 - PostgreSQL، migration و seed وجود دارد.
 - منطق رزرو، availability، تراکنش، idempotency، جلوگیری از double booking و لغو مشتری پیاده‌سازی شده‌اند.
 - احراز هویت مدیریت، MFA، نشست‌ها، نقش مالک و نقش عملیاتی مشترک وجود دارند.
 - پنل مدیریت و APIهای رزرو، تقویم، ساعات، خدمات، حساب‌ها و سوابق امنیتی وجود دارند.
-- CI شامل typecheck، lint، build، migration/seed، تست‌های PostgreSQL و تست CI-only مربوط به Backup/Restore است.
+- CI شامل typecheck، lint، build، migration/seed، تست‌های PostgreSQL، تست CI-only مربوط به Backup/Restore و تست مستقل Staging با `PUBLIC_BOOKING_ENABLED=false` است. اسکریپت قابل اجرای دستی `bun run staging:smoke` نیز برای origin واقعی HTTPS یا localhost وجود دارد.
 - لوگوی HAGHI STUDIO در Header و Footer متصل شده، اما بازبینی بصری نشده است.
 - راهنمای `AGENTS.md` در PR #106 وارد `main` شده است؛ ناشناس‌سازی داده‌های شخصی رزروهای تکمیل‌شده در PR #107 پیاده و تست شده است؛ سند وضعیت در PR #108 به‌روز شده است.
-- SHA شاخه اصلی پس از PR #108 برابر `6518daad8d2db62bce741a957bb0be00f54d82cc` است؛ CI شاخه اصلی روی همین commit با run `51152947013` موفق شده است. پیش از هر کار SHA زنده main و آخرین CI را دوباره بررسی کنید.
+- PR #109 اسناد وضعیت را پس از PR #108 همگام کرد؛ PR #110 تست مستقل Staging را افزود. merge commit PR #110 برابر `9370a8deb8ccea9e79e1ef3216610ccefa817712` است. Application CI روی PR #110 با run `51154486935` (run #953) و تمام مراحل از جمله `Staging smoke test with public booking disabled` موفق شد. پیش از هر کار SHA زنده main و آخرین CI را دوباره بررسی کنید.
 - CI موفق، به معنی آزمون روی محیط مستقرشده نیست. هنوز Staging/Production معتبر با دیتابیس واقعی ساخته و آزمایش نشده است.
 - Worker قدیمی Cloudflare نسخه برنامه جدید محسوب نمی‌شود.
 
@@ -91,6 +93,7 @@
 - اسناد قدیمی متعارض را فقط در حد لازم اصلاح/علامت‌گذاری کنید؛ تاریخچه را بی‌دلیل بازنویسی نکنید.
 
 ### مرحله B — مسیر اجرای Node.js و Staging بدون هزینه
+- تست smoke مستقل در `scripts/staging-smoke.mjs` اضافه شده است. برای اجرای دستی پس از آماده‌شدن محیط، `STAGING_BASE_URL=https://<staging-origin> bun run staging:smoke` اجرا شود؛ HTTP فقط برای `localhost`، `127.0.0.1` و `::1` پذیرفته می‌شود. تست GET صفحه اصلی و health و POST خالی به endpointهای ثبت/لغو می‌فرستد؛ هیچ رزروی ایجاد نمی‌کند و انتظار دارد رزرو عمومی خاموش باشد.
 **یافته فعلی بررسی گزینه‌ها (۲۲ دسامبر ۲۰۲۶؛ فقط نامزد آزمایشی، هنوز انتخاب/ایجاد/تأیید نشده):**
 - نامزد مناسب برای آزمون کم‌ترافیک: Render Free Web Service برای Node.js + Neon Free برای PostgreSQL مستقل.
 - Render Free برای Production مناسب نیست: پس از ۱۵ دقیقه بی‌ترافیکی sleep می‌شود و بیدارشدن حدود یک دقیقه طول می‌کشد؛ فایل‌سیستم محلی ماندگار نیست، SSH و jobهای یک‌باره ندارد و ممکن است سرویس restart شود. سهمیه ۷۵۰ ساعت ماهانه برای یک سرویس کافی است. [محدودیت‌های رسمی Render Free](https://render.com/docs/free)
