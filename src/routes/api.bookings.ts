@@ -21,7 +21,7 @@ const bookingRequestSchema = z.object({
   customerName: z.string().trim().min(2).max(100),
   customerPhone: z.string().trim().min(8).max(24),
   customerNote: z.string().trim().max(500).optional().default(""),
-});
+}).strict();
 
 function getTrustedPublicOrigin(): string | null {
   const configured = process.env["APP_PUBLIC_ORIGIN"];
