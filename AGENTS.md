@@ -68,9 +68,9 @@
 
 ## 5. وضعیت پایه‌ای که نباید از نو ساخته شود
 
-در baseline ثبت‌شده پس از PR #112 و CI شاخه main شماره #962 (۲۳ دسامبر ۲۰۲۶):
+در baseline به‌روز‌شده پس از PR #116 و CI شاخه main شماره #978 (۲۳ دسامبر ۲۰۲۶):
 
-آخرین همگام‌سازی: PRهای #109 تا #112 ادغام شده‌اند. PR #110 تست مستقل `scripts/staging-smoke.mjs` و فرمان `bun run staging:smoke` را اضافه کرد. CI مربوط به PR #110 (run #953)، اجرای main پس از همگام‌سازی قبلی (run #958)، CI مربوط به PR #111 (run #959)، CI شاخه main پس از PR #111 (run #960)، CI مربوط به PR #112 (run #961) و CI شاخه main پس از ادغام PR #112 (run #962) همگی با نتیجه `success` پایان یافته‌اند. اجراهای #959، #960، #961 و #962 هرکدام ۱۹ مرحله موفق، از جمله Staging smoke با رزرو عمومی خاموش و PostgreSQL backup/restore آزمایشی داشتند. PR #112 فقط چهار سند راهنما/وضعیت را همگام کرد؛ merge commit آن `e227d2602bb4baa8c587dcc6f1c145a87dd536d5` است. این شواهد صرفاً CI هستند؛ Staging واقعی، دیتابیس ابری و Deploy ایجاد/اجرا نشده‌اند و رزرو عمومی همچنان غیرفعال می‌ماند.
+آخرین همگام‌سازی: PRهای #114 تا #116 نیز ادغام شده‌اند. PR #114 اعتبارسنجی query پارامترهای availability را سخت‌گیرانه کرد؛ PR #115 فیلدهای ناشناخته در JSON ثبت رزرو را رد می‌کند؛ PR #116 تست regression برای رد فیلد ناشناخته در درخواست لغو رزرو اضافه کرد. CI مربوط به PR #116 با run #977 و CI شاخه main پس از ادغام با run #978، هر دو تمام ۱۹ مرحله را با نتیجه `success` گذراندند. merge commit فعلی `f63522e1b97cd166f00e8744b4299db3c08b0861` است. تست‌ها شامل typecheck، lint، build، migration/seed، Node/PostgreSQL smoke، Staging smoke با رزرو عمومی خاموش و PostgreSQL backup/restore آزمایشی هستند. این شواهد صرفاً CI هستند؛ Staging واقعی، دیتابیس ابری و Deploy ایجاد/اجرا نشده‌اند و رزرو عمومی همچنان غیرفعال می‌ماند.
 - برنامه با React، TypeScript، Vite، TanStack Start و خروجی Node.js/Nitro ساخته می‌شود.
 - PostgreSQL، migration و seed وجود دارد.
 - منطق رزرو، availability، تراکنش، idempotency، جلوگیری از double booking و لغو مشتری پیاده‌سازی شده‌اند.
