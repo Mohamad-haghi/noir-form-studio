@@ -1,6 +1,6 @@
 # Operations Readiness — Open Controls and Acceptance Gates
 
-Last reviewed: 2026-12-20
+Last reviewed: 2026-12-23
 
 This document records repository-level findings that must be resolved or explicitly accepted before a real production launch. It is not a privacy policy, a backup-provider statement, or authorization to deploy. Findings describe the current repository implementation only; they do not prove what an external hosting or database provider may offer.
 
@@ -46,19 +46,11 @@ Do not invent retention durations or automatically delete customer records until
 
 ### 2. Backups and restore
 
-The repository currently provides migration and seed scripts, but no repository-owned backup/restore command or documented restore acceptance procedure was found. CI database tests use a temporary PostgreSQL instance; they are not backups and do not demonstrate recoverability.
+The owner has explicitly accepted a CI-only backup/restore validation scope. The Application CI workflow performs a PostgreSQL custom-format dump from its disposable PostgreSQL service, restores it into a separate disposable database, and compares application-table row counts. This test passed on main commit `151d6487ba3cfd3f7fc37eb123434744d5986aa3` in workflow run #980.
 
-This finding does not establish whether an eventual hosting or database provider offers managed backups.
+No operational backup service, off-host backup, provider backup plan, scheduled backup job, or production restore procedure is required by the current owner-approved scope. Do not add these as launch blockers or create them without a new explicit owner decision.
 
-Before launch:
-- Select the database provider only after the owner approves the hosting/database plan.
-- Verify provider backup capability, retention, encryption, access controls, and recovery-point/recovery-time guarantees from provider documentation and account settings.
-- Define who can initiate and restore backups.
-- Create a documented, encrypted backup/export procedure appropriate to the selected provider.
-- Perform a restore into an isolated non-production database and verify schema, booking integrity, admin access recovery, and application health.
-- Record the restore result and repeat it on an owner-approved schedule.
-
-No provider, paid plan, production database, or backup service is selected or activated by this document.
+The accepted operational risk is that a production database failure may cause loss of current booking data. Keep the CI backup/restore round-trip test green; it is a technical regression test only and must not be represented as production recoverability.
 
 ### 3. Automated abuse controls and trusted proxy
 
@@ -124,7 +116,7 @@ Barber-operator authorization scope is implemented and CI-tested. This resolves 
 Do not enable public booking or declare the site production-ready until:
 1. The actual application database and hosting target are identified and owner-approved.
 2. A written retention/deletion policy is approved and implemented.
-3. Backup and restore have been demonstrated in an isolated environment.
+3. The owner-approved CI-only PostgreSQL backup/restore round-trip test remains green; operational backups are explicitly out of scope and the associated data-loss risk is accepted.
 4. The trusted-proxy and abuse-control model is defined and tested.
 5. Failed-login audit handling and audit retention are resolved.
 6. Production logging, error capture, alert ownership, and incident procedures are verified and documented.
