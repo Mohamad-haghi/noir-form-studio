@@ -168,6 +168,16 @@ jobs:
           node --check scripts/bootstrap-owner-admin.mjs
           node --check scripts/create-barber-admin.mjs
 
+      - name: Staging smoke test with public booking disabled
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          NITRO_HOST=127.0.0.1 NITRO_PORT=3001 PUBLIC_BOOKING_ENABLED=false APP_PUBLIC_ORIGIN=http://127.0.0.1:3001 node .output/server/index.mjs > /tmp/haghi-staging-smoke-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          STAGING_BASE_URL=http://127.0.0.1:3001 bun run staging:smoke
+
       - name: Verify PostgreSQL backup and restore on disposable CI database
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}

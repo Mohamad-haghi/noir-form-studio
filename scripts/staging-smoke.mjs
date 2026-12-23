@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+
+const baseUrlValue = process.env["STAGING_BASE_URL"];
+
+if (!baseUrlValue) {
+  throw new Error("STAGING_BASE_URL is required.");
+}
+
+let baseUrl;
+try {
+  baseUrl = new URL(baseUrlValue);
+} catch {
+  throw new Error("STAGING_BASE_URL must be a valid absolute URL.");
+}
+
+const isLocalHttp = baseUrl.protocol === "http:" &&
+  ["localhost", "127.0.0.1", "[::1]"].includes(baseUrl.hostname);
+
+if (baseUrl.protocol !== "https:" && !isLocalHttp) {
+  throw new Error("STAGING_BASE_URL must use HTTPS except for localhost testing.");
+}
+if (baseUrl.username || baseUrl.password || baseUrl.pathname !== "/" || baseUrl.search || baseUrl.hash) {
+  throw new Error("STAGING_BASE_URL must be an origin without credentials, path, query, or fragment.");
+}
+
+const origin = baseUrl.origin;
+const requiredHeaders = [
+  ["x-content-type-options", "nosniff"],
+  ["x-frame-options", "SAMEORIGIN"],
+  ["referrer-policy", "strict-origin-when-cross-origin"],
+  ["permissions-policy", "camera=(), geolocation=(), microphone=()"],
+];
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function assertSecurityHeaders(response, label) {
+  for (const [name, expected] of requiredHeaders) {
+    assert(
+      response.headers.get(name)?.toLowerCase() === expected.toLowerCase(),
+      `${label}: missing or incorrect ${name} header.`,
+    );
+  }
+  if (baseUrl.protocol === "https:") {
+    assert(
+      Boolean(response.headers.get("strict-transport-security")),
+      `${label}: HTTPS response is missing Strict-Transport-Security.`,
+    );
+  } else {
+    assert(
+      !response.headers.get("strict-transport-security"),
+      `${label}: HSTS must not be sent over local HTTP.`,
+    );
+  }
+}
+
+async function request(path, init, label) {
+  const response = await fetch(new URL(path, origin), {
+    ...init,
+    redirect: "manual",
+    signal: AbortSignal.timeout(8000),
+  });
+  assert(response.status < 300 || response.status >= 400, `${label}: redirects are not accepted.`);
+  return response;
+}
+
+async function waitForServer() {
+  let lastError;
+  for (let attempt = 1; attempt <= 20; attempt += 1) {
+    try {
+      const response = await fetch(new URL("/", origin), {
+        redirect: "manual",
+        signal: AbortSignal.timeout(2000),
+      });
+      if (response.status === 200) return;
+      lastError = new Error(`Homepage returned HTTP ${response.status}.`);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`Staging server did not become ready: ${lastError instanceof Error ? lastError.message : "unknown error"}`);
+}
+
+await waitForServer();
+
+const homeResponse = await request("/", { method: "GET", headers: { Accept: "text/html" } }, "Homepage");
+assert(homeResponse.status === 200, `Homepage: expected HTTP 200, received ${homeResponse.status}.`);
+assertSecurityHeaders(homeResponse, "Homepage");
+const html = await homeResponse.text();
+assert(html.includes('lang="fa-IR" dir="rtl"'), "Homepage: Persian RTL document attributes were not found.");
+
+const healthResponse = await request("/api/health", { method: "GET", headers: { Accept: "application/json" } }, "Health API");
+assert(healthResponse.status === 200, `Health API: expected HTTP 200, received ${healthResponse.status}.`);
+assertSecurityHeaders(healthResponse, "Health API");
+const health = await healthResponse.json();
+assert(health.status === "ok" && health.database === "connected", "Health API: database is not connected.");
+
+for (const path of ["/api/bookings", "/api/bookings/cancel"]) {
+  const response = await request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: "{}",
+  }, path);
+
+  assert(response.status === 503, `${path}: expected HTTP 503 while public booking is disabled, received ${response.status}.`);
+  assert(response.headers.get("cache-control")?.toLowerCase().includes("no-store"), `${path}: response must not be cached.`);
+  assert(response.headers.get("retry-after") === "3600", `${path}: expected Retry-After: 3600.`);
+
+  const payload = await response.json();
+  assert(
+    payload.error?.code === "PUBLIC_BOOKING_DISABLED",
+    `${path}: expected PUBLIC_BOOKING_DISABLED, received ${payload.error?.code ?? "no error code"}.`,
+  );
+}
+
+console.log("Staging smoke test passed:");
+console.log("- Homepage is available and rendered in Persian RTL.");
+console.log("- Database health check is connected.");
+console.log("- Required security headers are present.");
+console.log("- Public booking and cancellation remain disabled (HTTP 503).");
