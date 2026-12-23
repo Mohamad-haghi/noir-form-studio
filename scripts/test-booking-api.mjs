@@ -171,6 +171,19 @@ async function assertRequestGuards() {
     body: "{",
   });
   assert.equal(cancellationMalformed.status, 400, "malformed cancellation JSON must be rejected");
+
+  const cancellationUnknownField = await fetch(cancellationEndpoint, {
+    method: "POST",
+    headers: { origin: baseUrl, "content-type": "application/json" },
+    body: JSON.stringify({
+      bookingReference: "HS-20261221-ABC123",
+      customerPhone: "09351112222",
+      unexpectedField: "ignored-value",
+    }),
+  });
+  assert.equal(cancellationUnknownField.status, 400, "cancellation requests with unknown fields must be rejected");
+  assert.equal(cancellationUnknownField.headers.get("cache-control"), "no-store");
+  assert.equal((await cancellationUnknownField.json()).error.code, "INVALID_REQUEST");
   const cancellationOversized = await fetch(cancellationEndpoint, {
     method: "POST",
     headers: { origin: baseUrl, "content-type": "application/json" },
