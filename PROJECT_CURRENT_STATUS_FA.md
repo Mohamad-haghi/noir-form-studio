@@ -4,7 +4,7 @@
 
 ## آخرین وضعیت اجرایی — ۲۳ دسامبر ۲۰۲۶
 
-PRهای #109 تا #112 ادغام شده‌اند. PR #110 تست مستقل `scripts/staging-smoke.mjs` و فرمان `bun run staging:smoke` را اضافه کرد. CI مربوط به PR #110 (run #953)، اجرای main پس از همگام‌سازی قبلی (run #958)، CI مربوط به PR #111 (run #959)، CI شاخه main پس از PR #111 (run #960)، CI مربوط به PR #112 (run #961) و CI شاخه main پس از ادغام PR #112 (run #962) همگی موفق‌اند. اجراهای #959 تا #962 هرکدام تمام ۱۹ مرحله را با موفقیت گذرانده‌اند؛ از جمله تست Staging با رزرو عمومی خاموش و تست Backup/Restore آزمایشی PostgreSQL. PR #112 فقط چهار سند راهنما/وضعیت را همگام کرد و با commit `e227d2602bb4baa8c587dcc6f1c145a87dd536d5` ادغام شد. این‌ها شواهد CI هستند، نه آزمون Staging واقعی.
+PRهای #109 تا #116 ادغام شده‌اند. PR #114 اعتبارسنجی query پارامترهای API زمان‌های آزاد را سخت‌گیرانه کرد؛ PR #115 فیلدهای ناشناخته در بدنه JSON ثبت رزرو را رد می‌کند؛ PR #116 تست regression برای رد فیلدهای ناشناخته در درخواست لغو رزرو اضافه کرد. CI مربوط به PR #116 (run #977) و CI شاخه main پس از ادغام (run #978) هر دو با نتیجه `success` و تمام ۱۹ مرحله موفق پایان یافتند؛ از جمله TypeScript، ESLint، build، migration/seed، Node/PostgreSQL smoke، Staging smoke با رزرو عمومی خاموش و PostgreSQL backup/restore آزمایشی. merge commit فعلی main برابر `f63522e1b97cd166f00e8744b4299db3c08b0861` است. این‌ها شواهد CI هستند، نه آزمون Staging واقعی.
 
 - [PR #109](https://github.com/Mohamad-haghi/noir-form-studio/pull/109)، [PR #110](https://github.com/Mohamad-haghi/noir-form-studio/pull/110)، [PR #111](https://github.com/Mohamad-haghi/noir-form-studio/pull/111) و [PR #112](https://github.com/Mohamad-haghi/noir-form-studio/pull/112) squash-merge شده‌اند.
 - هنوز Staging واقعی یا دیتابیس مستقل ایجاد نشده؛ انتخاب Render/Neon همچنان صرفاً نامزد و نیازمند تصمیم/مجوز است. هیچ Deploy یا بازبینی بصری انجام نشده است.
@@ -28,7 +28,7 @@ PRهای #109 تا #112 ادغام شده‌اند. PR #110 تست مستقل `s
 
 - مخزن: `Mohamad-haghi/noir-form-studio`
 - شاخه اصلی: `main`
-- commit مبنای قدیمی پیش از راهنمای ادامه: `332ab1c34b833964a96f543c11cb9f5d2b671ced` (ادغام PR #105). پس از ادغام PR #112، SHA شاخه اصلی به `e227d2602bb4baa8c587dcc6f1c145a87dd536d5` رسیده است؛ CI شاخه main در run #962 موفق شد.
+- commit مبنای قدیمی پیش از راهنمای ادامه: `332ab1c34b833964a96f543c11cb9f5d2b671ced` (ادغام PR #105). پس از ادغام PR #116، SHA شاخه اصلی به `f63522e1b97cd166f00e8744b4299db3c08b0861` رسیده است؛ CI شاخه main در run #978 با هر ۱۹ مرحله موفق شد.
 - PRهای اخیر ادغام‌شده:
   - [PR #92](https://github.com/Mohamad-haghi/noir-form-studio/pull/92): جلوگیری از deadlock در تغییر هم‌زمان حساب‌های مدیریتی.
   - [PR #93](https://github.com/Mohamad-haghi/noir-form-studio/pull/93): API فقط‌خواندنی و owner-only برای سوابق امنیتی.
