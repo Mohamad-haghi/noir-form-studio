@@ -68,9 +68,9 @@
 
 ## 5. وضعیت پایه‌ای که نباید از نو ساخته شود
 
-در baseline ثبت‌شده پس از PR #110 (۲۳ دسامبر ۲۰۲۶):
+در baseline ثبت‌شده پس از PR #111 (۲۳ دسامبر ۲۰۲۶):
 
-آخرین همگام‌سازی: ۲۳ دسامبر ۲۰۲۶ — PR #109 و PR #110 ادغام شده‌اند. PR #110 تست مستقل `scripts/staging-smoke.mjs` و فرمان `bun run staging:smoke` را اضافه کرد؛ این تست در CI روی Node server جداگانه با `PUBLIC_BOOKING_ENABLED=false` اجرا شد و همه مراحل موفق شدند (Application CI run `51154486935`، run #953، نتیجه `success`). تست، صفحه فارسی RTL، اتصال PostgreSQL، هدرهای امنیتی و پاسخ 503 با کد `PUBLIC_BOOKING_DISABLED` برای ثبت و لغو عمومی را بررسی می‌کند. merge commit مربوط به PR #110: `9370a8deb8ccea9e79e1ef3216610ccefa817712`. این موفقیت فقط آزمون CI است؛ Staging واقعی، دیتابیس ابری و Deploy ایجاد/اجرا نشده‌اند و رزرو عمومی همچنان غیرفعال می‌ماند.
+آخرین همگام‌سازی: PRهای #109 تا #111 ادغام شده‌اند. PR #110 تست مستقل `scripts/staging-smoke.mjs` و فرمان `bun run staging:smoke` را اضافه کرد. CI مربوط به PR #110 (run #953)، اجرای main پس از همگام‌سازی قبلی (run #958)، CI مربوط به PR #111 (run #959) و CI شاخه main پس از ادغام PR #111 (run #960) همگی با نتیجه `success` پایان یافته‌اند. اجرای #959 و #960 هرکدام ۱۹ مرحله موفق، از جمله Staging smoke با رزرو عمومی خاموش و PostgreSQL backup/restore آزمایشی داشتند. PR #111 فقط Runbook را با شواهد #958 به‌روز کرد؛ merge commit آن `7234e7bb65dee61af8b0640b775a77828b8612fb` است. این شواهد صرفاً CI هستند؛ Staging واقعی، دیتابیس ابری و Deploy ایجاد/اجرا نشده‌اند و رزرو عمومی همچنان غیرفعال می‌ماند.
 - برنامه با React، TypeScript، Vite، TanStack Start و خروجی Node.js/Nitro ساخته می‌شود.
 - PostgreSQL، migration و seed وجود دارد.
 - منطق رزرو، availability، تراکنش، idempotency، جلوگیری از double booking و لغو مشتری پیاده‌سازی شده‌اند.
