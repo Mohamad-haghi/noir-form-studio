@@ -48,6 +48,19 @@
 
 ## 4. آزمون‌های پس از استقرار Staging
 
+### اجرای تست smoke مستقل
+
+اسکریپت `scripts/staging-smoke.mjs` با فرمان زیر، origin محیط را بررسی می‌کند:
+
+`STAGING_BASE_URL=https://<staging-origin> bun run staging:smoke`
+
+- برای محیط واقعی HTTPS الزامی است؛ HTTP فقط برای localhost مجاز است.
+- تست صفحه اصلی و `lang="fa-IR" dir="rtl"`، سلامت دیتابیس از `/api/health`، هدرهای امنیتی و بسته‌بودن APIهای `POST /api/bookings` و `POST /api/bookings/cancel` را بررسی می‌کند.
+- پاسخ مورد انتظار برای دو endpoint رزرو: HTTP 503، کد `PUBLIC_BOOKING_DISABLED`، هدر `Cache-Control: no-store` و `Retry-After: 3600`.
+- تست فقط GET و POST خالی می‌فرستد و رزرو یا داده مشتری ایجاد/تغییر نمی‌دهد. این تست در CI روی Node server مستقل با رزرو عمومی خاموش اجرا شده و Application CI run `51154486935` (run #953) موفق بوده است. نتیجه CI جایگزین آزمون عملیاتی روی Staging واقعی نیست.
+
+
+
 - `GET /api/health` باید HTTP 200 و وضعیت اتصال دیتابیس را برگرداند؛ دسترسی آن را در سطح داده و اطلاعات افشاشده نیز بازبینی کنید.
 - صفحه اصلی باید با `lang="fa-IR"` و `dir="rtl"` پاسخ دهد.
 - هدرهای امنیتی شامل `X-Content-Type-Options`، `X-Frame-Options`، `Referrer-Policy` و `Permissions-Policy` بررسی شوند. HSTS فقط در origin عمومی HTTPS و پس از اطمینان از TLS صحیح فعال باشد.
