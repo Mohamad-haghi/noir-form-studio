@@ -134,6 +134,11 @@ async function assertRequestGuards() {
   assert.equal(malformedJson.status, 400, "malformed JSON must be rejected");
   assertNoStore(malformedJson, "malformed JSON responses");
 
+  const unknownBookingField = await postBooking(randomUUID(), { ...requestBody, unexpectedField: "ignored-value" });
+  assert.equal(unknownBookingField.status, 400, "booking requests with unknown fields must be rejected");
+  assertNoStore(unknownBookingField, "unknown booking field responses");
+  assert.equal((await unknownBookingField.json()).error.code, "INVALID_REQUEST");
+
   const oversized = await fetch(endpoint, {
     method: "POST",
     headers: { origin: baseUrl, "content-type": "application/json", "Idempotency-Key": randomUUID() },
