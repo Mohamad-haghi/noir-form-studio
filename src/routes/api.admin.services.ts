@@ -69,6 +69,12 @@ export const Route = createFileRoute("/api/admin/services")({
       GET: async ({ request }) => {
         try {
           const session = await requireOperationalAdmin(request);
+          if ([...new URL(request.url).searchParams].length > 0) {
+            return Response.json(
+              { error: { code: "INVALID_SERVICES_QUERY", message: "این مسیر پارامتر جست‌وجو نمی‌پذیرد." } },
+              { status: 400, headers: responseHeaders },
+            );
+          }
           const sql = getDatabase();
           const services = await sql`
             SELECT

@@ -109,6 +109,12 @@ export const Route = createFileRoute("/api/admin/schedule")({
       GET: async ({ request }) => {
         try {
           const session = await requireOperationalAdmin(request);
+          if ([...new URL(request.url).searchParams].length > 0) {
+            return Response.json(
+              { error: { code: "INVALID_SCHEDULE_QUERY", message: "این مسیر پارامتر جست‌وجو نمی‌پذیرد." } },
+              { status: 400, headers },
+            );
+          }
           const sql = getDatabase();
           const [workingHours, exceptions] = await Promise.all([
             sql`

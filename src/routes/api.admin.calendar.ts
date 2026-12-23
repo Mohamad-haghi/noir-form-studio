@@ -23,10 +23,18 @@ export const Route = createFileRoute("/api/admin/calendar")({
       GET: async ({ request }) => {
         try {
           const session = await requireOperationalAdmin(request);
-          const url = new URL(request.url);
+          const params = new URL(request.url).searchParams;
+          for (const key of params.keys()) {
+            if (!["from", "to"].includes(key) || params.getAll(key).length !== 1) {
+              return Response.json(
+                { error: { code: "INVALID_DATE_RANGE", message: "برای نمایش تقویم، تاریخ شروع و پایان معتبر لازم است." } },
+                { status: 400, headers },
+              );
+            }
+          }
           const parsed = querySchema.safeParse({
-            from: url.searchParams.get("from"),
-            to: url.searchParams.get("to"),
+            from: params.get("from"),
+            to: params.get("to"),
           });
           if (!parsed.success) {
             return Response.json(

@@ -247,6 +247,11 @@ try {
     headers: { cookie: cookieHeader(barberCookies) },
   });
   assert.equal(operationalServices.status, 200, "Barber operators must read the shared services catalog");
+  const unknownServicesQuery = await fetch(new URL("/api/admin/services?unexpected=1", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(unknownServicesQuery.status, 400, "The services API must reject unsupported query parameters");
+  assert.equal((await unknownServicesQuery.json()).error.code, "INVALID_SERVICES_QUERY");
   assert.equal(operationalServices.headers.get("cache-control"), "no-store");
   const servicesPayload = await operationalServices.json();
   assert.ok(Array.isArray(servicesPayload.services));
@@ -283,6 +288,14 @@ try {
     headers: { cookie: cookieHeader(barberCookies) },
   });
   assert.equal(operationalCalendar.status, 200, "Barber operators must read the shared calendar");
+  const unknownCalendarQuery = await fetch(new URL(`/api/admin/calendar?from=${scopeDate}&to=${scopeDate}&unexpected=1`, origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(unknownCalendarQuery.status, 400, "The calendar API must reject unsupported query parameters");
+  const duplicateCalendarQuery = await fetch(new URL(`/api/admin/calendar?from=${scopeDate}&from=${scopeDate}&to=${scopeDate}`, origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(duplicateCalendarQuery.status, 400, "The calendar API must reject duplicate date parameters");
   assert.equal(operationalCalendar.headers.get("cache-control"), "no-store");
   const calendarPayload = await operationalCalendar.json();
   assert.equal(calendarPayload.range.timezone, "Asia/Tehran");
@@ -336,6 +349,11 @@ try {
     headers: { cookie: cookieHeader(barberCookies) },
   });
   assert.equal(scheduleOpen.status, 200, "Barber operators must read the schedule management API");
+  const unknownScheduleQuery = await fetch(new URL("/api/admin/schedule?unexpected=1", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(unknownScheduleQuery.status, 400, "The schedule API must reject unsupported query parameters");
+  assert.equal((await unknownScheduleQuery.json()).error.code, "INVALID_SCHEDULE_QUERY");
   assert.equal(scheduleOpen.headers.get("cache-control"), "no-store");
   const schedulePayload = await scheduleOpen.json();
   assert.equal(schedulePayload.timezone, "Asia/Tehran");
@@ -668,6 +686,11 @@ try {
     headers: { cookie: cookieHeader(ownerCookies) },
   });
   assert.equal(ownerUsersResponse.status, 200, "Owners must be able to list administrative accounts");
+  const unknownUsersQuery = await fetch(new URL("/api/admin/users?unexpected=1", origin), {
+    headers: { cookie: cookieHeader(ownerCookies) },
+  });
+  assert.equal(unknownUsersQuery.status, 400, "The users API must reject unsupported query parameters");
+  assert.equal((await unknownUsersQuery.json()).error.code, "INVALID_USERS_QUERY");
   assert.equal(ownerUsersResponse.headers.get("cache-control"), "no-store");
   const ownerUsersPayload = await ownerUsersResponse.json();
   assert.ok(ownerUsersPayload.users.some((item) => item.id === userId));

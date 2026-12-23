@@ -60,6 +60,12 @@ export const Route = createFileRoute("/api/admin/users")({
       GET: async ({ request }) => {
         try {
           await requireOwnerAdmin(request);
+          if ([...new URL(request.url).searchParams].length > 0) {
+            return Response.json(
+              { error: { code: "INVALID_USERS_QUERY", message: "این مسیر پارامتر جست‌وجو نمی‌پذیرد." } },
+              { status: 400, headers },
+            );
+          }
           const sql = getDatabase();
           const users = await sql`
             SELECT
