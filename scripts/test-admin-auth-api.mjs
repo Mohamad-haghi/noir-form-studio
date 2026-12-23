@@ -217,6 +217,16 @@ try {
     headers: { cookie: cookieHeader(barberCookies) },
   });
   assert.equal(invalidBookingsFilter.status, 400, "Invalid date ranges must be rejected");
+  const unknownBookingsFilter = await fetch(new URL("/api/admin/bookings?unexpected=1", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(unknownBookingsFilter.status, 400, "Unknown booking-list query parameters must be rejected");
+  assert.equal((await unknownBookingsFilter.json()).error.code, "INVALID_FILTER");
+  const duplicateBookingsFilter = await fetch(new URL("/api/admin/bookings?status=all&status=confirmed", origin), {
+    headers: { cookie: cookieHeader(barberCookies) },
+  });
+  assert.equal(duplicateBookingsFilter.status, 400, "Duplicate booking-list query parameters must be rejected");
+  assert.equal((await duplicateBookingsFilter.json()).error.code, "INVALID_FILTER");
   const barberRequest = new Request(new URL("/api/admin/auth/me", origin), {
     headers: { cookie: cookieHeader(barberCookies) },
   });

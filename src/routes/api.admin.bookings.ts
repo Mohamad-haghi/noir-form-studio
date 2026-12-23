@@ -37,11 +37,19 @@ export const Route = createFileRoute("/api/admin/bookings")({
         const headers = { "Cache-Control": "no-store", Pragma: "no-cache" };
         try {
           const session = await requireOperationalAdmin(request);
-          const url = new URL(request.url);
+          const params = new URL(request.url).searchParams;
+          for (const key of params.keys()) {
+            if (!["from", "to", "status"].includes(key) || params.getAll(key).length !== 1) {
+              return Response.json(
+                { error: { code: "INVALID_FILTER", message: "فیلترهای تاریخ یا وضعیت معتبر نیستند." } },
+                { status: 400, headers },
+              );
+            }
+          }
           const parsed = querySchema.safeParse({
-            from: url.searchParams.get("from") ?? undefined,
-            to: url.searchParams.get("to") ?? undefined,
-            status: url.searchParams.get("status") ?? "all",
+            from: params.get("from") ?? undefined,
+            to: params.get("to") ?? undefined,
+            status: params.get("status") ?? "all",
           });
           if (!parsed.success) {
             return Response.json(
