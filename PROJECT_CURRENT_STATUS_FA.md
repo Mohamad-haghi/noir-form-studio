@@ -1,6 +1,13 @@
-# وضعیت جاری پروژه HAGHI STUDIO — 2026-12-22
+# وضعیت جاری پروژه HAGHI STUDIO — 2026-12-23
 
 > این سند خلاصه عملیاتیِ به‌روز پروژه است. برای تصمیم‌های تاریخی به `PROJECT_EXECUTION_PLAN_FA.md` و مستندات معماری مراجعه کنید؛ اگر وضعیت تاریخی با این سند تعارض داشت، این سند و commitهای جدیدتر `main` مرجع وضعیت جاری‌اند. این فایل جایگزین سوابق تاریخی نمی‌شود.
+
+## آخرین وضعیت اجرایی — ۲۳ دسامبر ۲۰۲۶
+
+آخرین همگام‌سازی: ۲۳ دسامبر ۲۰۲۶ — PR #109 و PR #110 ادغام شده‌اند. PR #110 تست مستقل `scripts/staging-smoke.mjs` و فرمان `bun run staging:smoke` را اضافه کرد؛ این تست در CI روی Node server جداگانه با `PUBLIC_BOOKING_ENABLED=false` اجرا شد و همه مراحل موفق شدند (Application CI run `51154486935`، run #953، نتیجه `success`). تست، صفحه فارسی RTL، اتصال PostgreSQL، هدرهای امنیتی و پاسخ 503 با کد `PUBLIC_BOOKING_DISABLED` برای ثبت و لغو عمومی را بررسی می‌کند. merge commit مربوط به PR #110: `9370a8deb8ccea9e79e1ef3216610ccefa817712`. این موفقیت فقط آزمون CI است؛ Staging واقعی، دیتابیس ابری و Deploy ایجاد/اجرا نشده‌اند و رزرو عمومی همچنان غیرفعال می‌ماند.
+
+- [PR #109](https://github.com/Mohamad-haghi/noir-form-studio/pull/109) و [PR #110](https://github.com/Mohamad-haghi/noir-form-studio/pull/110) هر دو squash-merge شده‌اند. PR #110 تست smoke بسته‌بودن رزرو عمومی را در CI اضافه کرده است.
+- هنوز Staging واقعی یا دیتابیس مستقل ایجاد نشده؛ انتخاب Render/Neon همچنان صرفاً نامزد و نیازمند تصمیم/مجوز است. هیچ Deploy یا بازبینی بصری انجام نشده است.
 
 ## هویت و اطلاعات تأییدشده کسب‌وکار
 
@@ -21,7 +28,7 @@
 
 - مخزن: `Mohamad-haghi/noir-form-studio`
 - شاخه اصلی: `main`
-- commit مبنای قدیمی پیش از راهنمای ادامه: `332ab1c34b833964a96f543c11cb9f5d2b671ced` (ادغام PR #105). پس از ادغام PRهای #107، #106 و #108، SHA شاخه اصلی به `6518daad8d2db62bce741a957bb0be00f54d82cc` رسیده است؛ پیش از ادامه، SHA زنده main را بررسی کنید.
+- commit مبنای قدیمی پیش از راهنمای ادامه: `332ab1c34b833964a96f543c11cb9f5d2b671ced` (ادغام PR #105). پس از ادغام PR #110، SHA شاخه اصلی به `9370a8deb8ccea9e79e1ef3216610ccefa817712` رسیده است؛ پیش از ادامه، SHA زنده main را بررسی کنید.
 - PRهای اخیر ادغام‌شده:
   - [PR #92](https://github.com/Mohamad-haghi/noir-form-studio/pull/92): جلوگیری از deadlock در تغییر هم‌زمان حساب‌های مدیریتی.
   - [PR #93](https://github.com/Mohamad-haghi/noir-form-studio/pull/93): API فقط‌خواندنی و owner-only برای سوابق امنیتی.
