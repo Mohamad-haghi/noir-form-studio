@@ -100,7 +100,7 @@ const setupVisibleText = setupHtml
   .replace(/<style[\s\S]*?<\/style>/gi, " ")
   .replace(/<[^>]*>/g, " ")
   .replace(/&nbsp;/g, " ")
-  .replace(/\\s+/g, " ")
+  .replace(/\s+/g, " ")
   .trim()
   .slice(0, 1200);
 assert(
