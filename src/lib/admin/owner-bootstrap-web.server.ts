@@ -9,8 +9,10 @@ import {
 
 import { getDatabase } from "@/lib/db/client.server";
 import {
+  decryptTotpSecret,
   encryptTotpSecret,
   generateTotpSecret,
+  hashAdminPassword,
 } from "@/lib/admin/auth-crypto.server";
 import { createInitialOwnerAdmin } from "@/lib/admin/owner-bootstrap.server";
 import { OwnerBootstrapError } from "@/lib/admin/owner-bootstrap.server";
@@ -126,7 +128,7 @@ function setupCookies(session: string, csrf: string, secure: boolean) {
   ];
 }
 
-export function clearOwnerSetupCookies(request: Request) {
+export function clearOwnerSetupCookies() {
   const secure = process.env["APP_PUBLIC_ORIGIN"]?.startsWith("https://") ?? false;
   const names = cookieNames(secure);
   const securePart = secure ? "; Secure" : "";
@@ -198,9 +200,7 @@ export async function startOwnerSetup(input: {
     throw new OwnerSetupWebError("INVALID_PASSWORD", 400, "رمز عبور باید حداقل ۱۲ و حداکثر ۲۵۶ نویسه داشته باشد.");
   }
 
-  const passwordSalt = randomBytes(16);
-  // Use the existing scrypt implementation; only the derived record is kept in the encrypted setup cookie.
-  const { hashAdminPassword } = await import("@/lib/admin/auth-crypto.server");
+  // Only the derived password record is kept in the encrypted setup cookie.
   const passwordRecord = await hashAdminPassword(input.password);
   const totpSecret = generateTotpSecret();
   const encrypted = encryptTotpSecret(totpSecret);
@@ -247,7 +247,6 @@ export async function completeOwnerSetup(request: Request, code: string) {
     throw new OwnerSetupWebError("INVALID_CSRF", 403, "درخواست امنیتی معتبر نیست؛ فرایند را دوباره آغاز کنید.");
   }
   await assertNoOwner();
-  const { decryptTotpSecret } = await import("@/lib/admin/auth-crypto.server");
   const secret = decryptTotpSecret(
     Buffer.from(payload.totpSecretCiphertext, "base64"),
     Buffer.from(payload.totpSecretIv, "base64"),
