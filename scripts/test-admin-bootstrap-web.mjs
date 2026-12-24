@@ -47,6 +47,8 @@ try {
   assert.ok(csrfPair, "A readable CSRF cookie must be issued");
   const csrf = csrfPair.slice(csrfPair.indexOf("=") + 1);
 
+  const validCode = generateTotp(challenge.secret);
+  const invalidCode = String((Number(validCode) + 1) % 1_000_000).padStart(6, "0");
   const badCode = await fetch(`${baseUrl}/api/admin/bootstrap/complete`, {
     method: "POST",
     headers: {
@@ -55,11 +57,11 @@ try {
       Cookie: cookieHeader,
       "X-CSRF-Token": csrf,
     },
-    body: JSON.stringify({ code: "000000" }),
+    body: JSON.stringify({ code: invalidCode }),
   });
   assert.ok([400, 503].includes(badCode.status), "An invalid TOTP code must not create an owner");
 
-  const code = generateTotp(challenge.secret);
+  const code = validCode;
   const complete = await fetch(`${baseUrl}/api/admin/bootstrap/complete`, {
     method: "POST",
     headers: {
