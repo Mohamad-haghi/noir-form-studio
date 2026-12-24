@@ -21,7 +21,8 @@ export class OwnerBootstrapError extends Error {
 
 export async function createInitialOwnerAdmin(input: {
   username: string;
-  password: string;
+  password?: string;
+  passwordRecord?: { hash: string; salt: string; algorithm: "scrypt"; params: { N: number; r: number; p: number; keyLength: number } };
   totpSecret: string;
   totpCode: string;
 }) {
@@ -30,8 +31,11 @@ export async function createInitialOwnerAdmin(input: {
   if (!/^[a-z0-9][a-z0-9._-]{2,63}$/.test(usernameNormalized)) {
     throw new OwnerBootstrapError("INVALID_USERNAME", "نام کاربری باید ۳ تا ۶۴ نویسه و شامل حروف لاتین، عدد، نقطه، خط تیره یا زیرخط باشد.");
   }
-  if (input.password.length < 12 || input.password.length > 256) {
+  if (input.password !== undefined && (input.password.length < 12 || input.password.length > 256)) {
     throw new OwnerBootstrapError("INVALID_PASSWORD", "رمز عبور باید حداقل ۱۲ و حداکثر ۲۵۶ نویسه داشته باشد.");
+  }
+  if (!input.password && !input.passwordRecord) {
+    throw new OwnerBootstrapError("INVALID_PASSWORD", "رمز عبور معتبر ارائه نشده است.");
   }
 
   let matchedStep: number | null;
@@ -54,7 +58,7 @@ export async function createInitialOwnerAdmin(input: {
     throw new OwnerBootstrapError("BOOTSTRAP_ALREADY_COMPLETED", "حساب مالک قبلاً ایجاد شده است؛ bootstrap اولیه فقط یک‌بار مجاز است.");
   }
 
-  const passwordRecord = await hashAdminPassword(input.password);
+  const passwordRecord = input.passwordRecord ?? await hashAdminPassword(input.password!);
   const encryptedSecret = encryptTotpSecret(input.totpSecret);
   const recoveryCodes = generateRecoveryCodes(10);
   const recoveryHashes = recoveryCodes.map(hashRecoveryCode);
