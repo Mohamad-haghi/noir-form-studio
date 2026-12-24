@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { isTrustedAdminOrigin } from "@/lib/admin/auth-session.server";
+import { OwnerBootstrapError } from "@/lib/admin/owner-bootstrap.server";
 import {
   clearOwnerSetupCookies,
   completeOwnerSetup,
@@ -35,6 +36,10 @@ export const Route = createFileRoute("/api/admin/bootstrap/complete")({
           for (const cookie of clearOwnerSetupCookies()) headers.append("Set-Cookie", cookie);
           return Response.json({ user: result.identity, recoveryCodes: result.recoveryCodes }, { status: 200, headers });
         } catch (error) {
+          if (error instanceof OwnerBootstrapError) {
+            const status = error.code === "BOOTSTRAP_ALREADY_COMPLETED" ? 409 : 400;
+            return Response.json({ error: { code: error.code, message: error.message } }, { status, headers });
+          }
           if (error instanceof OwnerSetupWebError) {
             return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status, headers });
           }
