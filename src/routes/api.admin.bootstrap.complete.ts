@@ -28,7 +28,36 @@ export const Route = createFileRoute("/api/admin/bootstrap/complete")({
           if (Number.isFinite(length) && length > 1024) {
             return Response.json({ error: { code: "BODY_TOO_LARGE", message: "حجم اطلاعات ارسالی بیش از حد مجاز است." } }, { status: 413, headers });
           }
-          const parsed = schema.safeParse(await request.json());
+          const reader = request.body?.getReader();
+          if (!reader) {
+            return Response.json({ error: { code: "INVALID_JSON", message: "اطلاعات ارسالی معتبر نیست." } }, { status: 400, headers });
+          }
+          const chunks: Uint8Array[] = [];
+          let total = 0;
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              total += value.byteLength;
+              if (total > 1024) {
+                await reader.cancel();
+                return Response.json({ error: { code: "BODY_TOO_LARGE", message: "حجم اطلاعات ارسالی بیش از حد مجاز است." } }, { status: 413, headers });
+              }
+              chunks.push(value);
+            }
+          } finally {
+            reader.releaseLock();
+          }
+          const bytes = new Uint8Array(total);
+          let offset = 0;
+          for (const chunk of chunks) {
+            bytes.set(chunk, offset);
+            offset += chunk.byteLength;
+          }
+          let body: unknown;
+          try { body = JSON.parse(new TextDecoder().decode(bytes)) as unknown; }
+          catch { return Response.json({ error: { code: "INVALID_JSON", message: "اطلاعات ارسالی معتبر نیست." } }, { status: 400, headers }); }
+          const parsed = schema.safeParse(body);
           if (!parsed.success) {
             return Response.json({ error: { code: "INVALID_REQUEST", message: "کد تأیید باید شش رقم باشد." } }, { status: 400, headers });
           }
