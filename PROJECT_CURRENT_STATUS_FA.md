@@ -4,7 +4,7 @@
 
 ## آخرین وضعیت اجرایی — ۲۴ دسامبر ۲۰۲۶
 
-PR #120 سخت‌گیری اعتبارسنجی پارامترهای خواندنی پنل مدیریت را تکمیل کرد. PR #121 سیاست ایندکس‌شدن را امن کرد: ایندکس‌شدن فقط با SEO_INDEXING_ENABLED=true فعال می‌شود و حالت پیش‌فرض X-Robots-Tag: noindex, nofollow است. PR #121 با merge commit 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 ادغام شد؛ CI دو اجرای شاخه PR (#1001 و #1002) را با نتیجه success و همه ۱۹ مرحله موفق ثبت کرده است. CI پس از merge روی main باید در ادامه دوباره بررسی شود.
+PR #120 سخت‌گیری اعتبارسنجی پارامترهای خواندنی پنل مدیریت را تکمیل کرد. PR #121 سیاست ایندکس‌شدن را امن کرد: ایندکس‌شدن فقط با SEO_INDEXING_ENABLED=true فعال می‌شود و حالت پیش‌فرض X-Robots-Tag: noindex, nofollow است. PR #121 با merge commit 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 ادغام شد؛ CI دو اجرای شاخه PR (#1001 و #1002) را با نتیجه success و همه ۱۹ مرحله موفق ثبت کرده است. CI شاخه main پس از ادغام PR #121، run #1003 با نتیجه success و تمام ۱۹ مرحله موفق پایان یافت؛ SHA شاخه main برابر 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 است.
 
 محیط آزمایشی مستقل واقعی ایجاد شده است:
 - Render Free: سرویس haghi-studio-staging در Frankfurt، آدرس https://haghi-studio-staging.onrender.com، auto-deploy خاموش.
