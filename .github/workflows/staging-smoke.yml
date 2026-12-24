@@ -1,0 +1,33 @@
+name: Staging smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: haghi-studio-staging-smoke
+  cancel-in-progress: false
+
+jobs:
+  staging-smoke:
+    name: Verify live staging safely
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run staging smoke checks
+        env:
+          STAGING_BASE_URL: https://haghi-studio-staging.onrender.com
+        run: bun run staging:smoke
