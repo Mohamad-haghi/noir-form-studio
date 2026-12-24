@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { applySecurityHeaders } from "../src/lib/security-headers.server.ts";
 
-const originalIndexingSetting = process.env.SEO_INDEXING_ENABLED;
-delete process.env.SEO_INDEXING_ENABLED;
+const originalIndexingSetting = process.env["SEO_INDEXING_ENABLED"];
+delete process.env["SEO_INDEXING_ENABLED"];
 
 const original = new Response("preserved body", {
   status: 201,
@@ -31,7 +31,7 @@ assert.equal(await httpsResponse.text(), "secure response");
 assert.equal(httpsResponse.headers.get("Strict-Transport-Security"), "max-age=31536000");
 assert.equal(httpsResponse.headers.get("X-Robots-Tag"), "noindex, nofollow");
 
-process.env.SEO_INDEXING_ENABLED = "true";
+process.env["SEO_INDEXING_ENABLED"] = "true";
 const indexableProductionResponse = applySecurityHeaders(
   new Response("production response"),
   new Request("https://studio.example/"),
@@ -47,9 +47,9 @@ const spoofedForwardedProto = applySecurityHeaders(
 assert.equal(spoofedForwardedProto.headers.get("Strict-Transport-Security"), null);
 
 if (originalIndexingSetting === undefined) {
-  delete process.env.SEO_INDEXING_ENABLED;
+  delete process.env["SEO_INDEXING_ENABLED"];
 } else {
-  process.env.SEO_INDEXING_ENABLED = originalIndexingSetting;
+  process.env["SEO_INDEXING_ENABLED"] = originalIndexingSetting;
 }
 
 console.log("Security response header tests passed.");
