@@ -8,7 +8,7 @@ export function applySecurityHeaders(response: Response, request: Request): Resp
 
   // Indexing is opt-in. Staging and newly provisioned hosts stay out of search
   // results until the production owner explicitly enables SEO indexing.
-  if (process.env.SEO_INDEXING_ENABLED !== "true") {
+  if (process.env["SEO_INDEXING_ENABLED"] !== "true") {
     headers.set("X-Robots-Tag", "noindex, nofollow");
   }
 
