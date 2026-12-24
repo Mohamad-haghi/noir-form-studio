@@ -1,15 +1,21 @@
 # راهنمای آماده‌سازی Staging و استقرار — HAGHI STUDIO
 
-> این راهنما برای آماده‌سازی فنی و اجرای کنترل‌شده در آینده است. وجود این سند به معنی انتخاب میزبان، ساخت زیرساخت، انتشار یا اجازه فعال‌سازی رزرو نیست. هیچ دستور این سند نباید روی Worker قدیمی Cloudflare اجرا شود.
+> این راهنما وضعیت Staging واقعی HAGHI STUDIO و گام‌های کنترل‌شده بعدی را ثبت می‌کند. Render و Neon فقط برای آزمایش مستقل‌اند؛ هیچ دستور این سند مجوز انتشار Production یا فعال‌سازی رزرو عمومی نیست. هیچ دستور این سند نباید روی Worker قدیمی Cloudflare اجرا شود.
 
 ## 1. وضعیت و مرزهای ایمنی
 
-- برنامه با خروجی مستقل Nitro از نوع `node_server` ساخته می‌شود؛ اجرای Production با Node.js است.
-- PostgreSQL دیتابیس برنامه است. هنوز هیچ دیتابیس Staging یا Production ساخته نشده است.
-- میزبان Node.js، سرویس PostgreSQL، دامنه و مسیر TLS هنوز انتخاب نشده‌اند.
-- تا انتخاب میزبان، Rate Limit مبتنی بر IP یا Cloudflare binding اضافه/فعال نشود؛ هدرهای ارسالی کاربر مانند `X-Forwarded-For` مرجع قابل اعتماد نیستند.
-- `PUBLIC_BOOKING_ENABLED` باید در Staging و Production خاموش بماند، مگر در آزمون کنترل‌شده‌ای که صریحاً نیاز به رزرو دارد. فعال‌سازی عمومی فقط پس از تأیید مالک مجاز است.
-- هیچ Deployment، DNS change، تغییر Worker قدیمی، خرید یا فعال‌سازی سرویس پولی از طریق این راهنما مجاز نمی‌شود.
+- برنامه با خروجی مستقل Nitro از نوع node_server و Node.js اجرا می‌شود.
+- Staging واقعی ایجاد شده است: Render Free service با نام haghi-studio-staging در Frankfurt، URL https://haghi-studio-staging.onrender.com؛ Neon Free project با نام haghi-studio-staging در aws-eu-central-1، PostgreSQL 17، database haghi_studio و role برنامه haghi_app.
+- منابع فوق مستقل از پروژه‌های قبلی دموی نور هستند. از پروژه‌ها یا دیتابیس‌های قدیمی استفاده نکنید و آن‌ها را تغییر ندهید.
+- هر پنج migration و seed تأییدشده روی Neon Staging اجرا شده‌اند. داده پایه: ۲ آرایشگر، ۷ خدمت، ۱۴ ردیف ساعات کاری و ۱۴ رابطه خدمات. هیچ حساب مدیریتی یا رزروی وجود ندارد.
+- Render auto-deploy خاموش است؛ نسخه فعلی commit 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 است. Deploy بعدی فقط پس از CI موفق و با اقدام کنترل‌شده انجام شود.
+- PUBLIC_BOOKING_ENABLED=false و SEO_INDEXING_ENABLED=false باقی بمانند. رزرو عمومی باید بسته و ایندکس‌شدن موتورهای جست‌وجو تا زمان انتشار Production غیرفعال باشد.
+- APP_PUBLIC_ORIGIN روی origin اختصاصی Staging تنظیم شده است. TLS از طریق URL عمومی Render برقرار است؛ مرز اعتماد proxy هنوز برای استفاده از IP forwarding headers تأیید نشده است.
+- Render Free و Neon Free فقط برای Staging کم‌ترافیک‌اند؛ Render می‌خوابد و Neon سهمیه مصرف دارد. هیچ‌کدام مقصد Production نیستند.
+- هاست ایرانی، دامنه، دیتابیس Production و سرویس پولی انتخاب یا ایجاد نشده‌اند.
+- Worker قدیمی Cloudflare مستقل است و نباید تغییر کند.
+- هیچ Deploy Production، DNS change، خرید یا فعال‌سازی سرویس پولی، ساخت حساب مدیریتی واقعی یا فعال‌سازی رزرو عمومی بدون مجوز جداگانه مالک انجام نشود.
+
 
 ## 2. متغیرهای محیطی
 
@@ -24,27 +30,22 @@
 | `ADMIN_MFA_ENCRYPTION_KEY` | کلید Base64 که پس از decode دقیقاً 32 بایت باشد؛ برای رمزنگاری MFA. |
 | `APP_PUBLIC_ORIGIN` | origin دقیق همان محیط، شامل scheme و host و بدون مسیر؛ مثلاً origin اختصاصی Staging. |
 | `PORT` یا `NITRO_PORT` | پورت listener؛ پیش‌فرض 3000. پورت عمومی باید فقط از reverse proxy امن ارائه شود. |
-| `PUBLIC_BOOKING_ENABLED` | پیش‌فرض خاموش؛ مقدار `true` فقط برای آزمون رزرو کنترل‌شده و پس از تأیید مجاز است. |
+| `PUBLIC_BOOKING_ENABLED` | پیش‌فرض خاموش؛ مقدار `true` فقط برای آزمون رزرو کنترل‌شده و پس از تأیید مجاز است. در Staging فعلی `false` است. |
+| `SEO_INDEXING_ENABLED` | فقط مقدار دقیق `true` اجازه ایندکس‌شدن می‌دهد؛ در غیر این صورت `X-Robots-Tag: noindex, nofollow` افزوده می‌شود. در Staging فعلی `false` است و پیش‌فرض امن نیز غیرفعال است. |
 
 برای تولید هر راز 32 بایتی مستقل می‌توان در ترمینال امن از `openssl rand -base64 32` استفاده کرد. خروجی هر بار فقط برای یک متغیر استفاده شود. کلید MFA را پس از راه‌اندازی و ایجاد حساب‌ها گم نکنید؛ تعویض آن بدون برنامه مهاجرت/بازیابی می‌تواند دسترسی به secretهای MFA ذخیره‌شده را مختل کند. مقدار کلید یا خروجی دستور را در مخزن ثبت نکنید.
 
-## 3. ترتیب آماده‌سازی محیط
+## 3. وضعیت Provisioning و ترتیب اجرای مجدد
 
-1. میزبان Node.js و PostgreSQL را فقط پس از تصمیم و تأیید مالک انتخاب کنید. قابلیت اجرای دائمی Node process، restart خودکار، TLS، اتصال امن DB، محدودیت منابع و روش backup/restore باید روشن باشد.
-2. یک دیتابیس خالی و credential مجزا برای Staging بسازید. از دیتابیس‌های قبلی یا هر دیتابیس متعلق به پروژه دیگر استفاده نکنید.
-3. Secretهای Staging را مستقل از Production ایجاد و در Secret Manager ثبت کنید. هیچ secret واقعی در CI یا فایل `.env.example` قرار نگیرد.
-4. از روی commit مشخص و بازبینی‌شده، وابستگی‌ها را با lockfile نصب و خروجی Node را build کنید:
-   - `bun install --frozen-lockfile`
-   - `bun run typecheck`
-   - `bun run lint`
-   - `bun run build`
-5. با `DATABASE_URL` مربوط به Staging، migration و seed را اجرا کنید:
-   - `bun run db:migrate`
-   - `bun run db:seed`
-   - `bun run db:migrate` (برای اطمینان از عبور بی‌خطا از migrationهای اعمال‌شده)
-6. برنامه را با `bun run start` اجرا کنید؛ فرمان start در package.json از Node.js و خروجی `.output/server/index.mjs` استفاده می‌کند.
-7. reverse proxy باید TLS معتبر را terminate کند و فقط ترافیک مورد نیاز را به listener داخلی برنامه بفرستد. تا زمانی که proxy واقعی و مرز اعتماد آن بررسی نشده، IP forwarding headers را برای تصمیم امنیتی معتبر فرض نکنید.
-8. `PUBLIC_BOOKING_ENABLED` را خاموش نگه دارید. در این وضعیت سلامت سرور، دیتابیس، هدرهای امنیتی، ورود مدیر و صفحات غیررزروی را بررسی کنید.
+منابع Staging موجودند؛ دوباره پروژه یا سرویس نسازید.
+1. سرویس Render haghi-studio-staging و پروژه Neon haghi-studio-staging همان منابع اختصاصی این پروژه‌اند. منابع دموی نور جدا هستند و نباید به آن‌ها دست زده شود.
+2. دیتابیس haghi_studio با role haghi_app متصل است. migrationهای 001 تا 005 و seed 001_verified_business.sql اجرا شده‌اند؛ اجرای مجدد migration باید از scripts/migrate.mjs استفاده کند تا نسخه‌های اعمال‌شده skip شوند.
+3. Render با build command bun install --frozen-lockfile && bun run build و start command node .output/server/index.mjs اجرا می‌شود. auto-deploy خاموش است.
+4. متغیرهای Staging در Render تنظیم شده‌اند: DATABASE_URL، BOOKING_RATE_LIMIT_SECRET، ADMIN_AUTH_RATE_LIMIT_SECRET، ADMIN_MFA_ENCRYPTION_KEY، APP_PUBLIC_ORIGIN، PUBLIC_BOOKING_ENABLED=false، SEO_INDEXING_ENABLED=false و NODE_ENV=production. مقادیر secretها را افشا یا در اسناد کپی نکنید.
+5. برای هر تغییر کد، ابتدا CI روی commit موردنظر باید موفق شود؛ سپس فقط Staging Deploy شود. هیچ deploy یا تغییر Cloudflare Worker قدیمی انجام نشود.
+6. provisioning حساب‌های مدیریتی هنوز اجرا نشده است. Render Free دسترسی SSH/TTY تعاملی ندارد؛ پیش از ساخت حساب مالک، مسیر امن از دستگاه مورد اعتماد با اتصال مستقیم امن به دیتابیس بررسی شود. حساب‌ها را در CI یا job غیرتعاملی نسازید.
+7. PUBLIC_BOOKING_ENABLED و SEO_INDEXING_ENABLED تا زمان تصمیم جداگانه مالک برای Production به true تغییر نکنند.
+
 
 ## 4. آزمون‌های پس از استقرار Staging
 
@@ -61,7 +62,10 @@
 
 
 
-- `GET /api/health` باید HTTP 200 و وضعیت اتصال دیتابیس را برگرداند؛ دسترسی آن را در سطح داده و اطلاعات افشاشده نیز بازبینی کنید.
+- نتیجه Staging واقعی در ۲۴ دسامبر ۲۰۲۶: صفحه اصلی با عنوان فارسی HAGHI STUDIO و lang="fa-IR" dir="rtl" دریافت شد؛ GET /api/health پاسخ {"status":"ok","database":"connected"} داد؛ GET /api/booking/availability با پاسخ HTTP 503 رد شد که با خاموش‌بودن رزرو عمومی سازگار است. دیتابیس پس از seed شامل داده‌های پایه تأییدشده و صفر حساب مدیر/صفر رزرو است.
+- POST خالی به /api/bookings و /api/bookings/cancel روی Staging واقعی هنوز اجرا نشده است. اسکریپت bun run staging:smoke در CI موفق است، اما نتیجه CI جایگزین آزمون روی Staging واقعی نیست. این دو POST باید با بدنه خالی و بدون داده شخصی اجرا شوند و انتظار HTTP 503، کد PUBLIC_BOOKING_DISABLED، Cache-Control: no-store و Retry-After: 3600 دارند.
+- CI مربوط به PR #121 (run #1001 و #1002) و CI شاخه main پس از merge (run #1003) شامل تست policy ایندکس‌شدن‌اند و هر سه با نتیجه success پایان یافتند. Deploy Staging پس از merge PR #121 با وضعیت live پایان یافته است. بررسی مستقیم response header X-Robots-Tag پس از استقرار هنوز تکمیل نشده است.
+- GET /api/health باید HTTP 200 و وضعیت اتصال دیتابیس را برگرداند؛ دسترسی آن را در سطح داده و اطلاعات افشاشده نیز بازبینی کنید.
 - صفحه اصلی باید با `lang="fa-IR"` و `dir="rtl"` پاسخ دهد.
 - هدرهای امنیتی شامل `X-Content-Type-Options`، `X-Frame-Options`، `Referrer-Policy` و `Permissions-Policy` بررسی شوند. HSTS فقط در origin عمومی HTTPS و پس از اطمینان از TLS صحیح فعال باشد.
 - ورود ناموفق/موفق، MFA، خروج، انقضای نشست، لغو نشست و سطح دسترسی owner/operator آزموده شوند.
