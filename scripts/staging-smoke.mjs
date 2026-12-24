@@ -130,6 +130,7 @@ for (const path of ["/api/bookings", "/api/bookings/cancel"]) {
 
 console.log("Staging smoke test passed:");
 console.log("- Homepage is available and rendered in Persian RTL.");
-console.log("- Owner setup page serves the first-owner bootstrap form.");\nconsole.log("- Database health check is connected.");
+console.log("- Owner setup page serves the first-owner bootstrap form.");
+console.log("- Database health check is connected.");
 console.log("- Required security headers are present.");
 console.log("- Public booking and cancellation remain disabled (HTTP 503).");
