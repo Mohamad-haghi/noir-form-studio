@@ -15,7 +15,6 @@ import {
   hashAdminPassword,
 } from "@/lib/admin/auth-crypto.server";
 import { createInitialOwnerAdmin } from "@/lib/admin/owner-bootstrap.server";
-import { OwnerBootstrapError } from "@/lib/admin/owner-bootstrap.server";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const SETUP_TTL_MS = 10 * 60 * 1000;
