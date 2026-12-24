@@ -47,6 +47,7 @@ jobs:
       PUBLIC_BOOKING_ENABLED: "true"
       ADMIN_AUTH_RATE_LIMIT_SECRET: ci-only-admin-auth-rate-limit-secret-32-chars
       ADMIN_MFA_ENCRYPTION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      OWNER_BOOTSTRAP_TOKEN: ci-only-owner-bootstrap-token-43-characters-minimum-0123456789
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -165,6 +166,7 @@ jobs:
           node scripts/test-booking-api.mjs
           bun scripts/test-admin-auth-api.mjs
           bun scripts/test-admin-bootstrap.mjs
+          bun scripts/test-admin-bootstrap-web.mjs
           node --check scripts/bootstrap-owner-admin.mjs
           node --check scripts/create-barber-admin.mjs
 
