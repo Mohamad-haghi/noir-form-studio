@@ -225,7 +225,6 @@ export async function startOwnerSetup(input: {
 }
 
 export async function completeOwnerSetup(request: Request, code: string) {
-  const rate = await consumeSetupAttempt();
   const token = getSetupToken();
   const secure = process.env["APP_PUBLIC_ORIGIN"]?.startsWith("https://") ?? false;
   const names = cookieNames(secure);
@@ -245,6 +244,7 @@ export async function completeOwnerSetup(request: Request, code: string) {
   if (!equalHex(payload.csrfHash, sha256(csrfCookie))) {
     throw new OwnerSetupWebError("INVALID_CSRF", 403, "درخواست امنیتی معتبر نیست؛ فرایند را دوباره آغاز کنید.");
   }
+  const rate = await consumeSetupAttempt();
   await assertNoOwner();
   const secret = decryptTotpSecret(
     Buffer.from(payload.totpSecretCiphertext, "base64"),
