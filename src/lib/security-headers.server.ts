@@ -12,9 +12,22 @@ export function applySecurityHeaders(response: Response, request: Request): Resp
     headers.set("X-Robots-Tag", "noindex, nofollow");
   }
 
-  // Only emit HSTS when the request itself is HTTPS. Do not trust forwarded
-  // protocol headers until the deployment's trusted-proxy boundary is defined.
-  if (new URL(request.url).protocol === "https:") {
+  // Render terminates public TLS at its edge and forwards plain HTTP to Node.
+  // Use the explicitly configured canonical public origin to decide whether
+  // HSTS is appropriate; do not infer it from untrusted forwarded headers.
+  const configuredPublicOrigin = process.env["APP_PUBLIC_ORIGIN"];
+  let publicOriginUsesHttps = false;
+  if (configuredPublicOrigin) {
+    try {
+      publicOriginUsesHttps = new URL(configuredPublicOrigin).protocol === "https:";
+    } catch {
+      publicOriginUsesHttps = false;
+    }
+  } else {
+    publicOriginUsesHttps = new URL(request.url).protocol === "https:";
+  }
+
+  if (publicOriginUsesHttps) {
     headers.set("Strict-Transport-Security", "max-age=31536000");
   }
 
