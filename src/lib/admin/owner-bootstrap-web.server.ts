@@ -180,15 +180,14 @@ export async function startOwnerSetup(input: {
   username: string;
   password: string;
 }, secure: boolean) {
-  const rate = await consumeSetupAttempt();
-  await assertNoOwner();
-
   const configuredToken = getSetupToken();
   const suppliedHash = sha256(input.token);
   const configuredHash = sha256(configuredToken);
   if (!equalHex(suppliedHash, configuredHash)) {
     throw new OwnerSetupWebError("INVALID_SETUP_TOKEN", 401, "توکن راه‌اندازی معتبر نیست.");
   }
+  await consumeSetupAttempt();
+  await assertNoOwner();
 
   const username = input.username.normalize("NFKC").trim();
   const normalized = username.toLowerCase();
@@ -213,7 +212,6 @@ export async function startOwnerSetup(input: {
     csrfHash: sha256(csrf),
     issuedAt: Date.now(),
   };
-  await clearSetupAttempts(rate);
   const issuer = encodeURIComponent("HAGHI STUDIO");
   const account = encodeURIComponent(username);
   const provisioningUri = `otpauth://totp/${issuer}:${account}?secret=${totpSecret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
