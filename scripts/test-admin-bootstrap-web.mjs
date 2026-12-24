@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 
-import { generateTotp } from "../src/lib/admin/auth-crypto.server.ts";
+import { generateTotp, verifyTotp } from "../src/lib/admin/auth-crypto.server.ts";
 
 const baseUrl = "http://127.0.0.1:3000";
 const origin = baseUrl;
@@ -48,7 +48,10 @@ try {
   const csrf = csrfPair.slice(csrfPair.indexOf("=") + 1);
 
   const validCode = generateTotp(challenge.secret);
-  const invalidCode = String((Number(validCode) + 1) % 1_000_000).padStart(6, "0");
+  let invalidCode = String((Number(validCode) + 1) % 1_000_000).padStart(6, "0");
+  while (verifyTotp(challenge.secret, invalidCode) !== null) {
+    invalidCode = String((Number(invalidCode) + 1) % 1_000_000).padStart(6, "0");
+  }
   const badCode = await fetch(`${baseUrl}/api/admin/bootstrap/complete`, {
     method: "POST",
     headers: {
