@@ -56,6 +56,7 @@
 
 - **هیچ هزینه‌ای بدون تأیید صریح مالک:** دامنه، هاست، دیتابیس پولی، سرویس ابری، پیامک، مانیتورینگ یا هر خرید/تعهد مالی ممنوع است.
 - ابتدا گزینه‌های رایگان و بدون تعهد مالی را بررسی کنید. ساخت حساب، ایجاد پروژه ابری یا فعال‌کردن سرویس بیرونی نیز بدون نیاز روشن و مجوز لازم انجام نشود.
+- مجوز مشخص مالک در ۲۴ دسامبر ۲۰۲۶: ایجاد محیط آزمایشی مستقل HAGHI STUDIO در Render Free و Neon Free مجاز است و انجام شده است. این مجوز فقط برای سرویس haghi-studio-staging و پروژه haghi-studio-staging است؛ منابع دموی نور و هر پروژه دیگر دست‌نخورده بمانند. هیچ سرویس پولی، Production، دامنه، رزرو عمومی یا منبع ابری دیگری با این مجوز تأیید نشده است.
 - **هیچ Deploy، انتشار، تغییر Production یا فعال‌کردن رزرو عمومی بدون تأیید صریح مالک.**
 - در ۲۲ دسامبر ۲۰۲۶، با مجوز صریح مالک، Build configuration مربوط به Worker قدیمی `noir-form-studio` در Cloudflare حذف شد تا اتصال خودکار Workers Builds به مخزن از مسیر اجرا خارج شود. این عملیات فقط تنظیمات Build، Triggerها و پیوند مخزن را حذف کرد؛ خود Worker باقی مانده و در بررسی پس از تغییر همچنان با همان نام و مشخصات ثبت‌شده وجود داشت. هیچ کد Worker، نسخه مستقرشده، Route یا دامنه‌ای تغییر یا Deploy نشد. پیکربندی Build برای این Worker اکنون وجود ندارد (GET آن 404 می‌دهد). آن را بدون مجوز جدید مالک دوباره ایجاد یا متصل نکنید. پیش از هر merge یا push حساس، وضعیت checkهای جدید GitHub را بررسی کنید؛ اگر check جدیدی از Cloudflare Workers ظاهر شد، merge را متوقف و منشأ آن را بررسی کنید.
 - `PUBLIC_BOOKING_ENABLED` تا مجوز انتشار خاموش بماند؛ مقدار امن `false` است.
@@ -68,20 +69,21 @@
 
 ## 5. وضعیت پایه‌ای که نباید از نو ساخته شود
 
-در baseline به‌روز‌شده پس از PR #116 و CI شاخه main شماره #978 (۲۳ دسامبر ۲۰۲۶):
+آخرین همگام‌سازی: ۲۴ دسامبر ۲۰۲۶. PR #120 و سپس PR #121 ادغام شده‌اند. PR #121 سیاست ایندکس‌شدن را opt-in کرد: تا وقتی SEO_INDEXING_ENABLED=true نباشد، پاسخ‌ها هدر X-Robots-Tag: noindex, nofollow می‌گیرند. PR #121 با merge commit 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 روی main قرار دارد. دو اجرای CI روی آخرین SHA شاخه PR (#1001 و #1002) با نتیجه success و همه ۱۹ مرحله موفق پایان یافتند؛ اجرای بعد از merge روی main باید هنگام ادامه دوباره بررسی شود.
 
-آخرین همگام‌سازی: PRهای #114 تا #116 نیز ادغام شده‌اند. PR #114 اعتبارسنجی query پارامترهای availability را سخت‌گیرانه کرد؛ PR #115 فیلدهای ناشناخته در JSON ثبت رزرو را رد می‌کند؛ PR #116 تست regression برای رد فیلد ناشناخته در درخواست لغو رزرو اضافه کرد. CI مربوط به PR #116 با run #977 و CI شاخه main پس از ادغام با run #978، هر دو تمام ۱۹ مرحله را با نتیجه `success` گذراندند. merge commit فعلی `f63522e1b97cd166f00e8744b4299db3c08b0861` است. تست‌ها شامل typecheck، lint، build، migration/seed، Node/PostgreSQL smoke، Staging smoke با رزرو عمومی خاموش و PostgreSQL backup/restore آزمایشی هستند. این شواهد صرفاً CI هستند؛ Staging واقعی، دیتابیس ابری و Deploy ایجاد/اجرا نشده‌اند و رزرو عمومی همچنان غیرفعال می‌ماند.
-- برنامه با React، TypeScript، Vite، TanStack Start و خروجی Node.js/Nitro ساخته می‌شود.
-- PostgreSQL، migration و seed وجود دارد.
-- منطق رزرو، availability، تراکنش، idempotency، جلوگیری از double booking و لغو مشتری پیاده‌سازی شده‌اند.
-- احراز هویت مدیریت، MFA، نشست‌ها، نقش مالک و نقش عملیاتی مشترک وجود دارند.
-- پنل مدیریت و APIهای رزرو، تقویم، ساعات، خدمات، حساب‌ها و سوابق امنیتی وجود دارند.
-- CI شامل typecheck، lint، build، migration/seed، تست‌های PostgreSQL، تست CI-only مربوط به Backup/Restore و تست مستقل Staging با `PUBLIC_BOOKING_ENABLED=false` است. اسکریپت قابل اجرای دستی `bun run staging:smoke` نیز برای origin واقعی HTTPS یا localhost وجود دارد.
-- لوگوی HAGHI STUDIO در Header و Footer متصل شده، اما بازبینی بصری نشده است.
-- راهنمای `AGENTS.md` در PR #106 وارد `main` شده است؛ ناشناس‌سازی داده‌های شخصی رزروهای تکمیل‌شده در PR #107 پیاده و تست شده است؛ سند وضعیت در PR #108 به‌روز شده است.
-- PR #109 اسناد وضعیت را پس از PR #108 همگام کرد؛ PR #110 تست مستقل Staging را افزود. merge commit PR #110 برابر `9370a8deb8ccea9e79e1ef3216610ccefa817712` است. Application CI روی PR #110 با run `51154486935` (run #953) و تمام مراحل از جمله `Staging smoke test with public booking disabled` موفق شد. پیش از هر کار SHA زنده main و آخرین CI را دوباره بررسی کنید.
-- CI موفق، به معنی آزمون روی محیط مستقرشده نیست. هنوز Staging/Production معتبر با دیتابیس واقعی ساخته و آزمایش نشده است.
-- Worker قدیمی Cloudflare نسخه برنامه جدید محسوب نمی‌شود.
+Staging واقعی ایجاد و اجرا شده است:
+- Render Free Web Service: نام haghi-studio-staging، شاخه main، منطقه Frankfurt، اجرای Node، auto-deploy خاموش؛ آدرس https://haghi-studio-staging.onrender.com.
+- Neon Free Project: نام haghi-studio-staging، منطقه aws-eu-central-1، PostgreSQL 17، دیتابیس haghi_studio و role برنامه haghi_app.
+- این منابع مستقل از پروژه‌های قبلی دموی نور هستند. از پروژه‌ها/دیتابیس‌های قبلی Neon و سرویس‌های قبلی Render استفاده یا آن‌ها را تغییر ندهید.
+- هر پنج migration و seed کسب‌وکار با موفقیت روی دیتابیس Staging اجرا شده‌اند؛ داده پایه شامل ۲ آرایشگر، ۷ خدمت، ۱۴ ردیف ساعت کاری و ۱۴ رابطه خدمت/آرایشگر است. هیچ حساب مدیر و هیچ رزروی ساخته نشده است.
+- Deploy روی Render برای commit 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 با وضعیت live پایان یافته است. Health واقعی {"status":"ok","database":"connected"} است. صفحه اصلی با lang="fa-IR" و dir="rtl" پاسخ می‌دهد. درخواست GET زمان‌های آزاد با پاسخ HTTP 503 رد شد؛ رزرو عمومی خاموش است.
+- POST خالی به مسیرهای ثبت و لغو رزرو هنوز روی Staging واقعی اجرا نشده است؛ اسکریپت کامل staging:smoke در CI موفق است، اما نتیجه CI جای آزمون عملیاتی این دو POST نیست. هدرهای امنیتی نیز در CI تست شده‌اند؛ خواندن مستقیم response headers از محیط واقعی هنوز تکمیل نشده است.
+- متغیر SEO_INDEXING_ENABLED=false در Render تنظیم شده و نسخه دارای هدر noindex مستقر شده است. CI تست unit آن را پوشش می‌دهد؛ خواندن مستقیم هدر پس از استقرار هنوز تأیید نشده است.
+- PUBLIC_BOOKING_ENABLED=false باقی می‌ماند. هیچ حساب مدیریتی، رمز، MFA، داده مشتری، رزرو واقعی یا اطلاعات واقعی مشتری وارد Staging نشده است.
+- CI شامل typecheck، lint، build، migration/seed، تست‌های PostgreSQL، رزرو/لغو و rate limit در دیتابیس موقت، smoke سرور و Staging، و backup/restore موقت CI است. این تست‌ها جای آزمون واقعی پنل با حساب امن را نمی‌گیرند.
+- برنامه با React، TypeScript، Vite، TanStack Start و خروجی Node.js/Nitro ساخته می‌شود. منطق رزرو، availability، تراکنش، idempotency، جلوگیری از double booking، لغو مشتری، احراز هویت و پنل مدیریت موجودند.
+- Worker قدیمی Cloudflare نسخه برنامه جدید محسوب نمی‌شود و نباید تغییر کند.
+
 
 ## 6. مسیر ادامه از این نقطه
 
@@ -92,22 +94,21 @@
 - README و سند وضعیت جاری باید به این راهنما ارجاع دهند.
 - اسناد قدیمی متعارض را فقط در حد لازم اصلاح/علامت‌گذاری کنید؛ تاریخچه را بی‌دلیل بازنویسی نکنید.
 
-### مرحله B — مسیر اجرای Node.js و Staging بدون هزینه
-- تست smoke مستقل در `scripts/staging-smoke.mjs` اضافه شده است. برای اجرای دستی پس از آماده‌شدن محیط، `STAGING_BASE_URL=https://<staging-origin> bun run staging:smoke` اجرا شود؛ HTTP فقط برای `localhost`، `127.0.0.1` و `::1` پذیرفته می‌شود. تست GET صفحه اصلی و health و POST خالی به endpointهای ثبت/لغو می‌فرستد؛ هیچ رزروی ایجاد نمی‌کند و انتظار دارد رزرو عمومی خاموش باشد.
-**یافته فعلی بررسی گزینه‌ها (۲۲ دسامبر ۲۰۲۶؛ فقط نامزد آزمایشی، هنوز انتخاب/ایجاد/تأیید نشده):**
-- نامزد مناسب برای آزمون کم‌ترافیک: Render Free Web Service برای Node.js + Neon Free برای PostgreSQL مستقل.
-- Render Free برای Production مناسب نیست: پس از ۱۵ دقیقه بی‌ترافیکی sleep می‌شود و بیدارشدن حدود یک دقیقه طول می‌کشد؛ فایل‌سیستم محلی ماندگار نیست، SSH و jobهای یک‌باره ندارد و ممکن است سرویس restart شود. سهمیه ۷۵۰ ساعت ماهانه برای یک سرویس کافی است. [محدودیت‌های رسمی Render Free](https://render.com/docs/free)
-- Render Free PostgreSQL را انتخاب نکنید: دیتابیس رایگان آن پس از ۳۰ روز منقضی می‌شود و backup ندارد. [Render Free Postgres](https://render.com/docs/free)
-- Neon Free در حال حاضر ۱GB فضای PostgreSQL، ۱۰۰ CU-hour ماهانه، ۵GB خروجی شبکه و scale-to-zero پس از ۵ دقیقه inactivity دارد؛ این محدودیت‌ها برای Staging سبک قابل بررسی‌اند، نه تضمین Production. [Neon Free Plan](https://neon.com/docs/introduction/plans)
-- چون Render Free دسترسی SSH نمی‌دهد ولی اسکریپت‌های provisioning حساب مدیر به TTY تعاملی نیاز دارند، در صورت انتخاب این ترکیب باید bootstrap حساب‌ها از ترمینال محلی امن و با اتصال مستقیم امن به دیتابیس Staging انجام شود؛ نه از CI یا job غیرتعاملی.
-- فقط داده آزمایشی ساختگی در این محیط استفاده شود. اتصال Render به Neon از شبکه عمومی انجام می‌شود و باید با آزمون کم‌ترافیک، TLS و تنظیم connection string بررسی شود.
-- این ترکیب صرفاً نامزد Staging است؛ هیچ حساب یا زیرساختی ایجاد نشده و برای استفاده باید مجوز مالک اخذ شود.
+### مرحله B — تثبیت Staging موجود و اجرای آزمون‌ها
 
-- مسیر اجرای خروجی Node.js را با نیازهای برنامه تطبیق دهید.
-- گزینه‌های رایگان/بدون تعهد مالی برای Node.js و PostgreSQL را بررسی کنید؛ خواب سرویس، دوام دیسک، شبکه، secrets، منابع و اجرای migration را بسنجید.
-- رایگان‌بودن به‌تنهایی دلیل مناسب‌بودن نیست. اگر گزینه رایگان قابل اتکا وجود ندارد، در سطح پیکربندی، مستندات و تست محلی بمانید و هزینه را برای تأیید مالک گزارش کنید.
-- تا پیش از مجوز مالک هیچ زیرساخت یا حسابی ایجاد نکنید.
-- Staging باید از Production و پروژه‌های دیگر مستقل باشد.
+- محیط Staging واقعی اکنون وجود دارد؛ آن را دوباره نسازید و هیچ‌یک از پروژه‌های دموی نور را به آن متصل نکنید.
+- Render: سرویس Free با نام haghi-studio-staging و URL https://haghi-studio-staging.onrender.com؛ auto-deploy خاموش است و Deploy فقط پس از CI موفق و با اقدام کنترل‌شده انجام می‌شود.
+- Neon: پروژه Free با نام haghi-studio-staging، منطقه aws-eu-central-1، دیتابیس haghi_studio و role برنامه haghi_app.
+- Render Free پس از حدود ۱۵ دقیقه بی‌کاری sleep می‌شود و بیدارشدن سرد ممکن است زمان‌بر باشد؛ برای Production مناسب نیست. https://render.com/docs/free
+- Neon Free محدودیت مصرف و storage دارد و برای Staging کم‌ترافیک است، نه Production. https://neon.com/docs/introduction/plans
+- migrationهای 001 تا 005 و seed 001_verified_business.sql روی دیتابیس مستقل اجرا شده‌اند. اجرای مجدد migration/seed باید با اسکریپت idempotent و پس از بررسی انجام شود.
+- متغیرهای Render شامل DATABASE_URL، رازهای مستقل رزرو و احراز هویت، کلید MFA، APP_PUBLIC_ORIGIN، NODE_ENV=production، PUBLIC_BOOKING_ENABLED=false و SEO_INDEXING_ENABLED=false هستند. مقدار secretها را هرگز در مخزن یا گفتگو کپی نکنید.
+- تست‌های واقعی انجام‌شده: صفحه اصلی 200 و فارسی/RTL؛ /api/health با DB connected؛ GET availability با HTTP 503. POST خالی ثبت و لغو روی Staging واقعی و بررسی مستقیم response headers هنوز باقی است.
+- اسکریپت bun run staging:smoke در CI با PUBLIC_BOOKING_ENABLED=false اجرا شده و همه مراحل موفق بوده‌اند. برای آزمون دستی Staging از محیط مورد اعتماد دارای Bun/Node و دسترسی شبکه استفاده شود؛ این تست فقط GET و POST خالی می‌فرستد و رزروی ایجاد نمی‌کند.
+- تا وقتی اجرای POSTهای smoke واقعی و بررسی هدرها انجام نشده، Staging را کاملاً پذیرش‌شده تلقی نکنید.
+- هیچ حساب مالک یا اپراتور واقعی در Staging ساخته نشده است؛ provisioning حساب‌ها هنوز مرحله بعدی و نیازمند نشست تعاملی امن است. Render Free SSH/TTY تعاملی ارائه نمی‌کند؛ راهکار امن برای bootstrap از دستگاه مورد اعتماد و اتصال مستقیم امن به دیتابیس باید پیش از اجرا بررسی شود.
+- دامنه، هاست ایرانی و Production همچنان انتخاب/ایجاد نشده‌اند. رزرو عمومی، حساب‌های عملیاتی و انتشار Production بدون مجوز صریح جداگانه ممنوع‌اند.
+
 
 ### مرحله C — آزمون عملیاتی End-to-End در Staging
 فقط پس از وجود محیط مجاز و امن:
