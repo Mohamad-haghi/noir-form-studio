@@ -181,12 +181,16 @@ export async function startOwnerSetup(input: {
   password: string;
 }, secure: boolean) {
   const configuredToken = getSetupToken();
+
+  // Count every syntactically valid setup request before checking the supplied
+  // token, so invalid tokens cannot bypass the shared 10-attempts/15-minute limit.
+  await consumeSetupAttempt();
+
   const suppliedHash = sha256(input.token);
   const configuredHash = sha256(configuredToken);
   if (!equalHex(suppliedHash, configuredHash)) {
     throw new OwnerSetupWebError("INVALID_SETUP_TOKEN", 401, "توکن راه‌اندازی معتبر نیست.");
   }
-  await consumeSetupAttempt();
   await assertNoOwner();
 
   const username = input.username.normalize("NFKC").trim();
