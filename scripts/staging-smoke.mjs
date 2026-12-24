@@ -96,8 +96,8 @@ assert(setupResponse.status === 200, `Owner setup page: expected HTTP 200, recei
 assertSecurityHeaders(setupResponse, "Owner setup page");
 const setupHtml = await setupResponse.text();
 const setupVisibleText = setupHtml
-  .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-  .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+  .replace(/<script[\s\S]*?<\/script>/gi, " ")
+  .replace(/<style[\s\S]*?<\/style>/gi, " ")
   .replace(/<[^>]*>/g, " ")
   .replace(/&nbsp;/g, " ")
   .replace(/\\s+/g, " ")
