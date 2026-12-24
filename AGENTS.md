@@ -69,7 +69,7 @@
 
 ## 5. وضعیت پایه‌ای که نباید از نو ساخته شود
 
-آخرین همگام‌سازی: ۲۴ دسامبر ۲۰۲۶. PR #120 و سپس PR #121 ادغام شده‌اند. PR #121 سیاست ایندکس‌شدن را opt-in کرد: تا وقتی SEO_INDEXING_ENABLED=true نباشد، پاسخ‌ها هدر X-Robots-Tag: noindex, nofollow می‌گیرند. PR #121 با merge commit 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 روی main قرار دارد. دو اجرای CI روی آخرین SHA شاخه PR (#1001 و #1002) با نتیجه success و همه ۱۹ مرحله موفق پایان یافتند؛ اجرای بعد از merge روی main باید هنگام ادامه دوباره بررسی شود.
+آخرین همگام‌سازی: ۲۴ دسامبر ۲۰۲۶. PR #120 و سپس PR #121 ادغام شده‌اند. PR #121 سیاست ایندکس‌شدن را opt-in کرد: تا وقتی SEO_INDEXING_ENABLED=true نباشد، پاسخ‌ها هدر X-Robots-Tag: noindex, nofollow می‌گیرند. PR #121 با merge commit 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 روی main قرار دارد. دو اجرای CI روی آخرین SHA شاخه PR (#1001 و #1002) با نتیجه success و همه ۱۹ مرحله موفق پایان یافتند؛ CI شاخه main پس از ادغام PR #121، run #1003 با نتیجه success و تمام ۱۹ مرحله موفق پایان یافت؛ SHA شاخه main برابر 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 است.
 
 Staging واقعی ایجاد و اجرا شده است:
 - Render Free Web Service: نام haghi-studio-staging، شاخه main، منطقه Frankfurt، اجرای Node، auto-deploy خاموش؛ آدرس https://haghi-studio-staging.onrender.com.
