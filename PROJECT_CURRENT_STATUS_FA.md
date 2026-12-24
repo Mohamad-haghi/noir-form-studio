@@ -1,13 +1,21 @@
-# وضعیت جاری پروژه HAGHI STUDIO — 2026-12-23
+# وضعیت جاری پروژه HAGHI STUDIO — 2026-12-24
 
 > این سند خلاصه عملیاتیِ به‌روز پروژه است. برای تصمیم‌های تاریخی به `PROJECT_EXECUTION_PLAN_FA.md` و مستندات معماری مراجعه کنید؛ اگر وضعیت تاریخی با این سند تعارض داشت، این سند و commitهای جدیدتر `main` مرجع وضعیت جاری‌اند. این فایل جایگزین سوابق تاریخی نمی‌شود.
 
-## آخرین وضعیت اجرایی — ۲۳ دسامبر ۲۰۲۶
+## آخرین وضعیت اجرایی — ۲۴ دسامبر ۲۰۲۶
 
-PRهای #109 تا #116 ادغام شده‌اند. PR #114 اعتبارسنجی query پارامترهای API زمان‌های آزاد را سخت‌گیرانه کرد؛ PR #115 فیلدهای ناشناخته در بدنه JSON ثبت رزرو را رد می‌کند؛ PR #116 تست regression برای رد فیلدهای ناشناخته در درخواست لغو رزرو اضافه کرد. CI مربوط به PR #116 (run #977) و CI شاخه main پس از ادغام (run #978) هر دو با نتیجه `success` و تمام ۱۹ مرحله موفق پایان یافتند؛ از جمله TypeScript، ESLint، build، migration/seed، Node/PostgreSQL smoke، Staging smoke با رزرو عمومی خاموش و PostgreSQL backup/restore آزمایشی. merge commit فعلی main برابر `f63522e1b97cd166f00e8744b4299db3c08b0861` است. این‌ها شواهد CI هستند، نه آزمون Staging واقعی.
+PR #120 سخت‌گیری اعتبارسنجی پارامترهای خواندنی پنل مدیریت را تکمیل کرد. PR #121 سیاست ایندکس‌شدن را امن کرد: ایندکس‌شدن فقط با SEO_INDEXING_ENABLED=true فعال می‌شود و حالت پیش‌فرض X-Robots-Tag: noindex, nofollow است. PR #121 با merge commit 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 ادغام شد؛ CI دو اجرای شاخه PR (#1001 و #1002) را با نتیجه success و همه ۱۹ مرحله موفق ثبت کرده است. CI پس از merge روی main باید در ادامه دوباره بررسی شود.
 
-- [PR #109](https://github.com/Mohamad-haghi/noir-form-studio/pull/109)، [PR #110](https://github.com/Mohamad-haghi/noir-form-studio/pull/110)، [PR #111](https://github.com/Mohamad-haghi/noir-form-studio/pull/111) و [PR #112](https://github.com/Mohamad-haghi/noir-form-studio/pull/112) squash-merge شده‌اند.
-- هنوز Staging واقعی یا دیتابیس مستقل ایجاد نشده؛ انتخاب Render/Neon همچنان صرفاً نامزد و نیازمند تصمیم/مجوز است. هیچ Deploy یا بازبینی بصری انجام نشده است.
+محیط آزمایشی مستقل واقعی ایجاد شده است:
+- Render Free: سرویس haghi-studio-staging در Frankfurt، آدرس https://haghi-studio-staging.onrender.com، auto-deploy خاموش.
+- Neon Free: پروژه مستقل haghi-studio-staging در aws-eu-central-1، PostgreSQL 17، دیتابیس haghi_studio و role haghi_app.
+- هر پنج migration و seed موفق بوده‌اند؛ دیتابیس شامل ۲ آرایشگر، ۷ خدمت، ۱۴ ردیف ساعات کاری و ۱۴ رابطه خدمات است. تعداد مدیرها و رزروها صفر است.
+- Deploy commit 2f8e785c9b6d3247c3de5bd7a4fb7ac8ec60a4d6 روی Render live است. Health واقعی status=ok و database=connected است؛ صفحه اصلی فارسی/RTL است؛ GET availability پاسخ 503 می‌دهد و رزرو عمومی بسته است.
+- PUBLIC_BOOKING_ENABLED=false و SEO_INDEXING_ENABLED=false در تنظیمات Staging هستند. سیاست noindex در CI تست شده و روی Staging Deploy شده؛ خواندن مستقیم هدر response هنوز تکمیل نشده است.
+- POST خالی به endpointهای رزرو/لغو و بررسی مستقیم response headers روی Staging واقعی هنوز باقی است. تست کامل smoke در CI موفق است، اما CI را جایگزین آزمون عملیاتی نکنید.
+- هیچ حساب مالک/اپراتور، MFA، رزرو یا داده واقعی مشتری ایجاد/وارد نشده است. پروژه‌های قبلی دموی نور دست‌نخورده‌اند.
+- Render Free و Neon Free فقط برای Staging کم‌ترافیک‌اند؛ برای Production انتخاب نشده‌اند. هاست ایرانی و دامنه نهایی هنوز انتخاب نشده‌اند.
+
 
 ## هویت و اطلاعات تأییدشده کسب‌وکار
 
@@ -72,16 +80,20 @@ PRهای #109 تا #116 ادغام شده‌اند. PR #114 اعتبارسنجی
 - چون حساب آرایشگر مشترک است، audit trail هویت حساب عملیاتی مشترک را ثبت می‌کند و به‌تنهایی مشخص نمی‌کند کدام برادر فیزیکی عملیات را انجام داده است.
 - هیچ حساب واقعی، رمز، MFA secret یا نشست عملیاتی در محیط واقعی ایجاد نشده است؛ ابزار provisioning آماده است، اما اجرای واقعی نیازمند محیط امن و اقدام مورد تأیید مالک است.
 
-## زیرساخت و استقرار — وضعیت بدون تغییر
+## زیرساخت و استقرار — وضعیت فعلی
 
-- `vite.config.ts` خروجی `node_server` را برای توسعه و self-hosting می‌سازد؛ هاست ایرانی نهایی هنوز انتخاب نشده است.
-- راهنمای اجرایی Staging و استقرار در `STAGING_DEPLOYMENT_RUNBOOK_FA.md` ثبت شده است؛ سند صرفاً runbook است و هیچ زیرساخت، دامنه، secret، deploy یا رزروی را فعال نمی‌کند.
-- مخزن در حال حاضر PostgreSQL را در CI به‌صورت سرویس موقت آزمایش می‌کند؛ دیتابیس Production یا Staging ایجاد نشده است.
-- CI یک آزمون فنی و موقت PostgreSQL دارد که dump/restore را در دیتابیس‌های آزمایشی مستقل بررسی می‌کند. این تست CI باید حفظ شود؛ اما بنا بر تصمیم مالک، سامانه پشتیبان‌گیری عملیاتی یا نگهداری نسخه خارج از میزبان جزو نیاز فعلی نیست. مالک ریسک از دست رفتن رزروهای جاری در خرابی دیتابیس را پذیرفته است.
-- Cloudflare Worker موجود هنوز نسخه قدیمی را سرو می‌کند؛ Build configuration و Triggerهای Git integration برای آن حذف شده‌اند. هیچ استقرار جدیدی از commitهای اخیر انجام نشده و اتصال خودکار نباید دوباره ساخته شود.
-- وجود Worker یا hostname موقت به معنی Production بودن سایت نیست.
-- هیچ دامنه، هاست ایرانی، دیتابیس عملیاتی، سرویس پیامک یا سرویس پولی خریداری/فعال نشده است.
-- هیچ deploy، انتشار عمومی، فعال‌سازی رزرو یا تغییر تنظیمات Production بدون تأیید صریح مالک مجاز نیست.
+- برنامه با خروجی مستقل node_server اجرا می‌شود؛ Render Free اکنون فقط میزبان آزمایشی است و auto-deploy آن خاموش است.
+- Render service: haghi-studio-staging، URL https://haghi-studio-staging.onrender.com، Frankfurt، Free.
+- Neon project: haghi-studio-staging، region aws-eu-central-1، PostgreSQL 17، database haghi_studio، role haghi_app.
+- این دو منبع صرفاً برای HAGHI STUDIO ساخته شده‌اند؛ منابع پروژه‌های دموی نور نباید استفاده یا تغییر داده شوند.
+- Migrationهای 001 تا 005 و seed با موفقیت اجرا شده‌اند. هیچ مدیر یا رزروی در دیتابیس وجود ندارد.
+- آزمون واقعی GET صفحه، health و availability انجام شده است؛ availability با HTTP 503 رد می‌شود. POSTهای smoke و خواندن مستقیم هدرهای HTTP روی Staging واقعی هنوز انجام نشده‌اند.
+- PUBLIC_BOOKING_ENABLED=false و SEO_INDEXING_ENABLED=false هستند. رزرو عمومی بسته و ایندکس‌شدن به‌صورت پیش‌فرض مسدود است.
+- CI یک آزمون فنی موقت PostgreSQL برای dump/restore دارد. بنا بر تصمیم مالک، backup عملیاتی خارج از میزبان جزو نیاز فعلی نیست و ریسک از دست‌رفتن رزروهای جاری در خرابی دیتابیس پذیرفته شده است.
+- Cloudflare Worker قدیمی هنوز مسیر مستقل قبلی را دارد؛ Build configuration و Triggerهای Git integration حذف شده‌اند. آن Worker را تغییر ندهید.
+- دامنه، هاست ایرانی، دیتابیس Production، سرویس پیامک و سرویس پولی خریداری/فعال نشده‌اند. Render/Neon Free برای Production در نظر گرفته نشده‌اند.
+- هیچ Deploy Production، انتشار عمومی یا فعال‌سازی رزرو بدون تأیید صریح جداگانه مالک مجاز نیست.
+
 
 ## کارهای باز و موانع واقعی
 
