@@ -143,12 +143,6 @@ export interface FileRoutesByFullPath {
   '/admin/setup': typeof AdminSetupRoute
   '/api/admin/bootstrap/start': typeof ApiAdminBootstrapStartRoute
   '/api/admin/bootstrap/complete': typeof ApiAdminBootstrapCompleteRoute
-  '/admin/setup': typeof AdminSetupRoute
-  '/api/admin/bootstrap/start': typeof ApiAdminBootstrapStartRoute
-  '/api/admin/bootstrap/complete': typeof ApiAdminBootstrapCompleteRoute
-  '/admin/setup': typeof AdminSetupRoute
-  '/api/admin/bootstrap/start': typeof ApiAdminBootstrapStartRoute
-  '/api/admin/bootstrap/complete': typeof ApiAdminBootstrapCompleteRoute
   '/book': typeof BookRoute
   '/cancel': typeof CancelRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
@@ -169,6 +163,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/admin/setup': typeof AdminSetupRoute
+  '/api/admin/bootstrap/start': typeof ApiAdminBootstrapStartRoute
+  '/api/admin/bootstrap/complete': typeof ApiAdminBootstrapCompleteRoute
   '/book': typeof BookRoute
   '/cancel': typeof CancelRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
@@ -190,6 +187,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/admin/setup': typeof AdminSetupRoute
+  '/api/admin/bootstrap/start': typeof ApiAdminBootstrapStartRoute
+  '/api/admin/bootstrap/complete': typeof ApiAdminBootstrapCompleteRoute
   '/book': typeof BookRoute
   '/cancel': typeof CancelRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
@@ -412,6 +412,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminCalendarRoute: ApiAdminCalendarRoute,
   ApiAdminScheduleRoute: ApiAdminScheduleRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
+  ApiAdminAuditRoute: ApiAdminAuditRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
