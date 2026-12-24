@@ -91,6 +91,19 @@ assertSecurityHeaders(homeResponse, "Homepage");
 const html = await homeResponse.text();
 assert(html.includes('lang="fa-IR" dir="rtl"'), "Homepage: Persian RTL document attributes were not found.");
 
+const setupResponse = await request("/admin/setup", { method: "GET", headers: { Accept: "text/html" } }, "Owner setup page");
+assert(setupResponse.status === 200, `Owner setup page: expected HTTP 200, received ${setupResponse.status}.`);
+assertSecurityHeaders(setupResponse, "Owner setup page");
+const setupHtml = await setupResponse.text();
+assert(
+  setupHtml.includes("راه‌اندازی امن حساب مالک"),
+  "Owner setup page: expected the owner bootstrap form, but its heading was not found.",
+);
+assert(
+  setupHtml.includes("توکن راه‌اندازی یک‌بارمصرف"),
+  "Owner setup page: expected the one-time bootstrap token field, but it was not found.",
+);
+
 const healthResponse = await request("/api/health", { method: "GET", headers: { Accept: "application/json" } }, "Health API");
 assert(healthResponse.status === 200, `Health API: expected HTTP 200, received ${healthResponse.status}.`);
 assertSecurityHeaders(healthResponse, "Health API");
@@ -117,6 +130,6 @@ for (const path of ["/api/bookings", "/api/bookings/cancel"]) {
 
 console.log("Staging smoke test passed:");
 console.log("- Homepage is available and rendered in Persian RTL.");
-console.log("- Database health check is connected.");
+console.log("- Owner setup page serves the first-owner bootstrap form.");\nconsole.log("- Database health check is connected.");
 console.log("- Required security headers are present.");
 console.log("- Public booking and cancellation remain disabled (HTTP 503).");
