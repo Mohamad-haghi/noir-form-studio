@@ -15,9 +15,31 @@ async function readJson(request: Request) {
   if (type !== "application/json") throw new OwnerSetupWebError("UNSUPPORTED_MEDIA_TYPE", 415, "نوع اطلاعات ارسالی پشتیبانی نمی‌شود.");
   const length = Number(request.headers.get("content-length"));
   if (Number.isFinite(length) && length > 16_384) throw new OwnerSetupWebError("BODY_TOO_LARGE", 413, "حجم اطلاعات ارسالی بیش از حد مجاز است.");
-  const text = await request.text();
-  if (text.length > 16_384) throw new OwnerSetupWebError("BODY_TOO_LARGE", 413, "حجم اطلاعات ارسالی بیش از حد مجاز است.");
-  try { return JSON.parse(text) as unknown; }
+  const reader = request.body?.getReader();
+  if (!reader) throw new OwnerSetupWebError("INVALID_JSON", 400, "اطلاعات ارسالی معتبر نیست.");
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 16_384) {
+        await reader.cancel();
+        throw new OwnerSetupWebError("BODY_TOO_LARGE", 413, "حجم اطلاعات ارسالی بیش از حد مجاز است.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try { return JSON.parse(new TextDecoder().decode(bytes)) as unknown; }
   catch { throw new OwnerSetupWebError("INVALID_JSON", 400, "اطلاعات ارسالی معتبر نیست."); }
 }
 
