@@ -95,9 +95,17 @@ const setupResponse = await request("/admin/setup", { method: "GET", headers: { 
 assert(setupResponse.status === 200, `Owner setup page: expected HTTP 200, received ${setupResponse.status}.`);
 assertSecurityHeaders(setupResponse, "Owner setup page");
 const setupHtml = await setupResponse.text();
+const setupVisibleText = setupHtml
+  .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+  .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+  .replace(/<[^>]*>/g, " ")
+  .replace(/&nbsp;/g, " ")
+  .replace(/\\s+/g, " ")
+  .trim()
+  .slice(0, 1200);
 assert(
   setupHtml.includes("راه‌اندازی امن حساب مالک"),
-  "Owner setup page: expected the owner bootstrap form, but its heading was not found.",
+  `Owner setup page: expected the owner bootstrap form, but its heading was not found. Visible page text: ${setupVisibleText || "[empty]"}`,
 );
 assert(
   setupHtml.includes("توکن راه‌اندازی یک‌بارمصرف"),
