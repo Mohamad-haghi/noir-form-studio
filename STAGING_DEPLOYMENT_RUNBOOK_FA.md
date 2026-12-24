@@ -64,7 +64,7 @@
 
 - نتیجه Staging واقعی در ۲۴ دسامبر ۲۰۲۶: صفحه اصلی با عنوان فارسی HAGHI STUDIO و lang="fa-IR" dir="rtl" دریافت شد؛ GET /api/health پاسخ {"status":"ok","database":"connected"} داد؛ GET /api/booking/availability با پاسخ HTTP 503 رد شد که با خاموش‌بودن رزرو عمومی سازگار است. دیتابیس پس از seed شامل داده‌های پایه تأییدشده و صفر حساب مدیر/صفر رزرو است.
 - POST خالی به /api/bookings و /api/bookings/cancel روی Staging واقعی هنوز اجرا نشده است. اسکریپت bun run staging:smoke در CI موفق است، اما نتیجه CI جایگزین آزمون روی Staging واقعی نیست. این دو POST باید با بدنه خالی و بدون داده شخصی اجرا شوند و انتظار HTTP 503، کد PUBLIC_BOOKING_DISABLED، Cache-Control: no-store و Retry-After: 3600 دارند.
-- CI مربوط به PR #121 (run #1001 و #1002) شامل تست policy ایندکس‌شدن است و هر دو موفق‌اند. Deploy Staging پس از merge PR #121 با وضعیت live پایان یافته است. بررسی مستقیم response header X-Robots-Tag پس از استقرار هنوز تکمیل نشده است.
+- CI مربوط به PR #121 (run #1001 و #1002) و CI شاخه main پس از merge (run #1003) شامل تست policy ایندکس‌شدن‌اند و هر سه با نتیجه success پایان یافتند. Deploy Staging پس از merge PR #121 با وضعیت live پایان یافته است. بررسی مستقیم response header X-Robots-Tag پس از استقرار هنوز تکمیل نشده است.
 - GET /api/health باید HTTP 200 و وضعیت اتصال دیتابیس را برگرداند؛ دسترسی آن را در سطح داده و اطلاعات افشاشده نیز بازبینی کنید.
 - صفحه اصلی باید با `lang="fa-IR"` و `dir="rtl"` پاسخ دهد.
 - هدرهای امنیتی شامل `X-Content-Type-Options`، `X-Frame-Options`، `Referrer-Policy` و `Permissions-Policy` بررسی شوند. HSTS فقط در origin عمومی HTTPS و پس از اطمینان از TLS صحیح فعال باشد.
