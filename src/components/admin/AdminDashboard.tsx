@@ -230,12 +230,9 @@ export function AdminDashboard() {
     event.preventDefault();
     setBusy(true); setError(""); setNotice("");
     try {
-      const mfa = /^\d{6}$/.test(factor.trim())
-        ? { totpCode: factor.trim() }
-        : { recoveryCode: factor.trim() };
       const result = await api("/api/admin/auth/login", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ username, password, ...mfa }),
+        body: JSON.stringify({ username, password, totpCode: factor.trim() }),
       });
       setUser(result["user"] as AdminUser);
       setPassword(""); setFactor("");
@@ -419,7 +416,7 @@ export function AdminDashboard() {
       <div className="mx-auto mt-8 max-w-md border border-border bg-surface p-6 sm:p-9">
         <p className="label text-brand">HAGHI STUDIO · ADMIN</p>
         <h1 className="mt-4 text-3xl font-bold">ورود مدیریت</h1>
-        <p className="mt-3 text-sm leading-7 text-muted-foreground">برای ورود، نام کاربری، گذرواژه و کد یک‌بارمصرف تأیید هویت یا یکی از کدهای بازیابی را وارد کنید.</p>
+        <p className="mt-3 text-sm leading-7 text-muted-foreground">برای ورود، نام کاربری، گذرواژه و کد شش‌رقمی برنامه Authenticator را وارد کنید.</p>
         <form onSubmit={handleLogin} className="mt-8 space-y-5">
           <label className="block text-sm">نام کاربری
             <input required autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-left" dir="ltr" />
@@ -427,7 +424,7 @@ export function AdminDashboard() {
           <label className="block text-sm">گذرواژه
             <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-left" dir="ltr" />
           </label>
-          <label className="block text-sm">کد تأیید دو مرحله‌ای یا کد بازیابی
+          <label className="block text-sm">کد شش‌رقمی Authenticator
             <input required inputMode="numeric" autoComplete="one-time-code" value={factor} onChange={(event) => setFactor(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-left tracking-widest" dir="ltr" />
           </label>
           {error && <p role="alert" className="border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-300">{error}</p>}
