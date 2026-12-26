@@ -94,6 +94,7 @@ function errorMessage(payload: unknown, fallback: string) {
 }
 
 export function AdminDashboard() {
+  const isBarberPanel = typeof window !== "undefined" && window.location.pathname === "/barber";
   const [user, setUser] = useState<AdminUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [username, setUsername] = useState("");
@@ -416,7 +417,7 @@ export function AdminDashboard() {
     <section className="min-h-screen bg-background px-5 py-16 sm:px-8" dir="rtl">
       <div className="mx-auto mt-8 max-w-md border border-border bg-surface p-6 sm:p-9">
         <p className="label text-brand">HAGHI STUDIO · ADMIN</p>
-        <h1 className="mt-4 text-3xl font-bold">ورود مدیریت</h1>
+        <h1 className="mt-4 text-3xl font-bold">{isBarberPanel ? "ورود پنل آرایشگرها" : "ورود مدیریت"}</h1>
         <p className="mt-3 text-sm leading-7 text-muted-foreground">برای ورود، نام کاربری، گذرواژه و کد شش‌رقمی برنامه Authenticator را وارد کنید.</p>
         <form onSubmit={handleLogin} className="mt-8 space-y-5">
           <label className="block text-sm">نام کاربری
@@ -426,7 +427,7 @@ export function AdminDashboard() {
             <input required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-left" dir="ltr" />
           </label>
           <label className="block text-sm">کد شش‌رقمی Authenticator
-            <input required inputMode="numeric" autoComplete="one-time-code" value={factor} onChange={(event) => setFactor(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-left tracking-widest" dir="ltr" />
+            <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" value={factor} onChange={(event) => setFactor(event.target.value)} className="mt-2 h-12 w-full border border-border bg-background px-3 text-left tracking-widest" dir="ltr" />
           </label>
           {error && <p role="alert" className="border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-300">{error}</p>}
           {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
@@ -443,7 +444,7 @@ export function AdminDashboard() {
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
           <div>
             <p className="label text-brand">HAGHI STUDIO · MANAGEMENT</p>
-            <h1 className="mt-2 text-2xl font-bold sm:text-3xl">پنل مدیریت سالن حقی</h1>
+            <h1 className="mt-2 text-2xl font-bold sm:text-3xl">{user.role === "barber_operator" ? "پنل آرایشگرها" : "پنل مدیریت سالن حقی"}</h1>
             <p className="mt-2 text-xs text-muted-foreground">{user.username} · {user.role === "owner_admin" ? "مدیریت مالک" : "مدیریت عملیاتی آرایشگاه"}</p>
           </div>
           <div className="flex gap-2">
