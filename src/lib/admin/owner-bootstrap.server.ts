@@ -172,8 +172,6 @@ export async function createBarberOperatorAdmin(input: {
 
   const passwordRecord = await hashAdminPassword(input.password);
   const encryptedSecret = encryptTotpSecret(input.totpSecret);
-  const recoveryCodes = generateRecoveryCodes(10);
-  const recoveryHashes = recoveryCodes.map(hashRecoveryCode);
   const userId = randomUUID();
 
   try {
@@ -224,19 +222,13 @@ export async function createBarberOperatorAdmin(input: {
         )
         RETURNING id, username, role
       `;
-      for (const codeHash of recoveryHashes) {
-        await tx`
-          INSERT INTO admin_mfa_recovery_codes (id, admin_user_id, code_hash)
-          VALUES (${randomUUID()}, ${userId}, ${codeHash})
-        `;
-      }
       await tx`
         INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
         VALUES (${randomUUID()}, ${owner["id"]}, 'admin.provision.barber.created', 'admin_user', ${userId})
       `;
       return inserted[0] as { id: string; username: string; role: "barber_operator" };
     });
-    return { identity, recoveryCodes };
+    return { identity };
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error["code"] === "23505") {
       if ("constraint" in error && error["constraint"] === "idx_admin_users_single_barber_operator") {
@@ -297,7 +289,6 @@ export async function resetBarberOperatorAdmin(input: {
   }
   const passwordRecord = await hashAdminPassword(input.password);
   const encryptedSecret = encryptTotpSecret(input.totpSecret);
-  const recoveryHashes = generateRecoveryCodes(10).map(hashRecoveryCode);
 
   return await db.begin(async (tx) => {
     const [actor] = await tx`
@@ -338,12 +329,6 @@ export async function resetBarberOperatorAdmin(input: {
       RETURNING id, username, role
     `;
     await tx`DELETE FROM admin_mfa_recovery_codes WHERE admin_user_id = ${operator["id"]}`;
-    for (const codeHash of recoveryHashes) {
-      await tx`
-        INSERT INTO admin_mfa_recovery_codes (id, admin_user_id, code_hash)
-        VALUES (${randomUUID()}, ${operator["id"]}, ${codeHash})
-      `;
-    }
     await tx`
       UPDATE admin_sessions
       SET revoked_at = NOW()
