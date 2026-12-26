@@ -171,6 +171,8 @@ jobs:
           node --check scripts/create-barber-admin.mjs
 
       - name: Staging smoke test with public booking disabled
+        env:
+          SEO_INDEXING_ENABLED: "false"
         shell: bash
         run: |
           set -Eeuo pipefail
