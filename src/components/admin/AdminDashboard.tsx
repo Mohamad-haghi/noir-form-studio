@@ -365,6 +365,7 @@ export function AdminDashboard() {
       return;
     }
     const existingOperator = adminUsers.some((account) => account.role === "barber_operator");
+    if (existingOperator && !window.confirm("رمز و Authenticator حساب مشترک جایگزین می‌شود و همه نشست‌های فعال آرایشگرها بسته خواهد شد. ادامه می‌دهید؟")) return;
     setBusy(true); setError(""); setNotice("");
     try {
       await api("/api/admin/users", {
