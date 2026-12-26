@@ -28,10 +28,10 @@ export const getPublicServices = createServerFn({ method: "GET" }).handler(async
   `;
 
   return rows.map((service, index) => ({
-    id: service.id,
+    id: service["id"],
     index: String(index + 1).padStart(2, "0"),
-    name: service.name,
-    description: service.description,
-    duration: service.duration,
+    name: service["name"],
+    description: service["description"],
+    duration: service["duration"],
   })) satisfies PublicService[];
 });
