@@ -29,6 +29,12 @@ const cspReportOnlyMiddleware = createMiddleware().server(({ next, request }) =>
   setResponseHeader("Content-Security-Policy-Report-Only", policy);
   setResponseHeader("Cache-Control", "private, no-store");
 
+  // Add a response-level indexing safeguard in non-indexable environments.
+  // This complements robots.txt for crawlers that can fetch the HTML page.
+  if (process.env["SEO_INDEXING_ENABLED"] !== "true") {
+    setResponseHeader("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+
   return next({ context: { cspNonce: nonce } });
 });
 
