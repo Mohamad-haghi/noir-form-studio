@@ -102,10 +102,7 @@ export const Route = createFileRoute("/api/admin/users")({
               return Response.json({ error: { code: "INVALID_REQUEST", message: "نام کاربری معتبر نیست." } }, { status: 400, headers });
             }
             const secret = generateTotpSecret();
-            const label = encodeURIComponent(`HAGHI STUDIO:${parsed.data.username.trim()}`);
-            const issuer = encodeURIComponent("HAGHI STUDIO");
-            const provisioningUri = `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
-            return Response.json({ secret, provisioningUri }, { status: 200, headers });
+            return Response.json({ secret }, { status: 200, headers });
           }
           const parsed = z.object({
             action: z.literal("create_operator"),
