@@ -10,7 +10,7 @@ export function Contact() {
     <section id="contact" className="scroll-mt-20 border-t border-border py-20 sm:py-28 lg:py-36">
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <SectionHeading
-          index="۱۰"
+          index="۰۶"
           eyebrow="نشانی و راه‌های ارتباطی"
           title="با ما در ارتباط باشید"
           subtitle={`${business.address.line1}، ${business.address.city}`}
