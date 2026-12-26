@@ -7,13 +7,17 @@ import { Hero } from "@/components/site/Hero";
 import { Services } from "@/components/site/Services";
 import { StudioIntro } from "@/components/site/StudioIntro";
 import { WhyUs } from "@/components/site/WhyUs";
-import { business, services } from "@/data/site";
+import { business } from "@/data/site";
+import { getPublicServices } from "@/lib/public-services.server";
 
 const title = "سالن حقی | HAGHI STUDIO — آرایشگاه مردانه در مشهد";
 const description =
   "سالن حقی با برند HAGHI STUDIO، آرایشگاه مردانه در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان. برای هماهنگی نوبت با مجموعه تماس بگیرید.";
 
 export const Route = createFileRoute("/")({
+  loader: async () => ({
+    services: await getPublicServices(),
+  }),
   head: () => ({
     meta: [
       { title },
@@ -56,18 +60,6 @@ export const Route = createFileRoute("/")({
               closes: "23:00",
             },
           ],
-          hasOfferCatalog: {
-            "@type": "OfferCatalog",
-            name: "فهرست خدمات سالن حقی",
-            itemListElement: services.map((service) => ({
-              "@type": "Offer",
-              itemOffered: {
-                "@type": "Service",
-                name: service.name,
-                description: service.description,
-              },
-            })),
-          },
         }),
       },
     ],
@@ -76,6 +68,8 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
+  const { services } = Route.useLoaderData();
+
   return (
     <>
       <h1 className="sr-only">
@@ -84,7 +78,7 @@ function HomePage() {
       <Hero />
       <StudioIntro />
       <BarberSection />
-      <Services />
+      <Services services={services} />
       <WhyUs />
       <BookingCta />
       <Contact />

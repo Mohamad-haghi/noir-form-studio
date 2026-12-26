@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as RobotsTxtRouteImport } from './routes/robots[.]txt'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BarberRouteImport } from './routes/barber'
 import { Route as AdminSetupRouteImport } from './routes/admin.setup'
@@ -80,6 +81,11 @@ const BarbersBarberIdRoute = BarbersBarberIdRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsTxtRoute = RobotsTxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBookingAvailabilityRoute = ApiBookingAvailabilityRouteImport.update({
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/cancel': typeof CancelRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
+  '/robots.txt': typeof RobotsTxtRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
   '/api/bookings/cancel': typeof ApiBookingsCancelRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/cancel': typeof CancelRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
+  '/robots.txt': typeof RobotsTxtRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
   '/api/bookings/cancel': typeof ApiBookingsCancelRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/cancel': typeof CancelRoute
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
+  '/robots.txt': typeof RobotsTxtRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
   '/api/bookings/cancel': typeof ApiBookingsCancelRoute
@@ -218,7 +227,7 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
+  fullPaths: '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/robots.txt' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
   id: '__root__' | '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
@@ -235,6 +244,7 @@ export interface RootRouteChildren {
   CancelRoute: typeof CancelRoute
   BarbersBarberIdRoute: typeof BarbersBarberIdRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  RobotsTxtRoute: typeof RobotsTxtRoute
   ApiBookingAvailabilityRoute: typeof ApiBookingAvailabilityRoute
   ApiBookingsRoute: typeof ApiBookingsRoute
   ApiBookingsCancelRoute: typeof ApiBookingsCancelRoute
@@ -335,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsTxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/booking/availability': {
       id: '/api/booking/availability'
       path: '/api/booking/availability'
@@ -419,6 +436,7 @@ const rootRouteChildren: RootRouteChildren = {
   CancelRoute: CancelRoute,
   BarbersBarberIdRoute: BarbersBarberIdRoute,
   ApiHealthRoute: ApiHealthRoute,
+  RobotsTxtRoute: RobotsTxtRoute,
   ApiBookingAvailabilityRoute: ApiBookingAvailabilityRoute,
   ApiBookingsRoute: ApiBookingsRoute,
   ApiBookingsCancelRoute: ApiBookingsCancelRoute,

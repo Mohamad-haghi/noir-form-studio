@@ -21,7 +21,7 @@ assert.equal(httpResponse.headers.get("X-Content-Type-Options"), "nosniff");
 assert.equal(httpResponse.headers.get("X-Frame-Options"), "SAMEORIGIN");
 assert.equal(httpResponse.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin");
 assert.equal(httpResponse.headers.get("Permissions-Policy"), "camera=(), geolocation=(), microphone=()");
-assert.equal(httpResponse.headers.get("X-Robots-Tag"), "noindex, nofollow");
+assert.equal(httpResponse.headers.get("X-Robots-Tag"), "noindex, nofollow, noarchive");
 assert.equal(httpResponse.headers.get("Strict-Transport-Security"), null);
 
 const httpsResponse = applySecurityHeaders(
@@ -31,7 +31,7 @@ const httpsResponse = applySecurityHeaders(
 assert.equal(httpsResponse.status, 500);
 assert.equal(await httpsResponse.text(), "secure response");
 assert.equal(httpsResponse.headers.get("Strict-Transport-Security"), "max-age=31536000");
-assert.equal(httpsResponse.headers.get("X-Robots-Tag"), "noindex, nofollow");
+assert.equal(httpsResponse.headers.get("X-Robots-Tag"), "noindex, nofollow, noarchive");
 
 // Render terminates public TLS before forwarding HTTP to the Node process.
 // The canonical HTTPS origin therefore enables HSTS even when the internal
