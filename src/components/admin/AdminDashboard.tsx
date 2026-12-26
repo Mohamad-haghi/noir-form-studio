@@ -119,6 +119,12 @@ export function AdminDashboard() {
   const [exceptionStart, setExceptionStart] = useState("");
   const [exceptionEnd, setExceptionEnd] = useState("");
   const [exceptionReason, setExceptionReason] = useState("");
+  const [barberUsername, setBarberUsername] = useState("");
+  const [barberPassword, setBarberPassword] = useState("");
+  const [ownerReauthPassword, setOwnerReauthPassword] = useState("");
+  const [ownerReauthTotp, setOwnerReauthTotp] = useState("");
+  const [barberTotp, setBarberTotp] = useState("");
+  const [barberTotpSecret, setBarberTotpSecret] = useState("");
 
   const api = useCallback(async (url: string, init: RequestInit = {}) => {
     const response = await fetch(url, {
@@ -331,6 +337,65 @@ export function AdminDashboard() {
       await loadData();
     } catch (err) { setError(err instanceof Error ? err.message : "حذف استثنا انجام نشد."); }
     finally { setBusy(false); }
+  }
+
+  async function startBarberMfaSetup() {
+    if (!barberUsername.trim() && !adminUsers.some((account) => account.role === "barber_operator")) {
+      setError("ابتدا نام کاربری حساب مشترک را وارد کنید.");
+      return;
+    }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await api("/api/admin/users", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "start_provision",
+          username: adminUsers.find((account) => account.role === "barber_operator")?.username ?? barberUsername.trim(),
+        }),
+      });
+      setBarberTotpSecret(String(result["secret"] ?? ""));
+      setBarberTotp("");
+      setNotice("کلید Authenticator آماده شد؛ آن را در برنامه Authenticator ثبت کنید.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "آماده‌سازی Authenticator انجام نشد.");
+    } finally { setBusy(false); }
+  }
+
+  async function saveBarberOperator(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!barberTotpSecret || !/^\d{6}$/.test(barberTotp) || !/^\d{6}$/.test(ownerReauthTotp)) {
+      setError("کدهای شش‌رقمی مالک و Authenticator حساب آرایشگر را وارد کنید.");
+      return;
+    }
+    const existingOperator = adminUsers.some((account) => account.role === "barber_operator");
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/api/admin/users", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify(existingOperator ? {
+          action: "reset_operator",
+          password: barberPassword,
+          ownerPassword: ownerReauthPassword,
+          ownerTotpCode: ownerReauthTotp,
+          totpSecret: barberTotpSecret,
+          totpCode: barberTotp,
+        } : {
+          action: "create_operator",
+          username: barberUsername.trim(),
+          password: barberPassword,
+          ownerPassword: ownerReauthPassword,
+          ownerTotpCode: ownerReauthTotp,
+          totpSecret: barberTotpSecret,
+          totpCode: barberTotp,
+        }),
+      });
+      setBarberPassword(""); setOwnerReauthPassword(""); setOwnerReauthTotp(""); setBarberTotp("");
+      setBarberTotpSecret("");
+      setNotice(existingOperator ? "رمز و MFA حساب مشترک بازنشانی شد؛ نشست‌های قبلی باطل شدند." : "حساب مشترک آرایشگرها با موفقیت ایجاد شد.");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ذخیره حساب آرایشگر انجام نشد.");
+    } finally { setBusy(false); }
   }
 
   async function setAdminUserActive(account: AdminAccount, isActive: boolean) {
@@ -589,7 +654,39 @@ export function AdminDashboard() {
               <span className={`border px-3 py-1 text-xs ${account.isActive ? "border-emerald-500/30 text-emerald-300" : "border-red-500/30 text-red-300"}`}>{account.isActive ? "فعال" : "غیرفعال"}</span>
               <button disabled={busy} onClick={() => void setAdminUserActive(account, !account.isActive)} className="h-10 border border-border px-4 text-sm disabled:opacity-50">{account.isActive ? "غیرفعال‌سازی" : "فعال‌سازی"}</button>
             </article>)}</div>
-            <p className="border border-border p-4 text-sm leading-7 text-muted-foreground">ایجاد حساب جدید و تحویل امن اطلاعات اولیه ورود و MFA باید از فرایند provisioning امن مالک انجام شود؛ در این نسخه ثبت‌نام عمومی یا ساخت حساب با رمز پیش‌فرض وجود ندارد.</p>
+            <div className="border border-border bg-surface p-5">
+              <h3 className="font-semibold">{adminUsers.some((account) => account.role === "barber_operator") ? "بازنشانی امن حساب مشترک آرایشگرها" : "ایجاد حساب مشترک وحید و امید"}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">این یک حساب عملیاتی مشترک برای ورود به پنل آرایشگرهاست. برای ایجاد یا بازنشانی، یک رمز جدید تعیین و Authenticator را دوباره ثبت کنید. تأیید مالک فقط برای این عملیات حساس لازم است.</p>
+              <form onSubmit={saveBarberOperator} className="mt-4 space-y-4">
+                {!adminUsers.some((account) => account.role === "barber_operator") && <label className="block text-sm">نام کاربری حساب مشترک
+                  <input required minLength={3} maxLength={64} pattern="[A-Za-z0-9._-]+" value={barberUsername} onChange={(event) => setBarberUsername(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3 text-left" dir="ltr" autoComplete="off" />
+                </label>}
+                <label className="block text-sm">رمز جدید حساب آرایشگرها
+                  <input required minLength={12} maxLength={256} type="password" autoComplete="new-password" value={barberPassword} onChange={(event) => setBarberPassword(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3 text-left" dir="ltr" />
+                  <span className="mt-1 block text-xs text-muted-foreground">حداقل ۱۲ نویسه؛ این رمز فقط هنگام ثبت به سرور ارسال می‌شود.</span>
+                </label>
+                <div className="flex flex-wrap gap-3">
+                  <button type="button" onClick={() => void startBarberMfaSetup()} disabled={busy || (!barberUsername.trim() && !adminUsers.some((account) => account.role === "barber_operator"))} className="h-11 border border-brand px-4 text-sm text-brand disabled:opacity-50">ساخت کلید Authenticator</button>
+                </div>
+                {barberTotpSecret && <div className="border border-border bg-background p-4">
+                  <p className="text-sm font-semibold">کلید ثبت در Authenticator</p>
+                  <p className="mt-2 break-all font-mono text-sm tracking-wider" dir="ltr">{barberTotpSecret}</p>
+                  <p className="mt-2 text-xs leading-6 text-muted-foreground">در برنامه Authenticator گزینه افزودن حساب با کلید دستی را بزنید؛ نوع کلید را زمان‌محور (TOTP) انتخاب کنید. این کلید فقط در همین مرحله نمایش داده می‌شود و پس از تکمیل فرم از صفحه پاک خواهد شد.</p>
+                </div>}
+                {barberTotpSecret && <>
+                  <label className="block text-sm">کد شش‌رقمی Authenticator جدید
+                    <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={barberTotp} onChange={(event) => setBarberTotp(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3 text-left tracking-widest" dir="ltr" autoComplete="one-time-code" />
+                  </label>
+                  <label className="block text-sm">رمز عبور مالک برای تأیید
+                    <input required type="password" autoComplete="current-password" value={ownerReauthPassword} onChange={(event) => setOwnerReauthPassword(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3 text-left" dir="ltr" />
+                  </label>
+                  <label className="block text-sm">کد شش‌رقمی Authenticator مالک
+                    <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={ownerReauthTotp} onChange={(event) => setOwnerReauthTotp(event.target.value)} className="mt-2 h-11 w-full border border-border bg-background px-3 text-left tracking-widest" dir="ltr" autoComplete="one-time-code" />
+                  </label>
+                  <button disabled={busy || barberPassword.length < 12 || ownerReauthPassword.length < 1 || barberTotp.length !== 6 || ownerReauthTotp.length !== 6} className="h-11 bg-brand px-5 font-semibold text-brand-foreground disabled:opacity-50">{busy ? "در حال ثبت…" : "ثبت و فعال‌سازی حساب"}</button>
+                </>}
+              </form>
+            </div>
           </section>
         )}
 
