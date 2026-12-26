@@ -11,6 +11,7 @@ import {
 import {
   createInitialOwnerAdmin,
   createBarberOperatorAdmin,
+  resetBarberOperatorAdmin,
   OwnerBootstrapError,
   BarberProvisionError,
 } from "../src/lib/admin/owner-bootstrap.server.ts";
@@ -110,6 +111,36 @@ try {
     SELECT code_hash FROM admin_mfa_recovery_codes WHERE admin_user_id = ${createdBarberId}
   `;
   assert.equal(barberRecoveryRows.length, 0, "Barber recovery must be handled through owner-managed reset, not unused recovery codes");
+
+  const resetOwnerStep = actorTotpStep + 1;
+  const resetOwnerTotpCode = generateTotp(totpSecret, resetOwnerStep * 30_000);
+  const resetBarberSecret = generateTotpSecret();
+  const resetBarberCode = generateTotp(resetBarberSecret);
+  const resetPassword = "CI-only-reset-passphrase-2026!";
+  const resetIdentity = await resetBarberOperatorAdmin({
+    actorId: createdUserId,
+    actorPassword: password,
+    actorTotpCode: resetOwnerTotpCode,
+    password: resetPassword,
+    totpSecret: resetBarberSecret,
+    totpCode: resetBarberCode,
+  });
+  assert.equal(resetIdentity.role, "barber_operator");
+  const [resetStored] = await sql`
+    SELECT password_hash, password_salt, mfa_secret_ciphertext, mfa_secret_iv,
+           mfa_secret_tag, mfa_last_totp_step
+    FROM admin_users WHERE id = ${createdBarberId}
+  `;
+  assert.equal(await verifyAdminPassword(resetPassword, resetStored.password_salt, resetStored.password_hash), true);
+  assert.equal(
+    decryptTotpSecret(resetStored.mfa_secret_ciphertext, resetStored.mfa_secret_iv, resetStored.mfa_secret_tag),
+    resetBarberSecret,
+  );
+  const resetRecoveryRows = await sql`
+    SELECT code_hash FROM admin_mfa_recovery_codes WHERE admin_user_id = ${createdBarberId}
+  `;
+  assert.equal(resetRecoveryRows.length, 0, "Owner reset must not create unused recovery codes");
+
   await assert.rejects(
     () => createBarberOperatorAdmin({
       actorId: createdUserId,
