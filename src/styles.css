@@ -3,13 +3,13 @@
 @import "tw-animate-css";
 
 /*
- * NOIR & FORM — luxury dark editorial design system.
- * Single source of truth for colour, type, spacing rhythm, borders and motion.
- * All colours are oklch. Never hardcode colour utilities in components.
+ * HAGHI STUDIO — refined, minimal men's grooming identity.
+ * Single source of truth for colour, typography, spacing rhythm, borders and motion.
+ * Charcoal foundations and a restrained warm-bronze accent; all colours use oklch.
  */
 
 @theme inline {
-  --font-display: "Vazirmatn", "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Syne", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Vazirmatn", "Manrope", ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: 2px;

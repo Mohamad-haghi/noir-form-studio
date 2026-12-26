@@ -7,7 +7,7 @@ export function BookingCta() {
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <Reveal className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-end lg:gap-20">
           <div>
-            <p className="label text-brand">نوبت و هماهنگی</p>
+            <p className="label text-brand">05 — نوبت و هماهنگی</p>
             <h2 className="display-xl mt-6 text-balance">
               برای دریافت نوبت
               <br />

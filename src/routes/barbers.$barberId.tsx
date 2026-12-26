@@ -53,10 +53,25 @@ function BarberProfilePage() {
           بازگشت به صفحه اصلی
         </Link>
         <div className="mt-12 grid gap-10 sm:grid-cols-[0.7fr_1.3fr] sm:items-end">
-          <Reveal className="grid aspect-square place-items-center border border-border bg-surface">
-            <span className="font-display text-6xl font-extrabold tracking-widest text-brand/70">
+          <Reveal
+            className="relative isolate grid aspect-square place-items-center overflow-hidden border border-border bg-[radial-gradient(ellipse_at_50%_42%,var(--surface-2),var(--background)_72%)]"
+          >
+            <div aria-hidden="true" className="absolute inset-4 border border-brand/20" />
+            <div aria-hidden="true" className="absolute inset-x-7 top-7 flex items-center justify-between">
+              <span className="label text-brand">HAGHI STUDIO</span>
+              <span className="label text-muted-foreground">{barber.order}</span>
+            </div>
+            <span
+              aria-hidden="true"
+              className="relative font-display text-[clamp(7rem,18vw,12rem)] font-extrabold leading-none tracking-widest text-transparent opacity-80 [-webkit-text-stroke:1px_var(--brand)]"
+            >
               {barber.order}
             </span>
+            <div aria-hidden="true" className="absolute inset-x-7 bottom-7 flex items-center gap-3">
+              <span className="label text-muted-foreground">BARBER</span>
+              <span className="h-px flex-1 bg-border-strong" />
+              <span className="label text-muted-foreground">MASHHAD</span>
+            </div>
           </Reveal>
           <Reveal delay={90}>
             <p className="label text-brand">آرایشگر <bdi dir="ltr">{business.brandName}</bdi></p>
