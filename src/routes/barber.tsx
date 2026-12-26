@@ -2,6 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 
+function BarberPanelRoute() {
+  return <AdminDashboard panel="barber" />;
+}
+
 export const Route = createFileRoute("/barber")({
   head: () => ({
     meta: [
@@ -10,5 +14,5 @@ export const Route = createFileRoute("/barber")({
       { name: "description", content: "ورود امن و پنل عملیاتی آرایشگران سالن حقی." },
     ],
   }),
-  component: AdminDashboard,
+  component: BarberPanelRoute,
 });
