@@ -25,7 +25,8 @@ const sql = postgres(databaseUrl, { max: 2, prepare: false });
 const username = `ci-bootstrap-${randomUUID().slice(0, 8)}`;
 const password = "CI-only-owner-passphrase-2026!";
 const totpSecret = generateTotpSecret();
-const totpCode = generateTotp(totpSecret);
+const initialTotpStep = Math.floor(Date.now() / 30_000) - 1;
+const totpCode = generateTotp(totpSecret, initialTotpStep * 30_000);
 let createdUserId;
 let createdBarberId;
 
@@ -74,7 +75,7 @@ try {
     assert.ok(recoveryRows.every((row) => row.code_hash !== code));
   }
 
-  const actorTotpStep = Math.floor(Date.now() / 30_000) + 1;
+  const actorTotpStep = Math.floor(Date.now() / 30_000);
   const actorTotpCode = generateTotp(totpSecret, actorTotpStep * 30_000);
   const barberTotpSecret = generateTotpSecret();
   const barberTotpCode = generateTotp(barberTotpSecret);
