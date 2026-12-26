@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import postgres from "postgres";
+
 const baseUrlValue = process.env["STAGING_BASE_URL"];
 
 if (!baseUrlValue) {
@@ -88,19 +90,54 @@ await waitForServer();
 const homeResponse = await request("/", { method: "GET", headers: { Accept: "text/html" } }, "Homepage");
 assert(homeResponse.status === 200, `Homepage: expected HTTP 200, received ${homeResponse.status}.`);
 assertSecurityHeaders(homeResponse, "Homepage");
+assert(
+  homeResponse.headers.get("x-robots-tag")?.toLowerCase() === "noindex, nofollow, noarchive",
+  "Homepage: non-indexable environment must send X-Robots-Tag: noindex, nofollow, noarchive.",
+);
 const html = await homeResponse.text();
 assert(html.includes('lang="fa-IR" dir="rtl"'), "Homepage: Persian RTL document attributes were not found.");
+
+const robotsResponse = await request("/robots.txt", { method: "GET" }, "robots.txt");
+assert(robotsResponse.status === 200, `robots.txt: expected HTTP 200, received ${robotsResponse.status}.`);
+assert(
+  (await robotsResponse.text()).trim() === "User-agent: *\\nDisallow: /",
+  "robots.txt: indexing-disabled environment must disallow all crawlers.",
+);
+
+const sql = postgres(process.env["DATABASE_URL"], { max: 1, prepare: false });
+try {
+  const activeServices = await sql`
+    SELECT name
+    FROM services
+    WHERE is_active = TRUE
+    ORDER BY sort_order ASC, name ASC
+  `;
+  assert(activeServices.length > 0, "Public service catalog: no active services are present in the test database.");
+  for (const service of activeServices) {
+    assert(
+      html.includes(service.name),
+      `Public service catalog: active database service "${service.name}" is missing from server-rendered homepage HTML.`,
+    );
+  }
+  console.log(`- Public catalog matches all ${activeServices.length} active database services.`);
+} finally {
+  await sql.end({ timeout: 5 });
+}
 
 const setupResponse = await request("/admin/setup", { method: "GET", headers: { Accept: "text/html" } }, "Owner setup page");
 assert(setupResponse.status === 200, `Owner setup page: expected HTTP 200, received ${setupResponse.status}.`);
 assertSecurityHeaders(setupResponse, "Owner setup page");
+assert(
+  setupResponse.headers.get("x-robots-tag")?.toLowerCase() === "noindex, nofollow, noarchive",
+  "Owner setup page: non-indexable environment must send the X-Robots-Tag header.",
+);
 const setupHtml = await setupResponse.text();
 const setupVisibleText = setupHtml
-  .replace(/<script[\s\S]*?<\/script>/gi, " ")
-  .replace(/<style[\s\S]*?<\/style>/gi, " ")
+  .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
+  .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
   .replace(/<[^>]*>/g, " ")
   .replace(/&nbsp;/g, " ")
-  .replace(/\s+/g, " ")
+  .replace(/\\s+/g, " ")
   .trim()
   .slice(0, 1200);
 assert(
@@ -138,6 +175,8 @@ for (const path of ["/api/bookings", "/api/bookings/cancel"]) {
 
 console.log("Staging smoke test passed:");
 console.log("- Homepage is available and rendered in Persian RTL.");
+console.log("- robots.txt blocks crawling while indexing is disabled.");
+console.log("- Public HTML responses carry the noindex response header.");
 console.log("- Owner setup page serves the first-owner bootstrap form.");
 console.log("- Database health check is connected.");
 console.log("- Required security headers are present.");
