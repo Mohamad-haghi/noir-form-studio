@@ -100,7 +100,7 @@ assert(html.includes('lang="fa-IR" dir="rtl"'), "Homepage: Persian RTL document 
 const robotsResponse = await request("/robots.txt", { method: "GET" }, "robots.txt");
 assert(robotsResponse.status === 200, `robots.txt: expected HTTP 200, received ${robotsResponse.status}.`);
 assert(
-  (await robotsResponse.text()).trim() === "User-agent: *\\nDisallow: /",
+  (await robotsResponse.text()).trim() === "User-agent: *\nDisallow: /",
   "robots.txt: indexing-disabled environment must disallow all crawlers.",
 );
 
@@ -133,11 +133,11 @@ assert(
 );
 const setupHtml = await setupResponse.text();
 const setupVisibleText = setupHtml
-  .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-  .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+  .replace(/<script[\s\S]*?<\/script>/gi, " ")
+  .replace(/<style[\s\S]*?<\/style>/gi, " ")
   .replace(/<[^>]*>/g, " ")
   .replace(/&nbsp;/g, " ")
-  .replace(/\\s+/g, " ")
+  .replace(/\s+/g, " ")
   .trim()
   .slice(0, 1200);
 assert(
