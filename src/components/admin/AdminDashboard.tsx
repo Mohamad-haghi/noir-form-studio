@@ -93,8 +93,8 @@ function errorMessage(payload: unknown, fallback: string) {
   return fallback;
 }
 
-export function AdminDashboard() {
-  const isBarberPanel = typeof window !== "undefined" && window.location.pathname === "/barber";
+export function AdminDashboard({ panel = "admin" }: { panel?: "admin" | "barber" } = {}) {
+  const isBarberPanel = panel === "barber";
   const [user, setUser] = useState<AdminUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [username, setUsername] = useState("");
