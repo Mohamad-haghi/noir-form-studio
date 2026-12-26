@@ -115,6 +115,14 @@ function genericLoginFailure() {
   return new AdminAuthError("INVALID_CREDENTIALS", 401, "نام کاربری، رمز عبور یا کد تأیید معتبر نیست.");
 }
 
+export async function consumeAdminSensitiveAttempt(username: string) {
+  const normalized = username.normalize("NFKC").trim().toLowerCase();
+  if (normalized.length < 3 || normalized.length > 64) {
+    throw new AdminAuthError("INVALID_CREDENTIALS", 401, "احراز هویت مالک ناموفق بود.");
+  }
+  await consumeLoginAttempt(`sensitive:${normalized}`);
+}
+
 async function consumeLoginAttempt(username: string) {
   const secret = getRateLimitSecret();
   const usernameHash = createHmac("sha256", secret).update(username).digest("hex");
