@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { AdminAuthError, isTrustedAdminOrigin } from "@/lib/admin/auth-session.server";
+import { AdminAuthError, consumeAdminSensitiveAttempt, isTrustedAdminOrigin } from "@/lib/admin/auth-session.server";
 import { generateTotpSecret } from "@/lib/admin/auth-crypto.server";
 import { BarberProvisionError, createBarberOperatorAdmin, resetBarberOperatorAdmin } from "@/lib/admin/owner-bootstrap.server";
 import { requireAdminMutation, requireOwnerAdmin } from "@/lib/admin/authorization.server";
@@ -86,6 +86,7 @@ export const Route = createFileRoute("/api/admin/users")({
             if (!parsed.success) {
               return Response.json({ error: { code: "INVALID_REQUEST", message: "اطلاعات بازیابی حساب معتبر نیست." } }, { status: 400, headers });
             }
+            await consumeAdminSensitiveAttempt(session.identity.username);
             const identity = await resetBarberOperatorAdmin({
               actorId: session.identity.id,
               actorPassword: parsed.data.ownerPassword,
@@ -116,6 +117,7 @@ export const Route = createFileRoute("/api/admin/users")({
           if (!parsed.success) {
             return Response.json({ error: { code: "INVALID_REQUEST", message: "اطلاعات ایجاد حساب معتبر نیست." } }, { status: 400, headers });
           }
+          await consumeAdminSensitiveAttempt(session.identity.username);
           const result = await createBarberOperatorAdmin({
             actorId: session.identity.id,
             actorPassword: parsed.data.ownerPassword,
