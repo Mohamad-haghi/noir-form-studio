@@ -172,8 +172,6 @@ export async function createBarberOperatorAdmin(input: {
 
   const passwordRecord = await hashAdminPassword(input.password);
   const encryptedSecret = encryptTotpSecret(input.totpSecret);
-  const recoveryCodes = generateRecoveryCodes(10);
-  const recoveryHashes = recoveryCodes.map(hashRecoveryCode);
   const userId = randomUUID();
 
   try {
@@ -224,19 +222,13 @@ export async function createBarberOperatorAdmin(input: {
         )
         RETURNING id, username, role
       `;
-      for (const codeHash of recoveryHashes) {
-        await tx`
-          INSERT INTO admin_mfa_recovery_codes (id, admin_user_id, code_hash)
-          VALUES (${randomUUID()}, ${userId}, ${codeHash})
-        `;
-      }
       await tx`
         INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
         VALUES (${randomUUID()}, ${owner["id"]}, 'admin.provision.barber.created', 'admin_user', ${userId})
       `;
       return inserted[0] as { id: string; username: string; role: "barber_operator" };
     });
-    return { identity, recoveryCodes };
+    return { identity };
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error["code"] === "23505") {
       if ("constraint" in error && error["constraint"] === "idx_admin_users_single_barber_operator") {
@@ -246,4 +238,106 @@ export async function createBarberOperatorAdmin(input: {
     }
     throw error;
   }
+}
+
+
+export async function resetBarberOperatorAdmin(input: {
+  actorId: string;
+  actorPassword: string;
+  actorTotpCode: string;
+  password: string;
+  totpSecret: string;
+  totpCode: string;
+}) {
+  if (input.password.length < 12 || input.password.length > 256) {
+    throw new BarberProvisionError("INVALID_PASSWORD", "رمز عبور باید حداقل ۱۲ و حداکثر ۲۵۶ نویسه داشته باشد.");
+  }
+  const db = getDatabase();
+  const [owner] = await db`
+    SELECT id, password_hash, password_salt, mfa_secret_ciphertext,
+           mfa_secret_iv, mfa_secret_tag, mfa_enrolled_at
+    FROM admin_users
+    WHERE id = ${input.actorId}
+      AND role = 'owner_admin'
+      AND is_active = TRUE
+    LIMIT 1
+  `;
+  if (!owner || !owner["mfa_enrolled_at"] || !owner["mfa_secret_ciphertext"] || !owner["mfa_secret_iv"] || !owner["mfa_secret_tag"]) {
+    throw new BarberProvisionError("OWNER_AUTH_FAILED", "احراز هویت مالک ناموفق بود.");
+  }
+  if (!await verifyAdminPassword(input.actorPassword, owner["password_salt"], owner["password_hash"])) {
+    throw new BarberProvisionError("OWNER_AUTH_FAILED", "احراز هویت مالک ناموفق بود.");
+  }
+  let actorTotpStep: number | null = null;
+  try {
+    const ownerSecret = decryptTotpSecret(owner["mfa_secret_ciphertext"], owner["mfa_secret_iv"], owner["mfa_secret_tag"]);
+    actorTotpStep = verifyTotp(ownerSecret, input.actorTotpCode);
+  } catch {
+    actorTotpStep = null;
+  }
+  if (actorTotpStep === null) {
+    throw new BarberProvisionError("OWNER_AUTH_FAILED", "احراز هویت مالک ناموفق بود.");
+  }
+  let operatorTotpStep: number | null = null;
+  try {
+    operatorTotpStep = verifyTotp(input.totpSecret, input.totpCode);
+  } catch {
+    operatorTotpStep = null;
+  }
+  if (operatorTotpStep === null) {
+    throw new BarberProvisionError("INVALID_OPERATOR_TOTP", "کد Authenticator جدید معتبر نیست.");
+  }
+  const passwordRecord = await hashAdminPassword(input.password);
+  const encryptedSecret = encryptTotpSecret(input.totpSecret);
+
+  return await db.begin(async (tx) => {
+    const [actor] = await tx`
+      SELECT id FROM admin_users
+      WHERE id = ${owner["id"]} AND role = 'owner_admin' AND is_active = TRUE
+      FOR UPDATE
+    `;
+    if (!actor) throw new BarberProvisionError("OWNER_REQUIRED", "فقط مالک فعال می‌تواند حساب آرایشگر را بازیابی کند.");
+    const [operator] = await tx`
+      SELECT id FROM admin_users
+      WHERE role = 'barber_operator'
+      LIMIT 1 FOR UPDATE
+    `;
+    if (!operator) throw new BarberProvisionError("OPERATOR_NOT_FOUND", "حساب عملیاتی آرایشگر هنوز ایجاد نشده است.");
+    const consumedOwnerStep = await tx`
+      UPDATE admin_users
+      SET mfa_last_totp_step = ${actorTotpStep}, updated_at = NOW()
+      WHERE id = ${owner["id"]}
+        AND role = 'owner_admin'
+        AND is_active = TRUE
+        AND (mfa_last_totp_step IS NULL OR mfa_last_totp_step < ${actorTotpStep})
+      RETURNING id
+    `;
+    if (consumedOwnerStep.length !== 1) {
+      throw new BarberProvisionError("OWNER_MFA_REPLAY", "کد تأیید مالک قبلاً استفاده شده است؛ کد جدیدی وارد کنید.");
+    }
+    const [updated] = await tx`
+      UPDATE admin_users
+      SET password_hash = ${passwordRecord.hash},
+          password_salt = ${passwordRecord.salt},
+          mfa_secret_ciphertext = ${encryptedSecret.ciphertext},
+          mfa_secret_iv = ${encryptedSecret.iv},
+          mfa_secret_tag = ${encryptedSecret.tag},
+          mfa_enrolled_at = NOW(),
+          mfa_last_totp_step = ${operatorTotpStep},
+          updated_at = NOW()
+      WHERE id = ${operator["id"]}
+      RETURNING id, username, role
+    `;
+    await tx`DELETE FROM admin_mfa_recovery_codes WHERE admin_user_id = ${operator["id"]}`;
+    await tx`
+      UPDATE admin_sessions
+      SET revoked_at = NOW()
+      WHERE admin_user_id = ${operator["id"]} AND revoked_at IS NULL
+    `;
+    await tx`
+      INSERT INTO admin_audit_events (id, admin_user_id, action, entity_type, entity_id)
+      VALUES (${randomUUID()}, ${owner["id"]}, 'admin.provision.barber.reset', 'admin_user', ${operator["id"]})
+    `;
+    return updated as { id: string; username: string; role: "barber_operator" };
+  });
 }

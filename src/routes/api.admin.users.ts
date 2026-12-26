@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { AdminAuthError, isTrustedAdminOrigin } from "@/lib/admin/auth-session.server";
+import { AdminAuthError, consumeAdminSensitiveAttempt, isTrustedAdminOrigin } from "@/lib/admin/auth-session.server";
+import { generateTotpSecret } from "@/lib/admin/auth-crypto.server";
+import { BarberProvisionError, createBarberOperatorAdmin, resetBarberOperatorAdmin } from "@/lib/admin/owner-bootstrap.server";
 import { requireAdminMutation, requireOwnerAdmin } from "@/lib/admin/authorization.server";
 import { getDatabase } from "@/lib/db/client.server";
 
@@ -57,6 +59,86 @@ async function readJsonBody(request: Request): Promise<unknown> {
 export const Route = createFileRoute("/api/admin/users")({
   server: {
     handlers: {
+      POST: async ({ request }) => {
+        if (!isTrustedAdminOrigin(request)) {
+          return Response.json({ error: { code: "INVALID_ORIGIN", message: "مبدأ درخواست معتبر نیست." } }, { status: 403, headers });
+        }
+        const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+        if (contentType !== "application/json") {
+          return Response.json({ error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "نوع اطلاعات ارسالی پشتیبانی نمی‌شود." } }, { status: 415, headers });
+        }
+        try {
+          const session = await requireOwnerAdmin(request);
+          await requireAdminMutation(request, session);
+          const body = await readJsonBody(request);
+          if (!body || typeof body !== "object" || !("action" in body)) {
+            return Response.json({ error: { code: "INVALID_REQUEST", message: "درخواست معتبر نیست." } }, { status: 400, headers });
+          }
+          if (body.action === "reset_operator") {
+            const parsed = z.object({
+              action: z.literal("reset_operator"),
+              password: z.string().min(12).max(256),
+              ownerPassword: z.string().min(1).max(256),
+              ownerTotpCode: z.string().regex(/^\d{6}$/),
+              totpSecret: z.string().regex(/^[A-Z2-7]{32}$/),
+              totpCode: z.string().regex(/^\d{6}$/),
+            }).strict().safeParse(body);
+            if (!parsed.success) {
+              return Response.json({ error: { code: "INVALID_REQUEST", message: "اطلاعات بازیابی حساب معتبر نیست." } }, { status: 400, headers });
+            }
+            await consumeAdminSensitiveAttempt(session.identity.username);
+            const identity = await resetBarberOperatorAdmin({
+              actorId: session.identity.id,
+              actorPassword: parsed.data.ownerPassword,
+              actorTotpCode: parsed.data.ownerTotpCode,
+              password: parsed.data.password,
+              totpSecret: parsed.data.totpSecret,
+              totpCode: parsed.data.totpCode,
+            });
+            return Response.json({ user: identity, reset: true }, { status: 200, headers });
+          }
+          if (body.action === "start_provision") {
+            const parsed = z.object({ action: z.literal("start_provision"), username: z.string().trim().min(3).max(64) }).strict().safeParse(body);
+            if (!parsed.success) {
+              return Response.json({ error: { code: "INVALID_REQUEST", message: "نام کاربری معتبر نیست." } }, { status: 400, headers });
+            }
+            const secret = generateTotpSecret();
+            return Response.json({ secret }, { status: 200, headers });
+          }
+          const parsed = z.object({
+            action: z.literal("create_operator"),
+            username: z.string().trim().min(3).max(64),
+            password: z.string().min(12).max(256),
+            ownerPassword: z.string().min(1).max(256),
+            ownerTotpCode: z.string().regex(/^\d{6}$/),
+            totpSecret: z.string().regex(/^[A-Z2-7]{32}$/),
+            totpCode: z.string().regex(/^\d{6}$/),
+          }).strict().safeParse(body);
+          if (!parsed.success) {
+            return Response.json({ error: { code: "INVALID_REQUEST", message: "اطلاعات ایجاد حساب معتبر نیست." } }, { status: 400, headers });
+          }
+          await consumeAdminSensitiveAttempt(session.identity.username);
+          const result = await createBarberOperatorAdmin({
+            actorId: session.identity.id,
+            actorPassword: parsed.data.ownerPassword,
+            actorTotpCode: parsed.data.ownerTotpCode,
+            username: parsed.data.username,
+            password: parsed.data.password,
+            totpSecret: parsed.data.totpSecret,
+            totpCode: parsed.data.totpCode,
+          });
+          return Response.json({ user: result.identity }, { status: 201, headers });
+        } catch (error) {
+          if (error instanceof AdminAuthError) {
+            return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status, headers });
+          }
+          if (error instanceof BarberProvisionError) {
+            const status = error.code === "OPERATOR_EXISTS" || error.code === "OPERATOR_NOT_FOUND" || error.code === "USERNAME_TAKEN" || error.code === "OWNER_MFA_REPLAY" ? 409 : error.code === "OWNER_AUTH_FAILED" ? 401 : 400;
+            return Response.json({ error: { code: error.code, message: error.message } }, { status, headers });
+          }
+          return Response.json({ error: { code: "ADMIN_USER_CREATE_UNAVAILABLE", message: "ایجاد حساب آرایشگر موقتاً ممکن نیست." } }, { status: 503, headers });
+        }
+      },
       GET: async ({ request }) => {
         try {
           await requireOwnerAdmin(request);

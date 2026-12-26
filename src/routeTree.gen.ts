@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as BarberRouteImport } from './routes/barber'
 import { Route as AdminSetupRouteImport } from './routes/admin.setup'
 import { Route as ApiAdminBootstrapStartRouteImport } from './routes/api.admin.bootstrap.start'
 import { Route as ApiAdminBootstrapCompleteRouteImport } from './routes/api.admin.bootstrap.complete'
@@ -39,6 +40,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BarberRoute = BarberRouteImport.update({
+  id: '/barber',
+  path: '/barber',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminSetupRoute = AdminSetupRouteImport.update({
@@ -140,6 +146,7 @@ const ApiAdminAuditRoute = ApiAdminAuditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/barber': typeof BarberRoute
   '/admin/setup': typeof AdminSetupRoute
   '/api/admin/bootstrap/start': typeof ApiAdminBootstrapStartRoute
   '/api/admin/bootstrap/complete': typeof ApiAdminBootstrapCompleteRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/barber': typeof BarberRoute
   '/admin/setup': typeof AdminSetupRoute
   '/api/admin/bootstrap/start': typeof ApiAdminBootstrapStartRoute
   '/api/admin/bootstrap/complete': typeof ApiAdminBootstrapCompleteRoute
@@ -187,6 +195,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/barber': typeof BarberRoute
   '/admin/setup': typeof AdminSetupRoute
   '/api/admin/bootstrap/start': typeof ApiAdminBootstrapStartRoute
   '/api/admin/bootstrap/complete': typeof ApiAdminBootstrapCompleteRoute
@@ -209,15 +218,16 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
+  fullPaths: '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
-  id: '__root__' | '/' | '/admin' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
+  to: '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
+  id: '__root__' | '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  BarberRoute: typeof BarberRoute
   AdminSetupRoute: typeof AdminSetupRoute
   ApiAdminBootstrapStartRoute: typeof ApiAdminBootstrapStartRoute
   ApiAdminBootstrapCompleteRoute: typeof ApiAdminBootstrapCompleteRoute
@@ -281,6 +291,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/barber': {
+      id: '/barber'
+      path: '/barber'
+      fullPath: '/barber'
+      preLoaderRoute: typeof BarberRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -394,6 +411,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  BarberRoute: BarberRoute,
   AdminSetupRoute: AdminSetupRoute,
   ApiAdminBootstrapStartRoute: ApiAdminBootstrapStartRoute,
   ApiAdminBootstrapCompleteRoute: ApiAdminBootstrapCompleteRoute,
