@@ -6,7 +6,7 @@ export function WhyUs() {
     <section id="why-us" className="border-t border-border py-20 sm:py-28 lg:py-36">
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <Reveal className="flex items-center gap-4">
-          <span className="label text-brand">چرا <bdi dir="ltr">{business.name}</bdi></span>
+          <span className="label text-brand">04 — چرا <bdi dir="ltr">{business.name}</bdi></span>
           <span className="hairline flex-1" aria-hidden="true" />
         </Reveal>
         <ul className="mt-12 sm:mt-16">
