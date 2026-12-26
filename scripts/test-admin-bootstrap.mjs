@@ -88,7 +88,7 @@ try {
   });
   createdBarberId = barber.identity.id;
   assert.equal(barber.identity.role, "barber_operator");
-  assert.equal(barber.recoveryCodes.length, 10);
+  assert.equal("recoveryCodes" in barber, false, "Barber recovery material must never be returned to the browser");
   const [storedBarber] = await sql`
     SELECT password_hash, password_salt, barber_id, mfa_secret_ciphertext, mfa_secret_iv,
            mfa_secret_tag, mfa_enrolled_at, mfa_last_totp_step
@@ -109,7 +109,7 @@ try {
   const barberRecoveryRows = await sql`
     SELECT code_hash FROM admin_mfa_recovery_codes WHERE admin_user_id = ${createdBarberId}
   `;
-  assert.equal(barberRecoveryRows.length, 10);
+  assert.equal(barberRecoveryRows.length, 0, "Barber recovery must be handled through owner-managed reset, not unused recovery codes");
   await assert.rejects(
     () => createBarberOperatorAdmin({
       actorId: createdUserId,
