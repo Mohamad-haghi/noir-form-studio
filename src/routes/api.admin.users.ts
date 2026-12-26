@@ -90,9 +90,9 @@ export const Route = createFileRoute("/api/admin/users")({
             username: z.string().trim().min(3).max(64),
             password: z.string().min(12).max(256),
             ownerPassword: z.string().min(1).max(256),
-            ownerTotpCode: z.string().regex(/^\\d{6}$/),
+            ownerTotpCode: z.string().regex(/^\d{6}$/),
             totpSecret: z.string().regex(/^[A-Z2-7]{32}$/),
-            totpCode: z.string().regex(/^\\d{6}$/),
+            totpCode: z.string().regex(/^\d{6}$/),
           }).strict().safeParse(body);
           if (!parsed.success) {
             return Response.json({ error: { code: "INVALID_REQUEST", message: "اطلاعات ایجاد حساب معتبر نیست." } }, { status: 400, headers });
