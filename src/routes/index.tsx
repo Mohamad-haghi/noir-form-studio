@@ -9,6 +9,7 @@ import { StudioIntro } from "@/components/site/StudioIntro";
 import { WhyUs } from "@/components/site/WhyUs";
 import { business } from "@/data/site";
 import { getPublicServices } from "@/lib/public-services.server";
+import { getPublicSiteOrigin } from "@/lib/seo";
 
 const title = "سالن حقی | HAGHI STUDIO — آرایشگاه مردانه در مشهد";
 const description =
@@ -18,13 +19,17 @@ export const Route = createFileRoute("/")({
   loader: async () => ({
     services: await getPublicServices(),
   }),
-  head: () => ({
+  head: () => {
+    const origin = getPublicSiteOrigin();
+    const canonical = origin ? `${origin}/` : undefined;
+    return ({
     meta: [
       { title },
       { name: "description", content: description },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
+      ...(canonical ? [{ tagName: "link", rel: "canonical", href: canonical } as const, { property: "og:url", content: canonical }] : []),
       { property: "og:locale", content: "fa_IR" },
       { property: "og:site_name", content: business.brandName },
       { name: "twitter:title", content: title },
@@ -36,6 +41,7 @@ export const Route = createFileRoute("/")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "BarberShop",
+          ...(canonical ? { url: canonical } : {}),
           name: business.name,
           alternateName: business.brandName,
           slogan: business.tagline,
@@ -52,6 +58,16 @@ export const Route = createFileRoute("/")({
             addressCountry: "IR",
           },
           ...(business.instagramUrl ? { sameAs: [business.instagramUrl] } : {}),
+          hasOfferCatalog: {
+            "@type": "OfferCatalog",
+            name: "خدمات سالن حقی",
+            itemListElement: services.map((service, index) => ({
+              "@type": "OfferCatalog",
+              position: index + 1,
+              name: service.name,
+              itemListElement: [{ "@type": "Offer", "itemOffered": { "@type": "Service", name: service.name, serviceType: service.name } }],
+            })),
+          },
           openingHoursSpecification: [
             {
               "@type": "OpeningHoursSpecification",
@@ -63,7 +79,8 @@ export const Route = createFileRoute("/")({
         }),
       },
     ],
-  }),
+  });
+  },
   component: HomePage,
 });
 
