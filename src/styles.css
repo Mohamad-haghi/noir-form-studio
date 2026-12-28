@@ -146,12 +146,30 @@
 }
 
 @utility section-index {
-  font-family: var(--font-display);
-  font-weight: 800;
+  font-family: "Vazirmatn", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
   color: transparent;
   -webkit-text-stroke: 1px var(--border-strong);
-  font-size: clamp(3.5rem, 11vw, 9rem);
-  line-height: 0.8;
+  font-size: clamp(2.75rem, 7vw, 5.5rem);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* A consistent Persian-first numeric voice across section markers and counters. */
+@utility numeric-display {
+  font-family: "Vazirmatn", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+
+/* Use the same readable numeral family for Latin phone numbers and clock times. */
+[dir="ltr"],
+bdi[dir="ltr"] {
+  font-family: "Manrope", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 @utility hairline {
