@@ -29,16 +29,15 @@ export function Hero() {
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_72%_35%,var(--surface-2),var(--background)_58%)]" />
         <div className="absolute inset-y-0 right-[7%] hidden w-px bg-gradient-to-b from-transparent via-brand/35 to-transparent sm:block" />
-        <div className="absolute right-[10%] top-[17%] hidden aspect-square w-[min(34vw,420px)] overflow-hidden border border-brand/25 sm:block">
+        <div className="absolute right-[10%] top-[17%] hidden aspect-square w-[min(34vw,420px)] overflow-hidden sm:block">
           <img
-            src="/brand/haghi-studio-logo.JPG"
+            src="/brand/haghi-studio-logo-clean.svg"
             alt=""
             width={1280}
             height={720}
             fetchPriority="high"
             className="absolute left-1/2 top-1/2 h-auto w-[900px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen opacity-80"
           />
-          <span className="absolute inset-4 border border-brand/15" />
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/35 to-background/5" />
       </div>
@@ -48,8 +47,8 @@ export function Hero() {
         style={{ opacity: Math.max(0, 1 - offset / 520) }}
       >
         <div className="mb-8 flex items-center gap-4 sm:mb-10">
-          <span className="relative block h-14 w-20 overflow-hidden border border-brand/25 sm:hidden" aria-hidden="true">
-            <img src="/brand/haghi-studio-logo.JPG" alt="" className="absolute left-1/2 top-1/2 h-auto w-[360px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen" />
+          <span className="relative block h-14 w-20 overflow-hidden sm:hidden" aria-hidden="true">
+            <img src="/brand/haghi-studio-logo-clean.svg" alt="" className="absolute left-1/2 top-1/2 h-auto w-[360px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen" />
           </span>
           <div>
             <p className="label text-brand"><bdi dir="ltr">{business.brandName}</bdi></p>
