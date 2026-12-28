@@ -112,58 +112,63 @@ export function Header() {
       </header>
 
       <div
-        id="mobile-site-menu"
         className={cn(
-          "fixed inset-0 z-[110] bg-background transition-[opacity,visibility] duration-500 ease-editorial lg:hidden",
+          "fixed inset-0 z-[110] bg-black/35 transition-[opacity,visibility] duration-300 ease-editorial lg:hidden",
           menuOpen ? "visible opacity-100" : "invisible opacity-0",
         )}
-        role="dialog"
-        aria-modal="true"
-        aria-label="منوی سایت"
+        onClick={() => setMenuOpen(false)}
         aria-hidden={!menuOpen}
       >
-        <div className="flex h-16 items-center justify-between px-5 sm:h-20 sm:px-8">
-          <span className="whitespace-nowrap font-display text-base font-bold leading-none tracking-[0.02em]">HAGHI STUDIO</span>
-          <button
-            ref={menuCloseRef}
-            type="button"
-            onClick={() => setMenuOpen(false)}
-            className="grid h-11 w-11 place-items-center transition-colors hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-            aria-label="بستن منو"
-          >
-            <X className="h-5 w-5" strokeWidth={1.5} />
-          </button>
-        </div>
-
-        <nav
-          aria-label="منوی موبایل"
-          className="flex h-[calc(100%-4rem)] flex-col justify-between overflow-y-auto px-5 pb-10 sm:px-8"
+        <div
+          id="mobile-site-menu"
+          className="absolute inset-y-0 right-0 flex w-[min(88vw,420px)] flex-col bg-background shadow-2xl"
+          role="dialog"
+          aria-modal="true"
+          aria-label="منوی سایت"
         >
-          <ul className="mt-6 flex flex-col">
-            {navigation.map((item, index) => (
-              <li key={item.label} className="border-b border-border">
-                <a
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-baseline gap-4 py-5 transition-colors hover:text-brand"
-                  style={{ transitionDelay: `${index * 20}ms` }}
-                >
-                  <span className="numeric-display w-6 text-xs text-brand">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="display-lg">{item.label}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-10 space-y-6">
-            <Button size="lg" block asChild>
-              <a href="/#barbers" onClick={() => setMenuOpen(false)}>انتخاب آرایشگر برای هماهنگی نوبت</a>
-            </Button>
-            <div className="space-y-2 text-sm text-muted-foreground">
-              <p>{business.name} · {business.address.line1}، {business.address.city}</p>
-            </div>
+          <div className="flex h-16 shrink-0 items-center justify-between px-5 sm:h-20 sm:px-8">
+            <span className="whitespace-nowrap font-display text-base font-bold leading-none tracking-[0.02em]">HAGHI STUDIO</span>
+            <button
+              ref={menuCloseRef}
+              type="button"
+              onClick={() => setMenuOpen(false)}
+              className="grid h-11 w-11 place-items-center transition-colors hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+              aria-label="بستن منو"
+            >
+              <X className="h-5 w-5" strokeWidth={1.5} />
+            </button>
           </div>
-        </nav>
+
+          <nav
+            aria-label="منوی موبایل"
+            className="flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-5 pb-10 sm:px-8"
+          >
+            <ul className="mt-6 flex flex-col">
+              {navigation.map((item, index) => (
+                <li key={item.label} className="border-b border-border">
+                  <a
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-baseline gap-4 py-5 transition-colors hover:text-brand"
+                    style={{ transitionDelay: `${index * 20}ms` }}
+                  >
+                    <span className="numeric-display w-6 text-xs text-brand">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="display-lg">{item.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-10 space-y-6">
+              <Button size="lg" block asChild>
+                <a href="/#barbers" onClick={() => setMenuOpen(false)}>انتخاب آرایشگر برای هماهنگی نوبت</a>
+              </Button>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p>{business.name} · {business.address.line1}، {business.address.city}</p>
+              </div>
+            </div>
+          </nav>
+        </div>
       </div>
     </>
   );
