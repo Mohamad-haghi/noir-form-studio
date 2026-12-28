@@ -68,7 +68,7 @@ function BarberProfilePage() {
             </div>
             <span
               aria-hidden="true"
-              className="relative font-display text-[clamp(7rem,18vw,12rem)] font-extrabold leading-none tracking-widest text-transparent opacity-80 [-webkit-text-stroke:1px_var(--brand)]"
+              className="relative numeric-display text-[clamp(5rem,12vw,8rem)] text-transparent opacity-80 [-webkit-text-stroke:1px_var(--brand)]"
             >
               {barber.order}
             </span>
