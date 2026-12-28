@@ -94,7 +94,7 @@ function HomePage() {
       <StudioIntro />
       <BarberSection />
       <Services services={services} />
-      <Gallery showBarberFilter={false} heading={{ index: "04", eyebrow: "گالری مجموعه", title: "فضای مجموعه و نمونه‌کارها", subtitle: "عکس‌ها و ویدئوهای واقعی مجموعه در این بخش گردآوری می‌شوند." }} />
+      <Gallery showBarberFilter={false} heading={{ index: "04", eyebrow: "گالری مجموعه", title: "نمونه‌کارها و فضای سالن" }} />
       <WhyUs />
       <BookingCta />
       <Contact />
