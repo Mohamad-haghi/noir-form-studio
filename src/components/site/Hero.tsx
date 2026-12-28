@@ -53,13 +53,13 @@ export function Hero() {
           </span>
           <div>
             <p className="label text-brand"><bdi dir="ltr">{business.brandName}</bdi></p>
-            <p className="mt-1 text-sm text-muted-foreground">{business.name} · مشهد</p>
+            <p className="mt-1 text-sm text-muted-foreground">{business.name}</p>
           </div>
         </div>
 
         <h1 className="display-hero max-w-3xl text-balance">
-          <span className="anim-fade-up block [animation-delay:200ms]">سبک شما.</span>
-          <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما.</span>
+          <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
+          <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما</span>
         </h1>
 
         <div className="anim-fade-up mt-8 flex flex-col gap-8 [animation-delay:520ms] lg:flex-row lg:items-end lg:justify-between">
