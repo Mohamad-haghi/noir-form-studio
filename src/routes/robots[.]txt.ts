@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { getPublicSiteOrigin } from "@/lib/seo";
+
 export const Route = createFileRoute("/robots.txt")({
   server: {
     handlers: {
       GET: async () => {
         // Crawling stays disabled until production indexing is explicitly enabled.
-        const indexingEnabled = process.env["SEO_INDEXING_ENABLED"] === "true";
-        const origin = process.env["APP_PUBLIC_ORIGIN"]?.replace(/\/+$/, "");
-        const content = indexingEnabled && origin
+        const origin = getPublicSiteOrigin();
+        const content = origin
           ? ["User-agent: *", "Allow: /", "Sitemap: " + origin + "/sitemap.xml", ""].join("\n")
           : ["User-agent: *", "Disallow: /", ""].join("\n");
 
