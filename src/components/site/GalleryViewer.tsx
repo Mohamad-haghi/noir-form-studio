@@ -43,7 +43,7 @@ export function GalleryViewer({ items, index, onClose, onNavigate }: GalleryView
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`${item.title} — image ${index + 1} of ${items.length}`}
+      aria-label={`${item.title} — تصویر ${index + 1} از ${items.length}`}
       className="anim-fade fixed inset-0 z-[120] flex flex-col bg-background/97"
       onTouchStart={(e) => {
         touchX.current = e.touches[0]?.clientX ?? null;
@@ -65,7 +65,7 @@ export function GalleryViewer({ items, index, onClose, onNavigate }: GalleryView
           type="button"
           onClick={onClose}
           className="grid h-11 w-11 place-items-center border border-border-strong transition-colors hover:border-brand hover:text-brand"
-          aria-label="Close image viewer"
+          aria-label="بستن نمایشگر گالری"
         >
           <X className="h-5 w-5" strokeWidth={1.5} />
         </button>
@@ -97,7 +97,7 @@ export function GalleryViewer({ items, index, onClose, onNavigate }: GalleryView
         <button
           type="button"
           onClick={prev}
-          aria-label="Previous image"
+          aria-label="تصویر قبلی"
           className="absolute left-2 grid h-12 w-12 place-items-center border border-border-strong bg-background/70 transition-colors hover:border-brand hover:text-brand sm:left-4"
         >
           <ChevronLeft className="h-5 w-5" strokeWidth={1.5} />
@@ -105,7 +105,7 @@ export function GalleryViewer({ items, index, onClose, onNavigate }: GalleryView
         <button
           type="button"
           onClick={next}
-          aria-label="Next image"
+          aria-label="تصویر بعدی"
           className="absolute right-2 grid h-12 w-12 place-items-center border border-border-strong bg-background/70 transition-colors hover:border-brand hover:text-brand sm:right-4"
         >
           <ChevronRight className="h-5 w-5" strokeWidth={1.5} />
