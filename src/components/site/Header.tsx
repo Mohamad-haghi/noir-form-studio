@@ -59,9 +59,10 @@ export function Header() {
   }, [menuOpen]);
 
   return (
+    <>
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500 ease-editorial",
+        "fixed inset-x-0 top-0 z-[100] transition-[background-color,border-color,backdrop-filter] duration-500 ease-editorial",
         scrolled
           ? "border-b border-border bg-background/85 backdrop-blur-md"
           : "border-b border-transparent bg-transparent",
@@ -98,7 +99,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
-            className="grid h-11 w-11 shrink-0 place-items-center border border-border-strong text-foreground transition-colors hover:border-brand hover:text-brand lg:hidden"
+            className="grid h-11 w-11 shrink-0 place-items-center text-foreground transition-colors hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand lg:hidden"
             aria-label="باز کردن منو"
             aria-expanded={menuOpen}
             aria-controls="mobile-site-menu"
@@ -108,10 +109,12 @@ export function Header() {
         </div>
       </div>
 
+      </header>
+
       <div
         id="mobile-site-menu"
         className={cn(
-          "fixed inset-0 z-50 bg-background transition-[opacity,visibility] duration-500 ease-editorial lg:hidden",
+          "fixed inset-0 z-[110] bg-background transition-[opacity,visibility] duration-500 ease-editorial lg:hidden",
           menuOpen ? "visible opacity-100" : "invisible opacity-0",
         )}
         role="dialog"
@@ -125,7 +128,7 @@ export function Header() {
             ref={menuCloseRef}
             type="button"
             onClick={() => setMenuOpen(false)}
-            className="grid h-11 w-11 place-items-center border border-border-strong transition-colors hover:border-brand hover:text-brand"
+            className="grid h-11 w-11 place-items-center transition-colors hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
             aria-label="بستن منو"
           >
             <X className="h-5 w-5" strokeWidth={1.5} />
@@ -162,6 +165,6 @@ export function Header() {
           </div>
         </nav>
       </div>
-    </header>
+    </>
   );
 }
