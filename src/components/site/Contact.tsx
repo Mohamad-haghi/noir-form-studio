@@ -62,8 +62,17 @@ export function Contact() {
                 <p className="label text-brand">موقعیت مجموعه</p>
                 <p className="mt-4 font-display text-xl font-bold leading-relaxed">{business.address.line1}</p>
                 <p className="mt-2 text-sm text-muted-foreground">{business.address.city} · {business.address.country}</p>
-                <p className="mt-5 max-w-md text-xs leading-relaxed text-muted-foreground">
-                  موقعیت دقیق روی نقشه پس از ثبت مختصات تأییدشده نمایش داده می‌شود.
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.mapQuery)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-6 inline-flex min-h-11 items-center gap-2 border border-brand/40 px-4 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand/10"
+                >
+                  <MapPin className="h-4 w-4" strokeWidth={1.5} />
+                  جست‌وجوی نشانی در نقشه
+                </a>
+                <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-foreground">
+                  نشانی مجموعه ثبت شده است؛ به‌دلیل نداشتن پلاک یا مختصات مستقل، نقطه دقیق ورودی روی نقشه مشخص نشده است.
                 </p>
               </div>
             </div>
