@@ -23,17 +23,9 @@ export function Hero() {
   return (
     <section
       id="hero"
-      className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden border-b border-border pb-16 pt-28 sm:pb-20 sm:pt-32"
+      className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden border-b border-border pb-20 pt-28 sm:pb-24 sm:pt-32"
     >
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_22%,var(--surface-2),var(--background)_66%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-background via-background/90 to-transparent" />
-      </div>
-
-      <div
-        className="pointer-events-none absolute left-1/2 top-[5.5rem] aspect-[16/9] w-[min(90vw,680px)] -translate-x-1/2 sm:top-24 sm:w-[min(86vw,720px)]"
-        aria-hidden="true"
-      >
+      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
         <img
           src="/brand/haghi-studio-logo.JPG"
           alt=""
@@ -41,30 +33,35 @@ export function Hero() {
           height={720}
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full object-contain mix-blend-screen"
+          className="absolute inset-0 h-full w-full object-cover object-center mix-blend-screen"
         />
+        <div className="absolute inset-0 bg-background/10" />
+        <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-background/75 to-transparent sm:h-44" />
+        <div className="absolute inset-x-0 bottom-0 h-[68%] bg-gradient-to-t from-background via-background/90 to-background/5" />
       </div>
 
       <div
         className="relative z-10 mx-auto w-full max-w-[1600px] px-5 sm:px-8"
         style={{ opacity: Math.max(0, 1 - offset / 520) }}
       >
-        <h1 className="display-hero max-w-3xl text-balance">
-          <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
-          <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما</span>
-        </h1>
-
-        <div className="anim-fade-up mt-7 flex flex-col gap-7 [animation-delay:520ms] lg:flex-row lg:items-end lg:justify-between">
-          <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-            پیرایش دقیق، متناسب با سلیقه و سبک شخصی شما.
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Button size="lg" asChild>
-              <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
-            </Button>
-            <Button size="lg" variant="outline" asChild>
-              <a href="#studio">درباره مجموعه</a>
-            </Button>
+        <div className="max-w-2xl">
+          <p className="label mb-5 text-brand [animation-delay:120ms]">HAGHI STUDIO · مشهد</p>
+          <h1 className="display-hero max-w-3xl text-balance">
+            <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
+            <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما</span>
+          </h1>
+          <div className="anim-fade-up mt-6 flex flex-col gap-6 [animation-delay:520ms] lg:flex-row lg:items-end lg:justify-between">
+            <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
+              پیرایش دقیق، متناسب با سلیقه و سبک شخصی شما.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button size="lg" asChild>
+                <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <a href="#studio">درباره مجموعه</a>
+              </Button>
+            </div>
           </div>
         </div>
       </div>
