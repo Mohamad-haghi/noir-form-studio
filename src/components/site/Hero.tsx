@@ -31,17 +31,17 @@ export function Hero() {
       </div>
 
       <div
-        className="pointer-events-none absolute inset-x-0 top-[5.5rem] flex h-[min(36vh,330px)] items-center justify-center px-5 sm:top-24 sm:h-[min(48vh,440px)]"
+        className="pointer-events-none absolute left-1/2 top-[5.5rem] aspect-[16/9] w-[min(90vw,680px)] -translate-x-1/2 sm:top-24 sm:w-[min(86vw,720px)]"
         aria-hidden="true"
       >
         <img
-          src="/brand/haghi-studio-logo-clean.svg"
+          src="/brand/haghi-studio-logo.JPG"
           alt=""
-          width={280}
-          height={300}
+          width={1280}
+          height={720}
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full max-w-[min(86vw,470px)] object-contain"
+          className="h-full w-full object-contain mix-blend-screen"
         />
       </div>
 
