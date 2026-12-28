@@ -19,7 +19,8 @@ export const Route = createFileRoute("/")({
   loader: async () => ({
     services: await getPublicServices(),
   }),
-  head: () => {
+  head: ({ loaderData }) => {
+    const services = loaderData?.services ?? [];
     const origin = getPublicSiteOrigin();
     const canonical = origin ? `${origin}/` : undefined;
     return ({
