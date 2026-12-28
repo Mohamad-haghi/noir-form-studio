@@ -93,7 +93,7 @@ export const business: BusinessInfo = {
   name: "سالن حقی",
   brandName: "HAGHI STUDIO",
   tagline: "سبک شما، امضای شما",
-  shortDescription: "سالن حقی با هویت برند HAGHI STUDIO، آرایشگاه مردانه در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان.",
+  shortDescription: "سالن حقی با هویت برند HAGHI STUDIO، آرایشگاه مردانه در مشهد.",
   phone: "0935 359 7016",
   phoneHref: "tel:+989353597016",
   whatsapp: "",
@@ -312,6 +312,7 @@ export const studioMedia = { image: studioImage };
 export const navigation = [
   { label: "آرایشگران", href: "/#barbers" },
   { label: "خدمات", href: "/#services" },
+  ...(gallery.length ? [{ label: "گالری مجموعه", href: "/#gallery" }] : []),
   { label: "درباره ما", href: "/#studio" },
   { label: "تماس با ما", href: "/#contact" },
 ];
