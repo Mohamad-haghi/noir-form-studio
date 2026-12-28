@@ -38,9 +38,14 @@ export function StudioIntro() {
             <p className="label text-brand">نشانی {business.name}</p>
             <p className="mt-5 font-display text-xl font-bold leading-relaxed">{business.address.line1}</p>
             <p className="mt-2 text-sm text-muted-foreground">{business.address.city}، {business.address.country}</p>
-            <p className="mt-8 text-xs leading-relaxed text-muted-foreground">
-              جزئیات پلاک و موقعیت دقیق نقشه پس از تأیید نهایی تکمیل می‌شود.
-            </p>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.mapQuery)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 inline-flex min-h-11 items-center border border-brand/40 px-4 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand/10"
+            >
+              مشاهده نشانی در نقشه
+            </a>
           </Reveal>
         </div>
       </div>
