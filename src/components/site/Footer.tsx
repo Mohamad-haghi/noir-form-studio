@@ -38,6 +38,7 @@ export function Footer() {
             <p className="label text-brand">تماس و نشانی</p>
             <ul className="mt-5 space-y-3 text-sm text-muted-foreground">
               <li>{business.name} · {business.address.line1}، {business.address.city}</li>
+              {business.phoneHref ? <li><a href={business.phoneHref} dir="ltr" className="transition-colors hover:text-foreground">{business.phone}</a></li> : null}
               {business.openingHours.map((row) => (
                 <li key={row.label}>
                   {row.label}: <bdi dir={row.value.includes("–") ? "ltr" : "rtl"}>{row.value}</bdi>
