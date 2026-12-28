@@ -70,10 +70,10 @@ export function Header() {
       <div className="mx-auto grid h-16 max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 sm:h-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <Link
           to="/"
-          className="min-w-0 font-display text-base font-extrabold tracking-[0.08em] transition-colors hover:text-brand sm:text-lg"
+          className="w-max max-w-full shrink-0 whitespace-nowrap font-display text-base font-extrabold tracking-[0.045em] transition-colors hover:text-brand sm:text-lg"
           aria-label="صفحه اصلی سالن حقی، HAGHI STUDIO"
         >
-          <span className="block whitespace-nowrap font-display text-sm font-extrabold tracking-[0.12em] sm:text-base">HAGHI STUDIO</span>
+          <span className="block whitespace-nowrap font-display text-base font-extrabold tracking-[0.045em] sm:text-lg">HAGHI STUDIO</span>
         </Link>
 
         <nav aria-label="منوی اصلی" className="hidden justify-center lg:flex">
@@ -121,7 +121,7 @@ export function Header() {
       >
         <div className="flex h-16 items-center justify-between px-5 sm:h-20 sm:px-8">
           <span className="font-display text-base font-extrabold tracking-[0.08em]">
-            <span className="font-display text-sm font-extrabold tracking-[0.12em]">HAGHI STUDIO</span>
+            <span className="font-display text-base font-extrabold tracking-[0.045em]">HAGHI STUDIO</span>
           </span>
           <button
             ref={menuCloseRef}
