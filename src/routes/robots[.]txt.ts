@@ -8,7 +8,7 @@ export const Route = createFileRoute("/robots.txt")({
         const indexingEnabled = process.env["SEO_INDEXING_ENABLED"] === "true";
         const origin = process.env["APP_PUBLIC_ORIGIN"]?.replace(/\/+$/, "");
         const content = indexingEnabled && origin
-          ? ["User-agent: *", "Allow: /", \`Sitemap: \${origin}/sitemap.xml\`, ""].join("\n")
+          ? ["User-agent: *", "Allow: /", "Sitemap: " + origin + "/sitemap.xml", ""].join("\n")
           : ["User-agent: *", "Disallow: /", ""].join("\n");
 
         return new Response(content, {
