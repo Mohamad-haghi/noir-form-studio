@@ -237,7 +237,7 @@ export const galleryCategories: { id: "all" | GalleryCategory; label: string }[]
 
 export const testimonials: Testimonial[] = [];
 
-export const studioStats = [{ value: "۰۲", label: "آرایشگر" }];
+export const studioStats = [{ value: "02", label: "آرایشگر" }];
 
 export const craftChapters = [
   {
