@@ -53,13 +53,12 @@ export function Gallery({
     [items, category, barberId],
   );
 
-  if (items.length === 0) return null;
-
   return (
     <section id="gallery" className="scroll-mt-20 border-t border-border py-20 sm:py-28 lg:py-36">
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <SectionHeading {...heading} />
 
+        {items.length > 0 ? <>
         <Reveal className="mt-10 flex flex-col gap-4 sm:mt-14">
           <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
             {galleryCategories.map((cat) => (
@@ -156,6 +155,7 @@ export function Gallery({
             </p>
           </div>
         )}
+        </> : null}
       </div>
 
       {viewerIndex !== null && filtered[viewerIndex] ? (
