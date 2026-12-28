@@ -68,7 +68,10 @@ export type GalleryCategory = "fade" | "classic" | "beard" | "styling" | "groomi
 
 export interface GalleryItem {
   id: string;
+  /** Image used as the card thumbnail and video poster when mediaType is video. */
   image: string;
+  mediaType?: "image" | "video";
+  video?: string;
   title: string;
   category: GalleryCategory;
   barberId: string;
