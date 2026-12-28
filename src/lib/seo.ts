@@ -1,8 +1,10 @@
-const INDEXING_ENABLED = process.env["SEO_INDEXING_ENABLED"] === "true";
-
 export function getPublicSiteOrigin(): string | null {
-  if (!INDEXING_ENABLED) return null;
-  const configured = process.env["APP_PUBLIC_ORIGIN"];
+  // Route head functions may also run during client-side navigation.
+  // Never read Node environment variables in the browser.
+  const env = typeof process === "undefined" ? undefined : process.env;
+  if (env?.["SEO_INDEXING_ENABLED"] !== "true") return null;
+
+  const configured = env["APP_PUBLIC_ORIGIN"];
   if (!configured) return null;
 
   try {
