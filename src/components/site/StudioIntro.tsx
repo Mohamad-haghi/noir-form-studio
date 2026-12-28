@@ -29,7 +29,7 @@ export function StudioIntro() {
               {studioStats.map((stat, i) => (
                 <Reveal key={stat.label} delay={i * 90} className="border-r border-border pr-4">
                   <dt className="label mt-2 text-muted-foreground">{stat.label}</dt>
-                  <dd className="font-display text-3xl font-extrabold sm:text-4xl">{stat.value}</dd>
+                  <dd className="numeric-display mt-1 text-[clamp(2rem,4vw,3rem)]">{stat.value}</dd>
                 </Reveal>
               ))}
             </dl>
