@@ -14,7 +14,7 @@ export function BarberCard({ barber, delay = 0 }: { barber: Barber; delay?: numb
         <div aria-hidden="true" className="absolute inset-4 border border-brand/20" />
         <div aria-hidden="true" className="absolute inset-x-7 top-7 flex items-center justify-between">
           <span className="label text-brand">HAGHI STUDIO</span>
-          <span className="label text-muted-foreground">{barber.order}</span>
+          <span className="numeric-display text-xs text-muted-foreground">{barber.order}</span>
         </div>
         <span
           aria-hidden="true"
