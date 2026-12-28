@@ -312,7 +312,6 @@ export const studioMedia = { image: studioImage };
 export const navigation = [
   { label: "آرایشگران", href: "/#barbers" },
   { label: "خدمات", href: "/#services" },
-  { label: "گالری مجموعه", href: "/#gallery" },
   { label: "درباره ما", href: "/#studio" },
   { label: "تماس با ما", href: "/#contact" },
 ];
