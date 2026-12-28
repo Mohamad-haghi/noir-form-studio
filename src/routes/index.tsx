@@ -47,7 +47,7 @@ export const Route = createFileRoute("/")({
           ...(canonical ? { url: canonical } : {}),
           name: business.name,
           alternateName: business.brandName,
-          telephone: business.phoneHref ? business.phone : undefined,
+          telephone: business.phoneHref ? business.phoneHref.replace(/^tel:/, "") : undefined,
           slogan: business.tagline,
           description: business.shortDescription,
           areaServed: {
