@@ -2,7 +2,7 @@ import { ArrowDown } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui-kit/Button";
-import { business, heroMedia } from "@/data/site";
+import { business } from "@/data/site";
 
 export function Hero() {
   const [offset, setOffset] = useState(0);
@@ -31,11 +31,11 @@ export function Hero() {
           className="absolute inset-0"
           style={{ transform: `translate3d(0, ${offset * 0.22}px, 0)` }}
         >
-          {heroMedia.video ? (
+          {false ? (
             <video
               className="h-[112%] w-full object-cover"
-              src={heroMedia.video}
-              poster={heroMedia.poster}
+              src={undefined}
+              poster={undefined}
               autoPlay
               muted
               loop
@@ -43,16 +43,18 @@ export function Hero() {
             />
           ) : (
             <img
-              src={heroMedia.image}
-              alt="تصویر مفهومی پیرایش مردانه"
-              width={1920}
-              height={1280}
+              src="/brand/haghi-studio-logo.JPG"
+              alt=""
+              width={1280}
+              height={720}
               fetchPriority="high"
-              className="anim-slow-zoom h-[112%] w-full object-cover object-[40%_center]"
+              className="h-full w-full object-cover object-center opacity-0"
             />
           )}
         </div>
-        <div className="absolute inset-0 bg-background/45" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_38%,var(--surface-2),var(--background)_62%)]" />
+        <div className="absolute right-[8%] top-[22%] hidden aspect-square w-[min(34vw,420px)] overflow-hidden border border-brand/25 sm:block" aria-hidden="true"><img src="/brand/haghi-studio-logo.JPG" alt="" className="absolute left-1/2 top-1/2 h-auto w-[900px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen opacity-80" /></div>
+        <div className="absolute right-[8%] top-[22%] hidden h-[min(34vw,420px)] w-[min(34vw,420px)] border border-brand/10 sm:block" aria-hidden="true" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-background/20" />
       </div>
 
