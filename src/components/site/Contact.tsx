@@ -13,7 +13,6 @@ export function Contact() {
           index="07"
           eyebrow="نشانی و راه‌های ارتباطی"
           title="با ما در ارتباط باشید"
-          subtitle={`${business.address.line1}، ${business.address.city}`}
         />
         <div className="mt-12 grid gap-10 sm:mt-16 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <Reveal>
@@ -60,8 +59,6 @@ export function Contact() {
               <MapPin className="h-7 w-7 text-brand" strokeWidth={1.5} />
               <div>
                 <p className="label text-brand">موقعیت مجموعه</p>
-                <p className="mt-4 font-display text-xl font-bold leading-relaxed">{business.address.line1}</p>
-                <p className="mt-2 text-sm text-muted-foreground">{business.address.city} · {business.address.country}</p>
                 <a
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.mapQuery)}`}
                   target="_blank"
@@ -71,9 +68,6 @@ export function Contact() {
                   <MapPin className="h-4 w-4" strokeWidth={1.5} />
                   جست‌وجوی نشانی در نقشه
                 </a>
-                <p className="mt-3 max-w-md text-xs leading-relaxed text-muted-foreground">
-                  نشانی مجموعه ثبت شده است؛ به‌دلیل نداشتن پلاک یا مختصات مستقل، نقطه دقیق ورودی روی نقشه مشخص نشده است.
-                </p>
               </div>
             </div>
           </Reveal>
