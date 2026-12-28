@@ -9,7 +9,7 @@ export function Footer() {
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr] lg:gap-16">
           <div>
-            <p className="font-display text-2xl font-extrabold tracking-[0.12em]">HAGHI STUDIO</p>
+            <p className="w-fit whitespace-nowrap font-display text-[1.65rem] font-bold leading-none tracking-[0.025em] sm:text-[1.8rem]">HAGHI STUDIO</p>
             <p className="label mt-3 text-muted-foreground">{business.name}</p>
             <Button className="mt-8" asChild>
               <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
