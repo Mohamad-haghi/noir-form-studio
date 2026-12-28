@@ -42,7 +42,7 @@ export function StudioIntro() {
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.mapQuery)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-6 inline-flex min-h-11 items-center border border-brand/40 px-4 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand/10"
+              className="mt-6 inline-flex min-h-11 items-center border border-brand/40 px-4 py-2 text-sm font-semibold text-brand transition-[background-color,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-brand hover:bg-brand/10 active:translate-y-0"
             >
               مشاهده نشانی در نقشه
             </a>
