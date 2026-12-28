@@ -155,7 +155,7 @@ export function Gallery({
               با این دسته‌بندی یا آرایشگر، نمونه‌ای برای نمایش وجود ندارد.
             </p>
           </div>
-        )}}
+        )}
       </div>
 
       {viewerIndex !== null && filtered[viewerIndex] ? (
