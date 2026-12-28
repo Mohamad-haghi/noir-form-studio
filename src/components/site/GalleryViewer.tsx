@@ -72,14 +72,27 @@ export function GalleryViewer({ items, index, onClose, onNavigate }: GalleryView
       </div>
 
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 py-6 sm:px-16">
-        <img
-          key={item.id}
-          src={item.image}
-          alt={`${item.title} — ${service?.name ?? ""} by ${barber?.name ?? ""}`}
-          width={item.width}
-          height={item.height}
-          className="anim-fade max-h-full w-auto max-w-full object-contain"
-        />
+        {item.mediaType === "video" && item.video ? (
+          <video
+            key={item.id}
+            src={item.video}
+            poster={item.image}
+            controls
+            playsInline
+            preload="metadata"
+            className="anim-fade max-h-full max-w-full object-contain"
+            aria-label={`${item.title} — ویدئوی ${service?.name ?? "مجموعه"}`}
+          />
+        ) : (
+          <img
+            key={item.id}
+            src={item.image}
+            alt={`${item.title} — ${service?.name ?? ""} توسط ${barber?.name ?? ""}`}
+            width={item.width}
+            height={item.height}
+            className="anim-fade max-h-full w-auto max-w-full object-contain"
+          />
+        )}
 
         <button
           type="button"
