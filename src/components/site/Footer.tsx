@@ -9,10 +9,8 @@ export function Footer() {
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr] lg:gap-16">
           <div>
-            <p className="font-display text-2xl font-extrabold tracking-[0.08em]">
-              <span className="relative block h-20 w-20 overflow-hidden" aria-hidden="true"><img src="/brand/haghi-studio-logo-clean.svg" alt="" className="absolute left-1/2 top-1/2 h-full w-full object-contain" /></span>
-            </p>
-            <p className="label mt-4 text-muted-foreground">{business.name} · {business.tagline}</p>
+            <p className="font-display text-2xl font-extrabold tracking-[0.12em]">HAGHI STUDIO</p>
+            <p className="label mt-3 text-muted-foreground">{business.name}</p>
             <Button className="mt-8" asChild>
               <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
             </Button>
