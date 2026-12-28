@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Images, Play } from "lucide-react";
+import { Play } from "lucide-react";
 
 import { SectionHeading } from "@/components/ui-kit/SectionHeading";
 import { Reveal } from "@/components/ui-kit/Reveal";
@@ -36,7 +36,6 @@ export function Gallery({
     index: "04",
     eyebrow: "گالری مجموعه",
     title: "فضای مجموعه و نمونه‌کارها",
-    subtitle: "عکس‌ها و ویدئوهای واقعی مجموعه در این بخش گردآوری می‌شوند.",
   },
   compact = false,
 }: GalleryProps) {
@@ -54,12 +53,14 @@ export function Gallery({
     [items, category, barberId],
   );
 
+  if (items.length === 0) return null;
+
   return (
     <section id="gallery" className="scroll-mt-20 border-t border-border py-20 sm:py-28 lg:py-36">
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <SectionHeading {...heading} />
 
-        {items.length > 0 ? <Reveal className="mt-10 flex flex-col gap-4 sm:mt-14">
+        <Reveal className="mt-10 flex flex-col gap-4 sm:mt-14">
           <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0">
             {galleryCategories.map((cat) => (
               <button
@@ -101,7 +102,7 @@ export function Gallery({
               )}
             </div>
           ) : null}
-        </Reveal> : null}
+        </Reveal>
 
         {filtered.length ? (
           <div
@@ -147,33 +148,14 @@ export function Gallery({
               );
             })}
           </div>
-        ) : items.length > 0 ? (
+        ) : (
           <div className="mt-14 border border-border px-6 py-16 text-center">
             <p className="display-lg text-muted-foreground">موردی پیدا نشد</p>
             <p className="mt-4 text-sm text-muted-foreground">
               با این دسته‌بندی یا آرایشگر، نمونه‌ای برای نمایش وجود ندارد.
             </p>
           </div>
-        ) : (
-          <div className="relative mt-10 overflow-hidden border border-border bg-surface px-6 py-14 text-center sm:mt-14 sm:px-10 sm:py-20">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-4 border border-brand/10" />
-            <div className="relative mx-auto flex max-w-2xl flex-col items-center">
-              <span className="grid h-16 w-16 place-items-center border border-brand/30 text-brand">
-                <Images className="h-7 w-7" strokeWidth={1.25} />
-              </span>
-              <p className="label mt-7 text-brand">HAGHI STUDIO / MEDIA</p>
-              <h3 className="display-lg mt-4 text-balance">گالری مجموعه در حال آماده‌سازی است</h3>
-              <p className="mt-5 max-w-xl text-sm leading-8 text-muted-foreground">
-                این بخش برای نمایش عکس‌های فضای سالن، جزئیات خدمات، نمونه‌کارها و ویدئوهای کوتاه مجموعه در نظر گرفته شده است. پس از آماده‌شدن تصاویر واقعی، آن‌ها را در همین گالری دسته‌بندی و نمایش می‌دهیم.
-              </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-2">
-                {["فضای سالن", "نمونه‌کارها", "ویدئوهای مجموعه"].map((label) => (
-                  <span key={label} className="border border-border-strong px-3 py-2 text-xs text-muted-foreground">{label}</span>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+        )}}
       </div>
 
       {viewerIndex !== null && filtered[viewerIndex] ? (
