@@ -30,12 +30,13 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
-      ...(canonical ? [{ tagName: "link", rel: "canonical", href: canonical } as const, { property: "og:url", content: canonical }] : []),
+      ...(canonical ? [{ property: "og:url", content: canonical }] : []),
       { property: "og:locale", content: "fa_IR" },
       { property: "og:site_name", content: business.brandName },
       { name: "twitter:title", content: title },
       { name: "twitter:description", content: description },
     ],
+    links: canonical ? [{ rel: "canonical", href: canonical }] : [],
     scripts: [
       {
         type: "application/ld+json",
@@ -62,11 +63,9 @@ export const Route = createFileRoute("/")({
           hasOfferCatalog: {
             "@type": "OfferCatalog",
             name: "خدمات سالن حقی",
-            itemListElement: services.map((service, index) => ({
-              "@type": "OfferCatalog",
-              position: index + 1,
-              name: service.name,
-              itemListElement: [{ "@type": "Offer", "itemOffered": { "@type": "Service", name: service.name, serviceType: service.name } }],
+            itemListElement: services.map((service) => ({
+              "@type": "Offer",
+              itemOffered: { "@type": "Service", name: service.name, serviceType: service.name },
             })),
           },
           openingHoursSpecification: [
