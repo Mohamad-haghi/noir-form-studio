@@ -38,7 +38,7 @@ export function Hero() {
           height={720}
           fetchPriority="high"
           decoding="async"
-          className="h-[25svh] max-h-[250px] w-full max-w-[430px] object-contain brightness-110 contrast-105 sm:h-[34svh] sm:max-h-[320px]"
+          className="h-[25svh] max-h-[250px] w-full max-w-[430px] object-contain brightness-110 contrast-110 saturate-110 sm:h-[34svh] sm:max-h-[320px]"
         />
       </div>
 
