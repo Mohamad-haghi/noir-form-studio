@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui-kit/Button";
 import { Reveal } from "@/components/ui-kit/Reveal";
 import { business, getBarber } from "@/data/site";
+import { getPublicSiteOrigin } from "@/lib/seo";
 
 const weekdayNames = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
 
@@ -19,6 +20,8 @@ export const Route = createFileRoute("/barbers/$barberId")({
     }
     const title = `${loaderData.name} | ${business.name} — ${business.brandName}`;
     const description = `${loaderData.name}، آرایشگر سالن حقی با برند HAGHI STUDIO در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان. برای هماهنگی نوبت تماس بگیرید.`;
+    const origin = getPublicSiteOrigin();
+    const canonical = origin ? `${origin}/barbers/${loaderData.barberId}` : undefined;
     return {
       meta: [
         { title },
@@ -26,11 +29,13 @@ export const Route = createFileRoute("/barbers/$barberId")({
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "profile" },
+        ...(canonical ? [{ property: "og:url", content: canonical }] : []),
         { property: "og:locale", content: "fa_IR" },
         { property: "og:site_name", content: business.brandName },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],
+      links: canonical ? [{ rel: "canonical", href: canonical }] : [],
     };
   },
   component: BarberProfilePage,
