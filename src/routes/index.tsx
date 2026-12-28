@@ -4,6 +4,7 @@ import { BarberSection } from "@/components/site/BarberSection";
 import { BookingCta } from "@/components/site/BookingCta";
 import { Contact } from "@/components/site/Contact";
 import { Hero } from "@/components/site/Hero";
+import { Gallery } from "@/components/site/Gallery";
 import { Services } from "@/components/site/Services";
 import { StudioIntro } from "@/components/site/StudioIntro";
 import { WhyUs } from "@/components/site/WhyUs";
@@ -93,6 +94,7 @@ function HomePage() {
       <StudioIntro />
       <BarberSection />
       <Services services={services} />
+      <Gallery showBarberFilter={false} heading={{ index: "04", eyebrow: "گالری مجموعه", title: "فضای مجموعه و نمونه‌کارها", subtitle: "عکس‌ها و ویدئوهای واقعی مجموعه در این بخش گردآوری می‌شوند." }} />
       <WhyUs />
       <BookingCta />
       <Contact />
