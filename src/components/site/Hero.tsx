@@ -23,45 +23,45 @@ export function Hero() {
   return (
     <section
       id="hero"
-      className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden border-b border-border pb-20 pt-28 sm:pb-24 sm:pt-32"
+      className="relative isolate flex min-h-[100svh] flex-col items-center justify-center gap-5 overflow-hidden border-b border-border px-5 pb-16 pt-28 sm:gap-7 sm:px-8 sm:pb-20 sm:pt-32"
     >
       <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_24%,hsl(var(--brand)/0.10),transparent_58%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-background/80 to-transparent" />
+      </div>
+
+      <div className="relative z-10 flex w-full max-w-[760px] justify-center">
         <img
           src="/brand/haghi-studio-logo.JPG"
-          alt=""
+          alt="لوگوی سالن حقی، HAGHI STUDIO"
           width={1280}
           height={720}
           fetchPriority="high"
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-center mix-blend-screen"
+          className="h-[30svh] max-h-[300px] w-full max-w-[560px] object-contain mix-blend-screen sm:h-[38svh] sm:max-h-[390px]"
         />
-        <div className="absolute inset-0 bg-background/10" />
-        <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-background/75 to-transparent sm:h-44" />
-        <div className="absolute inset-x-0 bottom-0 h-[68%] bg-gradient-to-t from-background via-background/90 to-background/5" />
       </div>
 
       <div
-        className="relative z-10 mx-auto w-full max-w-[1600px] px-5 sm:px-8"
+        className="relative z-10 mx-auto w-full max-w-[900px] text-center"
         style={{ opacity: Math.max(0, 1 - offset / 520) }}
       >
-        <div className="max-w-2xl">
-          <p className="label mb-5 text-brand [animation-delay:120ms]">HAGHI STUDIO · مشهد</p>
-          <h1 className="display-hero max-w-3xl text-balance">
-            <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
-            <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما</span>
-          </h1>
-          <div className="anim-fade-up mt-6 flex flex-col gap-6 [animation-delay:520ms] lg:flex-row lg:items-end lg:justify-between">
-            <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-              پیرایش دقیق، متناسب با سلیقه و سبک شخصی شما.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Button size="lg" asChild>
-                <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <a href="#studio">درباره مجموعه</a>
-              </Button>
-            </div>
+        <p className="label mb-4 text-brand [animation-delay:120ms]">HAGHI STUDIO · مشهد</p>
+        <h1 className="display-hero text-balance">
+          <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
+          <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما</span>
+        </h1>
+        <div className="anim-fade-up mx-auto mt-5 flex max-w-3xl flex-col items-center gap-5 [animation-delay:520ms]">
+          <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
+            پیرایش دقیق، متناسب با سلیقه و سبک شخصی شما.
+          </p>
+          <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <Button size="lg" asChild>
+              <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
+            </Button>
+            <Button size="lg" variant="outline" asChild>
+              <a href="#studio">درباره مجموعه</a>
+            </Button>
           </div>
         </div>
       </div>
@@ -69,7 +69,7 @@ export function Hero() {
       <a
         href="#studio"
         aria-label="رفتن به بخش معرفی مجموعه"
-        className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-muted-foreground transition-colors hover:text-brand sm:flex"
+        className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-muted-foreground transition-colors hover:text-brand sm:flex"
       >
         <span className="label">بیشتر ببینید</span>
         <ArrowDown className="anim-scroll-hint h-4 w-4" strokeWidth={1.5} />
