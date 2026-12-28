@@ -10,7 +10,7 @@ export function Footer() {
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr] lg:gap-16">
           <div>
             <p className="font-display text-2xl font-extrabold tracking-[0.08em]">
-              <span className="relative block h-14 w-24 overflow-hidden" aria-hidden="true"><img src="/brand/haghi-studio-logo-clean.svg" alt="" className="absolute left-1/2 top-1/2 h-auto w-[360px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen" /></span>
+              <span className="relative block h-20 w-20 overflow-hidden" aria-hidden="true"><img src="/brand/haghi-studio-logo-clean.svg" alt="" className="absolute left-1/2 top-1/2 h-full w-full object-contain" /></span>
             </p>
             <p className="label mt-4 text-muted-foreground">{business.name} · {business.tagline}</p>
             <Button className="mt-8" asChild>
