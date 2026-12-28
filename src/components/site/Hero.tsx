@@ -38,7 +38,7 @@ export function Hero() {
           height={720}
           fetchPriority="high"
           decoding="async"
-          className="h-[25svh] max-h-[250px] w-full max-w-[430px] object-contain mix-blend-screen sm:h-[34svh] sm:max-h-[320px]"
+          className="h-[25svh] max-h-[250px] w-full max-w-[430px] object-contain brightness-110 contrast-105 sm:h-[34svh] sm:max-h-[320px]"
         />
       </div>
 
@@ -46,7 +46,7 @@ export function Hero() {
         className="relative z-10 mx-auto w-full max-w-[900px] text-center"
         style={{ opacity: Math.max(0, 1 - offset / 520) }}
       >
-        <p className="label mb-4 text-brand [animation-delay:120ms]">HAGHI STUDIO · مشهد</p>
+        <p className="label mb-4 text-brand [animation-delay:120ms]">HAGHI STUDIO</p>
         <h1 className="display-hero text-balance">
           <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
           <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما</span>
