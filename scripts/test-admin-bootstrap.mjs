@@ -155,12 +155,14 @@ try {
     (error) => error instanceof BarberProvisionError && error.code === "OPERATOR_EXISTS",
   );
 
+  const finalTotpStep = Math.floor(Date.now() / 30_000);
+  const finalTotpCode = generateTotp(totpSecret, finalTotpStep * 30_000);
   await assert.rejects(
     () => createInitialOwnerAdmin({
       username: `${username}-second`,
       password,
       totpSecret,
-      totpCode,
+      totpCode: finalTotpCode,
     }),
     (error) => error instanceof OwnerBootstrapError && error.code === "BOOTSTRAP_ALREADY_COMPLETED",
   );
