@@ -73,7 +73,7 @@ export function Header() {
           className="min-w-0 font-display text-base font-extrabold tracking-[0.08em] transition-colors hover:text-brand sm:text-lg"
           aria-label="صفحه اصلی سالن حقی، HAGHI STUDIO"
         >
-          <span className="relative block h-10 w-16 overflow-hidden sm:h-11 sm:w-[4.5rem]" aria-hidden="true"><img src="/brand/haghi-studio-logo-clean.svg" alt="" className="absolute left-1/2 top-1/2 h-auto w-[250px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen" /></span>
+          <span className="relative block h-10 w-10 overflow-hidden sm:h-12 sm:w-12" aria-hidden="true"><img src="/brand/haghi-studio-logo-clean.svg" alt="" className="absolute left-1/2 top-1/2 h-full w-full object-contain" /></span>
         </Link>
 
         <nav aria-label="منوی اصلی" className="hidden justify-center lg:flex">
@@ -121,7 +121,7 @@ export function Header() {
       >
         <div className="flex h-16 items-center justify-between px-5 sm:h-20 sm:px-8">
           <span className="font-display text-base font-extrabold tracking-[0.08em]">
-            <span className="relative block h-10 w-16 overflow-hidden sm:h-11 sm:w-[4.5rem]" aria-hidden="true"><img src="/brand/haghi-studio-logo-clean.svg" alt="" className="absolute left-1/2 top-1/2 h-auto w-[250px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen" /></span>
+            <span className="relative block h-10 w-10 overflow-hidden sm:h-12 sm:w-12" aria-hidden="true"><img src="/brand/haghi-studio-logo-clean.svg" alt="" className="absolute left-1/2 top-1/2 h-full w-full object-contain" /></span>
           </span>
           <button
             ref={menuCloseRef}
