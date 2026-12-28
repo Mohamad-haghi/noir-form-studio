@@ -147,7 +147,7 @@ export function Header() {
                   className="flex items-baseline gap-4 py-5 transition-colors hover:text-brand"
                   style={{ transitionDelay: `${index * 20}ms` }}
                 >
-                  <span className="label w-6 text-brand">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="numeric-display w-6 text-xs text-brand">{String(index + 1).padStart(2, "0")}</span>
                   <span className="display-lg">{item.label}</span>
                 </a>
               </li>
