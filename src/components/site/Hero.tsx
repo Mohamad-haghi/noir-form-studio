@@ -32,13 +32,13 @@ export function Hero() {
 
       <div className="relative z-10 flex w-full max-w-[760px] justify-center">
         <img
-          src="/brand/haghi-studio-logo.JPG"
+          src="/brand/haghi-studio-logo-clean.svg"
           alt="لوگوی سالن حقی، HAGHI STUDIO"
           width={1280}
           height={720}
           fetchPriority="high"
           decoding="async"
-          className="h-[30svh] max-h-[300px] w-full max-w-[560px] object-contain mix-blend-screen sm:h-[38svh] sm:max-h-[390px]"
+          className="h-[25svh] max-h-[250px] w-full max-w-[430px] object-contain mix-blend-screen sm:h-[34svh] sm:max-h-[320px]"
         />
       </div>
 
