@@ -88,11 +88,7 @@ function HomePage() {
   const { services } = Route.useLoaderData();
 
   return (
-    <>
-      <h1 className="sr-only">
-        سالن حقی | HAGHI STUDIO — آرایشگاه مردانه در مشهد
-      </h1>
-      <Hero />
+    <><Hero />
       <StudioIntro />
       <BarberSection />
       <Services services={services} />
