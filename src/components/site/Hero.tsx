@@ -24,54 +24,42 @@ export function Hero() {
   return (
     <section
       id="hero"
-      className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden pb-16 sm:pb-20"
+      className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden border-b border-border pb-16 sm:pb-20"
     >
-      <div className="absolute inset-0 -z-10" aria-hidden="true">
-        <div
-          className="absolute inset-0"
-          style={{ transform: `translate3d(0, ${offset * 0.22}px, 0)` }}
-        >
-          {false ? (
-            <video
-              className="h-[112%] w-full object-cover"
-              src={undefined}
-              poster={undefined}
-              autoPlay
-              muted
-              loop
-              playsInline
-            />
-          ) : (
-            <img
-              src="/brand/haghi-studio-logo.JPG"
-              alt=""
-              width={1280}
-              height={720}
-              fetchPriority="high"
-              className="h-full w-full object-cover object-center opacity-0"
-            />
-          )}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_72%_35%,var(--surface-2),var(--background)_58%)]" />
+        <div className="absolute inset-y-0 right-[7%] hidden w-px bg-gradient-to-b from-transparent via-brand/35 to-transparent sm:block" />
+        <div className="absolute right-[10%] top-[17%] hidden aspect-square w-[min(34vw,420px)] overflow-hidden border border-brand/25 sm:block">
+          <img
+            src="/brand/haghi-studio-logo.JPG"
+            alt=""
+            width={1280}
+            height={720}
+            fetchPriority="high"
+            className="absolute left-1/2 top-1/2 h-auto w-[900px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen opacity-80"
+          />
+          <span className="absolute inset-4 border border-brand/15" />
         </div>
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_38%,var(--surface-2),var(--background)_62%)]" />
-        <div className="absolute right-[8%] top-[22%] hidden aspect-square w-[min(34vw,420px)] overflow-hidden border border-brand/25 sm:block" aria-hidden="true"><img src="/brand/haghi-studio-logo.JPG" alt="" className="absolute left-1/2 top-1/2 h-auto w-[900px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen opacity-80" /></div>
-        <div className="absolute right-[8%] top-[22%] hidden h-[min(34vw,420px)] w-[min(34vw,420px)] border border-brand/10 sm:block" aria-hidden="true" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-background/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/35 to-background/5" />
       </div>
 
       <div
         className="mx-auto w-full max-w-[1600px] px-5 sm:px-8"
         style={{ opacity: Math.max(0, 1 - offset / 520) }}
       >
-        <p className="anim-fade-up label mb-6 flex items-center gap-3 text-brand [animation-delay:120ms]">
-          <span className="h-px w-8 bg-brand" aria-hidden="true" />
-          <bdi dir="ltr">{business.brandName}</bdi>
-        </p>
-
-        <h1 className="display-hero text-balance">
-          <span className="anim-fade-up block [animation-delay:200ms]">سبک شما.</span>
-          <span className="anim-fade-up block text-brand [animation-delay:340ms]">
-            امضای شما.
+        <div className="mb-8 flex items-center gap-4 sm:mb-10">
+          <span className="relative block h-14 w-20 overflow-hidden border border-brand/25 sm:hidden" aria-hidden="true">
+            <img src="/brand/haghi-studio-logo.JPG" alt="" className="absolute left-1/2 top-1/2 h-auto w-[360px] max-w-none -translate-x-1/2 -translate-y-1/2 mix-blend-screen" />
           </span>
+          <div>
+            <p className="label text-brand"><bdi dir="ltr">{business.brandName}</bdi></p>
+            <p className="mt-1 text-sm text-muted-foreground">{business.name} · مشهد</p>
+          </div>
+        </div>
+
+        <h1 className="display-hero max-w-3xl text-balance">
+          <span className="anim-fade-up block [animation-delay:200ms]">سبک شما.</span>
+          <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما.</span>
         </h1>
 
         <div className="anim-fade-up mt-8 flex flex-col gap-8 [animation-delay:520ms] lg:flex-row lg:items-end lg:justify-between">
