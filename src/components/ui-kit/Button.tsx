@@ -5,19 +5,19 @@ import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2.5 rounded-sm label whitespace-nowrap transition-[background-color,color,border-color,transform] duration-300 ease-editorial disabled:pointer-events-none disabled:opacity-40 select-none",
+  "inline-flex touch-manipulation items-center justify-center gap-2.5 rounded-sm label whitespace-nowrap transition-[background-color,color,border-color,box-shadow,transform] duration-300 ease-editorial focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none select-none",
   {
     variants: {
       variant: {
-        solid: "bg-brand text-brand-foreground hover:bg-brand-soft active:scale-[0.985]",
+        solid: "bg-brand text-brand-foreground shadow-sm hover:-translate-y-0.5 hover:bg-brand-soft hover:shadow-md active:translate-y-0 active:scale-[0.985]",
         outline:
-          "border border-border-strong text-foreground hover:border-brand hover:text-brand active:scale-[0.985]",
-        ghost: "text-muted-foreground hover:text-foreground",
-        light: "bg-foreground text-background hover:bg-brand hover:text-brand-foreground",
-        quiet: "bg-surface-2 text-foreground hover:bg-brand hover:text-brand-foreground",
+          "border border-border-strong text-foreground hover:-translate-y-0.5 hover:border-brand hover:bg-brand/5 hover:text-brand active:translate-y-0 active:scale-[0.985]",
+        ghost: "text-muted-foreground hover:bg-surface-2 hover:text-foreground active:scale-[0.985]",
+        light: "bg-foreground text-background hover:-translate-y-0.5 hover:bg-brand hover:text-brand-foreground hover:shadow-md active:translate-y-0 active:scale-[0.985]",
+        quiet: "bg-surface-2 text-foreground hover:-translate-y-0.5 hover:bg-brand hover:text-brand-foreground active:translate-y-0 active:scale-[0.985]",
       },
       size: {
-        sm: "h-10 px-4 text-[0.625rem]",
+        sm: "h-10 px-4 text-[0.6875rem]",
         md: "h-12 px-6",
         lg: "h-14 px-8",
         xl: "h-16 px-10",
