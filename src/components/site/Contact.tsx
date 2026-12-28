@@ -1,4 +1,4 @@
-import { MapPin, Users } from "lucide-react";
+import { MapPin, Phone, Users } from "lucide-react";
 
 import { Button } from "@/components/ui-kit/Button";
 import { Reveal } from "@/components/ui-kit/Reveal";
@@ -38,6 +38,14 @@ export function Contact() {
             </dl>
 
             <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              {business.phoneHref ? (
+                <Button variant="outline" asChild>
+                  <a href={business.phoneHref} dir="ltr">
+                    <Phone className="h-4 w-4" strokeWidth={1.5} />
+                    {business.phone}
+                  </a>
+                </Button>
+              ) : null}
               <Button variant="solid" asChild>
                 <a href="/#barbers">
                   <Users className="h-4 w-4" strokeWidth={1.5} />
@@ -55,7 +63,7 @@ export function Contact() {
                 <p className="mt-4 font-display text-xl font-bold leading-relaxed">{business.address.line1}</p>
                 <p className="mt-2 text-sm text-muted-foreground">{business.address.city} · {business.address.country}</p>
                 <p className="mt-5 max-w-md text-xs leading-relaxed text-muted-foreground">
-                  پس از دریافت پلاک و مختصات دقیق، موقعیت مجموعه روی نقشه ثبت خواهد شد.
+                  موقعیت دقیق روی نقشه پس از ثبت مختصات تأییدشده نمایش داده می‌شود.
                 </p>
               </div>
             </div>
