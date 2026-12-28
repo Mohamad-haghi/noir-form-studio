@@ -168,8 +168,6 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/robots.txt': typeof RobotsTxtRoute
   '/sitemap.xml': typeof SitemapXmlRoute
-  '/sitemap.xml': typeof SitemapXmlRoute
-  '/sitemap.xml': typeof SitemapXmlRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
   '/api/bookings/cancel': typeof ApiBookingsCancelRoute
@@ -195,6 +193,7 @@ export interface FileRoutesByTo {
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
   '/robots.txt': typeof RobotsTxtRoute
+  '/sitemap.xml': typeof SitemapXmlRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
   '/api/bookings/cancel': typeof ApiBookingsCancelRoute
@@ -221,6 +220,7 @@ export interface FileRoutesById {
   '/barbers/$barberId': typeof BarbersBarberIdRoute
   '/api/health': typeof ApiHealthRoute
   '/robots.txt': typeof RobotsTxtRoute
+  '/sitemap.xml': typeof SitemapXmlRoute
   '/api/booking/availability': typeof ApiBookingAvailabilityRoute
   '/api/bookings': typeof ApiBookingsRoute
   '/api/bookings/cancel': typeof ApiBookingsCancelRoute
@@ -238,8 +238,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths: '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/robots.txt' | '/sitemap.xml' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
-  id: '__root__' | '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
+  to: '/' | '/sitemap.xml' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
+  id: '__root__' | '/sitemap.xml' | '/' | '/admin' | '/barber' | '/admin/setup' | '/api/admin/bootstrap/start' | '/api/admin/bootstrap/complete' | '/book' | '/cancel' | '/barbers/$barberId' | '/api/health' | '/api/booking/availability' | '/api/bookings' | '/api/bookings/cancel' | '/api/admin/auth/login' | '/api/admin/auth/me' | '/api/admin/auth/logout' | '/api/admin/bookings' | '/api/admin/services' | '/api/admin/calendar' | '/api/admin/schedule' | '/api/admin/users' | '/api/admin/audit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
