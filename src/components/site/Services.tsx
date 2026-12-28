@@ -22,7 +22,7 @@ export function Services({ services }: { services: PublicService[] }) {
                 <span aria-hidden="true" className="absolute inset-x-4 top-0 h-px origin-right scale-x-0 bg-brand transition-transform duration-500 ease-editorial group-hover:scale-x-100" />
                 <div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="label text-brand transition-transform duration-300 group-hover:-translate-x-1">{service.index}</span>
+                    <span className="numeric-display text-xs text-brand transition-transform duration-300 group-hover:-translate-x-1">{service.index}</span>
                     <span className="text-xs text-muted-foreground">{formatDuration(service.duration)}</span>
                   </div>
                   <h3 className="mt-5 text-lg font-medium">{service.name}</h3>
