@@ -2,7 +2,6 @@ import { ArrowDown } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui-kit/Button";
-import { business } from "@/data/site";
 
 export function Hero() {
   const [offset, setOffset] = useState(0);
@@ -24,43 +23,38 @@ export function Hero() {
   return (
     <section
       id="hero"
-      className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden border-b border-border pb-16 sm:pb-20"
+      className="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden border-b border-border pb-16 pt-28 sm:pb-20 sm:pt-32"
     >
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_72%_35%,var(--surface-2),var(--background)_58%)]" />
-        <div className="absolute right-[10%] top-[17%] hidden aspect-[14/15] w-[min(30vw,360px)] sm:block">
-          <img
-            src="/brand/haghi-studio-logo-clean.svg"
-            alt=""
-            width={1280}
-            height={720}
-            fetchPriority="high"
-            className="h-full w-full object-contain opacity-95"
-          />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/35 to-background/5" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_22%,var(--surface-2),var(--background)_66%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-background via-background/90 to-transparent" />
       </div>
 
       <div
-        className="mx-auto w-full max-w-[1600px] px-5 sm:px-8"
+        className="pointer-events-none absolute inset-x-0 top-[5.5rem] flex h-[min(43vh,390px)] items-center justify-center px-5 sm:top-24 sm:h-[min(48vh,440px)]"
+        aria-hidden="true"
+      >
+        <img
+          src="/brand/haghi-studio-logo-clean.svg"
+          alt=""
+          width={1280}
+          height={720}
+          fetchPriority="high"
+          decoding="async"
+          className="h-full w-full max-w-[min(86vw,470px)] object-contain"
+        />
+      </div>
+
+      <div
+        className="relative z-10 mx-auto w-full max-w-[1600px] px-5 sm:px-8"
         style={{ opacity: Math.max(0, 1 - offset / 520) }}
       >
-        <div className="mb-8 flex items-center gap-4 sm:mb-10">
-          <span className="relative block h-14 w-14 sm:hidden" aria-hidden="true">
-            <img src="/brand/haghi-studio-logo-clean.svg" alt="" className="h-full w-full object-contain" />
-          </span>
-          <div>
-            <p className="label text-brand"><bdi dir="ltr">{business.brandName}</bdi></p>
-            <p className="mt-1 text-sm text-muted-foreground">{business.name}</p>
-          </div>
-        </div>
-
         <h1 className="display-hero max-w-3xl text-balance">
           <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
           <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما</span>
         </h1>
 
-        <div className="anim-fade-up mt-8 flex flex-col gap-8 [animation-delay:520ms] lg:flex-row lg:items-end lg:justify-between">
+        <div className="anim-fade-up mt-7 flex flex-col gap-7 [animation-delay:520ms] lg:flex-row lg:items-end lg:justify-between">
           <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
             پیرایش دقیق، متناسب با سلیقه و سبک شخصی شما.
           </p>
