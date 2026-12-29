@@ -25,9 +25,21 @@ export function Hero() {
       id="hero"
       className="relative isolate flex min-h-[100svh] flex-col justify-center overflow-hidden border-b border-border bg-background px-5 pb-12 pt-28 sm:px-8 sm:py-24"
     >
-      <div className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center gap-8 sm:grid-cols-2 sm:gap-12">
+      <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col items-center justify-center gap-7 sm:gap-9">
+        <div className="relative mx-auto w-full max-w-[800px] overflow-hidden rounded-2xl border border-border/60 bg-card/30 shadow-[0_24px_80px_-36px_hsl(var(--foreground)/0.35)]">
+          <img
+            src="/brand/haghi-studio-hero.png"
+            alt="تصویر اصلی برند HAGHI STUDIO با نشان خطاطی حقی"
+            width={1536}
+            height={1024}
+            fetchPriority="high"
+            decoding="async"
+            className="block h-auto max-h-[46svh] w-full object-contain sm:max-h-[60svh]"
+          />
+        </div>
+
         <div
-          className="relative z-10 order-1 text-center sm:text-right"
+          className="relative z-10 w-full text-center sm:text-right"
           style={{ opacity: Math.max(0, 1 - offset / 520) }}
         >
           <p className="label mb-4 text-brand [animation-delay:120ms]">HAGHI STUDIO</p>
@@ -48,18 +60,6 @@ export function Hero() {
               </Button>
             </div>
           </div>
-        </div>
-
-        <div className="relative order-2 mx-auto mt-1 w-full max-w-[640px] overflow-hidden rounded-2xl border border-border/60 bg-card/30 shadow-[0_24px_80px_-36px_hsl(var(--foreground)/0.35)] sm:mt-0">
-          <img
-            src="/brand/haghi-studio-hero.png"
-            alt="تصویر اصلی برند HAGHI STUDIO با نشان خطاطی حقی"
-            width={1536}
-            height={1024}
-            fetchPriority="high"
-            decoding="async"
-            className="block h-auto max-h-[38svh] w-full object-contain sm:max-h-[62svh]"
-          />
         </div>
       </div>
 
