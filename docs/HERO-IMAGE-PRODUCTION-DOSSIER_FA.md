@@ -15,11 +15,11 @@
 
 ## 1. هدف و تعریف خروجی
 
-ساخت یک تصویر پس‌زمینه اختصاصی و باکیفیت برای Hero وب‌سایت HAGHI STUDIO که هویت بصری لوگوی اصلی را برجسته کند و جایگزین تصویر نامناسب فعلی شود.
+ساخت و تحویل **یک تصویر نهایی کامل، یکپارچه و آماده استفاده در Hero** وب‌سایت HAGHI STUDIO. تصویر نهایی باید هم لوگوی کامل و واقعی «حقی» را در خود داشته باشد و هم فضای معماری/هنری، نورپردازی و ترکیب‌بندی ممتاز متناسب با آن را. تحویل پس‌زمینه خالی، فایل ناقص یا موکول‌کردن قرار دادن لوگو به مرحله‌ای دیگر قابل قبول نیست.
 
-خروجی ImageGen فقط **اثر هنری پس‌زمینه** است. لوگوی حقی، نوشته HAGHI STUDIO، تیتر فارسی، توضیحات و دکمه‌ها داخل تصویر تولید نمی‌شوند؛ این عناصر در وب‌سایت به‌صورت لایه‌های مستقل و دقیق باقی می‌مانند.
+روش تولید: GPT ImageGen برای ساخت فضای بصری و ترکیب نهایی استفاده می‌شود و فایل لوگوی اصلی به‌عنوان مرجع تصویری واقعی در فرایند قرار می‌گیرد. برای حفاظت از جزئیات لوگو، در صورت نیاز می‌توان در همان گردش‌کار نهایی از کامپوزیت دقیق و غیرمولدِ فایل اصلی روی فضای ساخته‌شده استفاده کرد؛ این مرحله فقط بخشی از آماده‌سازی همان یک خروجی نهایی است، نه تحویل پس‌زمینه خالی یا درخواست تلاش دوم از مالک.
 
-هدف، ساخت یک فضای معماری/هنری ممتاز است که لوگوی واقعی در آن نقطه کانونی باشد؛ نه ساخت یک پوستر تبلیغاتی شلوغ و نه طراحی مجدد لوگو.
+خروجی مورد انتظار فقط یک تصویر نهایی است که لوگو و فضای هیرو را با هم دارد. تیترهای وب‌سایت و دکمه‌های HTML می‌توانند همچنان در لایه وب باقی بمانند، اما خود لوگو باید داخل تصویر نهایی تحویلی حضور داشته باشد.
 
 ## 2. راهبرد حفاظت از لوگوی اصلی — قفل هویت
 
@@ -108,12 +108,13 @@
 
 این پروژه از روش مصوب Aveltra برای GPT ImageGen استفاده می‌کند:
 
-1. پرونده، پرامپت اصلی، محدودیت‌ها و درس‌های مرتبط پیش از تولید دوباره خوانده می‌شوند.
+1. پرونده، پرامپت اصلی، فایل مرجع لوگو، محدودیت‌ها و درس‌های مرتبط پیش از تولید دوباره خوانده می‌شوند.
 2. متن Master Prompt کامل و بدون خلاصه‌سازی، ترجمه یا بازنویسی حفظ می‌شود.
 3. درست پیش از فراخوانی ImageGen، یک پیام مستقل شامل Master Prompt کامل و یادداشت کوتاه اولویت‌ها ارائه می‌شود.
-4. پس از دستور صریح مالک، فقط یک تصویر تولید می‌شود؛ چند گزینه یا Variation ساخته نمی‌شود.
-5. نتیجه واقعی با معیارهای همین پرونده در وضوح کامل و اندازه نمایش کوچک بررسی می‌شود.
-6. تولید مجدد، Variation، ویرایش یا کامپوزیت بعدی، مجوز جداگانه می‌خواهد.
+4. پس از دستور صریح مالک، فقط یک تصویر نهایی کامل تولید می‌شود؛ چند گزینه یا Variation ساخته نمی‌شود.
+5. تصویر مرجع لوگوی اصلی باید در ورودی فرایند در دسترس ImageGen باشد. اگر ورودی تصویری لوگو قابل ارائه نباشد، تولید متوقف می‌ماند و از روی حافظه یا توصیف متنی لوگو ساخته نمی‌شود.
+6. نتیجه واقعی با معیارهای همین پرونده در وضوح کامل و اندازه نمایش کوچک بررسی می‌شود؛ به‌خصوص نوشته فارسی و شعار با فایل اصلی تطبیق داده می‌شوند.
+7. تولید مجدد، Variation یا اصلاح مولد بعدی، مجوز جداگانه می‌خواهد. آماده‌سازی غیرمولد و دقیق لایه اصلی لوگو برای تکمیل همان خروجی، بخشی از تحویل نهایی است.
 
 **محدودیت ثبت اجرا:** در رابط GPT ImageGen، متن داخلی دقیقی که مدل دریافت می‌کند لزوماً به‌صورت payload قابل‌راستی‌آزمایی نمایش داده نمی‌شود. بنابراین حفظ کامل پرامپت در پیام زمینه ثبت می‌شود، اما ادعای اثبات فنی payload داخلی نخواهیم کرد.
 
@@ -122,23 +123,23 @@
 این متن، پرامپت اصلی پیشنهادی برای تولید پس‌زمینه است. تا زمان دستور صریح مالک، اجرا نمی‌شود.
 
 ```text
-Create one premium, cinematic, wide landscape hero background for a contemporary high-end barbershop brand website.
+Create ONE finished, complete, premium cinematic hero artwork for the HAGHI STUDIO website. The supplied original HAGHI STUDIO logo image is the authoritative visual reference and MUST appear fully integrated in the final composition as the exact brand lockup: the Persian calligraphic word «حقی», its interrupted square outline, and the original tagline beneath it. Preserve the logo's original letterforms, wording, layout, proportions, stroke character and all three components. Do not reinterpret, redraw, stylize, translate, replace, omit, crop, distort or invent any part of the logo. Do not create a second logo.
 
-The image is a refined architectural art direction, not a literal salon photograph and not a product advertisement. Build a single continuous, atmospheric three-dimensional environment using a small number of asymmetrical architectural volumes and broad geometric planes. The forms should feel carefully designed, sculptural, balanced and physically plausible, with elegant depth and precise construction.
+The deliverable is NOT a background-only image. The logo and the art-directed environment must be present together in the same finished image, with the logo clearly readable and visually dominant. Use the supplied logo as a reference and keep it faithful. If the generative process cannot guarantee exact calligraphic fidelity, preserve the original artwork as an unchanged source layer in the final composition rather than allowing AI to approximate it. The owner must receive one complete hero image, never an empty background with instructions to add the logo later.
+
+Build a refined architectural art direction, not a literal salon photograph and not a product advertisement. Create a single continuous, atmospheric three-dimensional environment using a small number of asymmetrical architectural volumes and broad geometric planes. The forms should feel carefully designed, sculptural, balanced and physically plausible, with elegant depth and precise construction.
 
 Use deep charcoal, near-black graphite and subtle dark mineral surfaces. Favor matte stone and refined ceramic textures with delicate, believable surface detail. Introduce only restrained warm bronze and champagne reflections along a few selected edges. Use soft cinematic studio lighting with enough ambient fill to preserve detail in the shadows. The overall mood is sophisticated, calm, mysterious, confident and visually memorable.
 
 COMPOSITION IS CRITICAL:
-Keep the central area and upper-middle region visually quiet, dark and uncluttered. This is a protected negative-space zone where the real, original HAGHI STUDIO logo and website copy will be placed later as separate, untouched layers. Do not place a bright object, sharp edge, high-contrast texture or focal sculpture behind this central logo-safe area.
+Place the complete original logo as the unmistakable central focal point, with generous clear space around every part, including the interrupted square outline and tagline. The background behind the logo must be quiet, dark and low-detail. Do not let any architectural edge, reflection, highlight or texture cross the logo or reduce the readability of its tagline. Architectural forms should frame the logo subtly from the outer sides and deeper background. Maintain balanced visual weight and a strong sense of depth without turning the scene into a corridor or tunnel.
 
-Let the architectural forms frame the composition subtly from the outer sides and background. Keep the primary visual weight balanced around the perimeter, with a clear central field. The composition must remain useful when responsively cropped from a wide desktop hero to a narrow mobile viewport; the central safe area must remain calm and visually coherent after side cropping.
-
-The result should feel like premium contemporary architectural editorial photography blended with restrained conceptual 3D art direction. It must look intentional, tactile and high quality, never like generic CGI, a game environment or an industrial product render.
+The composition must remain useful when responsively cropped from a wide desktop hero to a narrow mobile viewport. Keep the entire logo lockup inside a central mobile-safe region with sufficient margins; never place any part of the logo near an edge where it could be cropped. The finished artwork should feel like premium contemporary architectural editorial photography blended with restrained conceptual 3D art direction, not generic CGI, a game environment or an industrial product render.
 
 ABSOLUTE EXCLUSIONS:
-No logo of any kind. Do not recreate, approximate, redraw or invent the HAGHI STUDIO logo or the Persian calligraphy. No text, letters, numbers, typography, pseudo-text, signage, labels, watermarks or interface elements. No people, faces, hands or portraits. No barber tools, scissors, razors, combs, barber poles, salon chairs or literal barbershop clichés. No industrial machinery, gears, factory details or mechanical product design. No neon lighting, cyberpunk colors, strong lens flares, excessive bloom, sparks, smoke, floating particles, glossy plastic, mirror chrome, repeated portals, nested frames, corridors, tunnels, hallways or vanishing-point passageways.
+No additional logo, no substitute logo, no fake calligraphy, no invented tagline, no altered Persian glyphs, no text, letters, numbers, pseudo-text, signage, labels, watermarks or interface elements anywhere else in the scene. No people, faces, hands or portraits. No barber tools, scissors, razors, combs, barber poles, salon chairs or literal barbershop clichés. No industrial machinery, gears, factory details or mechanical product design. No neon lighting, cyberpunk colors, strong lens flares, excessive bloom, sparks, smoke, floating particles, glossy plastic, mirror chrome, repeated portals, nested frames, corridors, tunnels, hallways or vanishing-point passageways.
 
-Create exactly one clean background artwork, with no typography and no logo, in a wide landscape composition intended for a responsive website hero.
+Create exactly ONE complete, finished, wide landscape hero image with the original HAGHI STUDIO logo fully present and faithfully preserved within the designed scene. Do not output a logo-free background.
 ```
 
 ## 8. پیش‌بررسی طراحی پیش از تولید
@@ -176,16 +177,16 @@ Create exactly one clean background artwork, with no typography and no logo, in 
 
 هیچ ایرادی به‌صورت خودکار باعث تولید مجدد نمی‌شود.
 
-## 10. برنامه استفاده در وب‌سایت
+## 10. برنامه تحویل و استفاده در وب‌سایت
 
-پس از پذیرش تصویر:
+پس از تولید و پذیرش:
 
-- تصویر پس‌زمینه به‌عنوان لایه مستقل در Hero قرار می‌گیرد.
-- لوگوی اصلی با نسبت و اندازه کنترل‌شده، جدا از پس‌زمینه روی آن نمایش داده می‌شود.
-- تیتر فارسی، توضیح و دکمه‌ها همچنان HTML واقعی و قابل‌دسترسی می‌مانند.
-- برای خوانایی، در صورت نیاز فقط گرادیان یا لایه تیره CSS روی پس‌زمینه اعمال می‌شود؛ نه روی فایل لوگو.
+- یک فایل نهایی کامل شامل لوگوی حقی و فضای معماری/نورپردازی طراحی‌شده تحویل می‌شود؛ فایل پس‌زمینه خالی، خروجی اصلی محسوب نمی‌شود.
+- فایل نهایی برای استفاده در Hero آماده می‌شود و لوگو در خود تصویر وجود دارد.
+- تیتر فارسی، توضیح و دکمه‌های سایت می‌توانند HTML واقعی و قابل‌دسترسی باقی بمانند.
+- اگر برای خوانایی متن وب نیاز باشد، فقط لایه گرادیان یا تنظیم CSS روی صحنه اعمال می‌شود؛ لوگوی نهایی نباید مات یا کم‌رنگ شود.
 - نمایش دسکتاپ و موبایل باید با همان ناحیه امن مرکزی طراحی شود.
-- مسیر پیشنهادی فایل نهایی پس از پذیرش: `public/hero/haghi-studio-hero-bg-v1.png`؛ این مسیر هنوز ساخته نشده است.
+- مسیر پیشنهادی فایل نهایی پس از پذیرش: `public/hero/haghi-studio-hero-final-v1.png`؛ این مسیر هنوز ساخته نشده است.
 
 ## 11. ثبت تلاش و وضعیت نهایی
 
@@ -194,7 +195,7 @@ Create exactly one clean background artwork, with no typography and no logo, in 
 | بررسی روش Aveltra | انجام شد |
 | بررسی Visual QA Standards و Visual Learning | انجام شد |
 | بررسی پرونده‌های نمونه GPT-008، GPT-009 و GPT-010 | انجام شد |
-| حفاظت از لوگوی اصلی | تعریف و قفل شد |
+| حفاظت از لوگوی اصلی | تعریف و قفل شد؛ حضور لوگو در خود تصویر نهایی الزامی است |
 | جهت هنری و Master Prompt | آماده شد |
 | معیارهای پذیرش | آماده شد |
 | تولید تصویر | **انجام نشده؛ مجاز نیست تا دستور صریح مالک** |
@@ -202,4 +203,6 @@ Create exactly one clean background artwork, with no typography and no logo, in 
 | تغییر کد سایت یا Deploy | انجام نشده |
 | بازبینی بصری خروجی | پس از تولید مجاز و دریافت تصویر |
 
-**دستور بعدی مورد انتظار:** مالک پس از بررسی این پرونده، در صورت آمادگی صریحاً دستور تولید اولین تصویر را صادر می‌کند. تا آن زمان این پرونده در وضعیت آماده‌سازی باقی می‌ماند.
+**اصلاح الزام‌آور مالک:** خروجی باید یک تصویر کامل شامل لوگو و پس‌زمینه باشد؛ تحویل پس‌زمینه خالی ممنوع است. این الزام در نسخه جاری پرونده اعمال شده است.
+
+**دستور بعدی مورد انتظار:** مالک پس از بررسی این پرونده، در صورت آمادگی صریحاً دستور تولید اولین تصویر نهایی را صادر می‌کند. تا آن زمان این پرونده در وضعیت آماده‌سازی باقی می‌ماند.
