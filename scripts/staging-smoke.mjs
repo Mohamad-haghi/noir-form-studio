@@ -104,6 +104,22 @@ assert(
   "robots.txt: indexing-disabled environment must disallow all crawlers.",
 );
 
+const sitemapResponse = await request("/sitemap.xml", { method: "GET" }, "sitemap.xml");
+assert(
+  sitemapResponse.status === 404,
+  `sitemap.xml: expected HTTP 404 while indexing is disabled, received ${sitemapResponse.status}.`,
+);
+
+for (const path of ["/book", "/cancel"]) {
+  const response = await request(path, { method: "GET", headers: { Accept: "text/html" } }, path);
+  assert(response.status === 200, `${path}: expected HTTP 200.`);
+  const page = await response.text();
+  assert(
+    /<meta[^>]+name=["']robots["'][^>]+content=["']noindex, nofollow, noarchive["']/i.test(page),
+    `${path}: must explicitly remain out of search results.`,
+  );
+}
+
 const sql = postgres(process.env["DATABASE_URL"], { max: 1, prepare: false });
 try {
   const activeServices = await sql`
@@ -175,7 +191,8 @@ for (const path of ["/api/bookings", "/api/bookings/cancel"]) {
 
 console.log("Staging smoke test passed:");
 console.log("- Homepage is available and rendered in Persian RTL.");
-console.log("- robots.txt blocks crawling while indexing is disabled.");
+console.log("- robots.txt blocks crawling and sitemap.xml stays unavailable while indexing is disabled.");
+console.log("- Booking and cancellation pages explicitly remain noindex.");
 console.log("- Public HTML responses carry the noindex response header.");
 console.log("- Owner setup page serves the first-owner bootstrap form.");
 console.log("- Database health check is connected.");

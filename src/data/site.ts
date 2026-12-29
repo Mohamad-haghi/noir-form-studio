@@ -68,7 +68,10 @@ export type GalleryCategory = "fade" | "classic" | "beard" | "styling" | "groomi
 
 export interface GalleryItem {
   id: string;
+  /** Image used as the card thumbnail and video poster when mediaType is video. */
   image: string;
+  mediaType?: "image" | "video";
+  video?: string;
   title: string;
   category: GalleryCategory;
   barberId: string;
@@ -90,9 +93,9 @@ export const business: BusinessInfo = {
   name: "سالن حقی",
   brandName: "HAGHI STUDIO",
   tagline: "سبک شما، امضای شما",
-  shortDescription: "سالن حقی با هویت برند HAGHI STUDIO، آرایشگاه مردانه در مشهد، بلوار پیروزی ۶۲، جنب هتل آبان.",
-  phone: "",
-  phoneHref: "",
+  shortDescription: "سالن حقی با هویت برند HAGHI STUDIO، آرایشگاه مردانه در مشهد.",
+  phone: "0935 359 7016",
+  phoneHref: "tel:+989353597016",
   whatsapp: "",
   instagram: "",
   instagramUrl: "",
@@ -237,7 +240,7 @@ export const galleryCategories: { id: "all" | GalleryCategory; label: string }[]
 
 export const testimonials: Testimonial[] = [];
 
-export const studioStats = [{ value: "۰۲", label: "آرایشگر" }];
+export const studioStats = [{ value: "02", label: "آرایشگر" }];
 
 export const craftChapters = [
   {
@@ -308,6 +311,8 @@ export const studioMedia = { image: studioImage };
 
 export const navigation = [
   { label: "آرایشگران", href: "/#barbers" },
+  { label: "خدمات", href: "/#services" },
+  { label: "گالری مجموعه", href: "/#gallery" },
   { label: "درباره ما", href: "/#studio" },
   { label: "تماس با ما", href: "/#contact" },
 ];

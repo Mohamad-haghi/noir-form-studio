@@ -1,15 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { getPublicSiteOrigin } from "@/lib/seo";
+
 export const Route = createFileRoute("/robots.txt")({
   server: {
     handlers: {
       GET: async () => {
-        // Indexing is opt-in. Staging and any unconfigured environment stay
-        // closed to crawlers; production must explicitly enable indexing.
-        const indexingEnabled = process.env["SEO_INDEXING_ENABLED"] === "true";
-        const content = indexingEnabled
-          ? "User-agent: *\nAllow: /\n"
-          : "User-agent: *\nDisallow: /\n";
+        // Crawling stays disabled until production indexing is explicitly enabled.
+        const origin = getPublicSiteOrigin();
+        const content = origin
+          ? ["User-agent: *", "Allow: /", "Sitemap: " + origin + "/sitemap.xml", ""].join("\n")
+          : ["User-agent: *", "Disallow: /", ""].join("\n");
 
         return new Response(content, {
           status: 200,

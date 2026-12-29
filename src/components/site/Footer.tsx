@@ -9,10 +9,8 @@ export function Footer() {
       <div className="mx-auto max-w-[1600px] px-5 sm:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr] lg:gap-16">
           <div>
-            <p className="font-display text-2xl font-extrabold tracking-[0.08em]">
-              <img src="/brand/haghi-studio-logo.JPG" alt="HAGHI STUDIO" className="h-12 w-auto max-w-[220px] object-contain object-left" />
-            </p>
-            <p className="label mt-4 text-muted-foreground">{business.name} · {business.tagline}</p>
+            <p className="w-fit whitespace-nowrap font-display text-[1.65rem] font-bold leading-none tracking-[0.025em] sm:text-[1.8rem]">HAGHI STUDIO</p>
+            <p className="label mt-3 text-muted-foreground">{business.name}</p>
             <Button className="mt-8" asChild>
               <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
             </Button>
@@ -35,9 +33,9 @@ export function Footer() {
           </nav>
 
           <div>
-            <p className="label text-brand">تماس و نشانی</p>
+            <p className="label text-brand">تماس و ساعات کاری</p>
             <ul className="mt-5 space-y-3 text-sm text-muted-foreground">
-              <li>{business.name} · {business.address.line1}، {business.address.city}</li>
+              {business.phoneHref ? <li><a href={business.phoneHref} dir="ltr" className="transition-colors hover:text-foreground">{business.phone}</a></li> : null}
               {business.openingHours.map((row) => (
                 <li key={row.label}>
                   {row.label}: <bdi dir={row.value.includes("–") ? "ltr" : "rtl"}>{row.value}</bdi>

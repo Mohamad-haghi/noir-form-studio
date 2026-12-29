@@ -29,18 +29,23 @@ export function StudioIntro() {
               {studioStats.map((stat, i) => (
                 <Reveal key={stat.label} delay={i * 90} className="border-r border-border pr-4">
                   <dt className="label mt-2 text-muted-foreground">{stat.label}</dt>
-                  <dd className="font-display text-3xl font-extrabold sm:text-4xl">{stat.value}</dd>
+                  <dd className="numeric-display mt-1 text-[clamp(2rem,4vw,3rem)]">{stat.value}</dd>
                 </Reveal>
               ))}
             </dl>
           </div>
           <Reveal delay={120} className="flex flex-col justify-end border border-border bg-surface p-7 sm:p-10">
-            <p className="label text-brand">نشانی {business.name}</p>
-            <p className="mt-5 font-display text-xl font-bold leading-relaxed">{business.address.line1}</p>
-            <p className="mt-2 text-sm text-muted-foreground">{business.address.city}، {business.address.country}</p>
-            <p className="mt-8 text-xs leading-relaxed text-muted-foreground">
-              جزئیات پلاک و موقعیت دقیق نقشه پس از تأیید نهایی تکمیل می‌شود.
+            <p className="label text-brand">ارتباط مستقیم</p>
+            <p className="mt-5 font-display text-xl font-bold leading-relaxed">هماهنگی با آرایشگر موردنظر</p>
+            <p className="mt-3 text-sm leading-8 text-muted-foreground">
+              برای هماهنگی مراجعه، با آرایشگر موردنظر خود مستقیماً در ارتباط باشید.
             </p>
+            <a
+              href="/#barbers"
+              className="mt-6 inline-flex min-h-11 w-fit items-center border border-brand/40 px-4 py-2 text-sm font-semibold text-brand transition-[background-color,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-brand hover:bg-brand/10 active:translate-y-0"
+            >
+              مشاهده آرایشگران
+            </a>
           </Reveal>
         </div>
       </div>
