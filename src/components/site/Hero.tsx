@@ -23,45 +23,42 @@ export function Hero() {
   return (
     <section
       id="hero"
-      className="relative isolate flex min-h-[100svh] flex-col items-center justify-center gap-5 overflow-hidden border-b border-border px-5 pb-16 pt-28 sm:gap-7 sm:px-8 sm:pb-20 sm:pt-32"
+      className="relative isolate flex min-h-[100svh] flex-col justify-center overflow-hidden border-b border-border bg-background px-5 pb-20 pt-28 sm:px-8 sm:pb-20 sm:pt-32"
     >
-      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_24%,hsl(var(--brand)/0.10),transparent_58%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-background/80 to-transparent" />
-      </div>
-
-      <div className="relative z-10 flex w-full max-w-[760px] justify-center">
-        <img
-          src="/brand/haghi-studio-logo-clean.svg"
-          alt="لوگوی سالن حقی، HAGHI STUDIO"
-          width={1280}
-          height={720}
-          fetchPriority="high"
-          decoding="async"
-          className="h-[25svh] max-h-[250px] w-full max-w-[430px] object-contain brightness-110 contrast-110 saturate-110 sm:h-[34svh] sm:max-h-[320px]"
-        />
-      </div>
+      <img
+        src="/brand/haghi-studio-hero.png"
+        alt="فضای داخلی و نشان طلایی HAGHI STUDIO"
+        width={1536}
+        height={1024}
+        fetchPriority="high"
+        decoding="async"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[52%_center]"
+      />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/45 to-background/10 sm:bg-gradient-to-l sm:from-background/85 sm:via-background/35 sm:to-transparent" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_48%,hsl(var(--brand)/0.08),transparent_55%)]" aria-hidden="true" />
 
       <div
-        className="relative z-10 mx-auto w-full max-w-[900px] text-center"
+        className="relative z-10 mx-auto flex w-full max-w-[1200px] justify-center sm:justify-end"
         style={{ opacity: Math.max(0, 1 - offset / 520) }}
       >
-        <p className="label mb-4 text-brand [animation-delay:120ms]">HAGHI STUDIO</p>
-        <h1 className="display-hero text-balance">
-          <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
-          <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما</span>
-        </h1>
-        <div className="anim-fade-up mx-auto mt-5 flex max-w-3xl flex-col items-center gap-5 [animation-delay:520ms]">
-          <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-            پیرایش دقیق، متناسب با سلیقه و سبک شخصی شما.
-          </p>
-          <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row sm:items-center">
-            <Button size="lg" asChild>
-              <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
-            </Button>
-            <Button size="lg" variant="outline" asChild>
-              <a href="#studio">درباره مجموعه</a>
-            </Button>
+        <div className="w-full max-w-[540px] text-center sm:text-right">
+          <p className="label mb-4 text-brand [animation-delay:120ms]">HAGHI STUDIO</p>
+          <h1 className="display-hero text-balance">
+            <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
+            <span className="anim-fade-up block text-brand [animation-delay:340ms]">امضای شما</span>
+          </h1>
+          <div className="anim-fade-up mt-5 flex flex-col items-center gap-5 [animation-delay:520ms] sm:items-end">
+            <p className="max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
+              پیرایش دقیق، متناسب با سلیقه و سبک شخصی شما.
+            </p>
+            <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row sm:justify-start">
+              <Button size="lg" asChild>
+                <a href="/#barbers">انتخاب آرایشگر برای هماهنگی نوبت</a>
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <a href="#studio">درباره مجموعه</a>
+              </Button>
+            </div>
           </div>
         </div>
       </div>
