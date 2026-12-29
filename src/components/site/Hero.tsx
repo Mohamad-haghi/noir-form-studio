@@ -23,25 +23,13 @@ export function Hero() {
   return (
     <section
       id="hero"
-      className="relative isolate flex min-h-[100svh] flex-col justify-center overflow-hidden border-b border-border bg-background px-5 pb-20 pt-28 sm:px-8 sm:pb-20 sm:pt-32"
+      className="relative isolate flex min-h-[100svh] flex-col justify-center overflow-hidden border-b border-border bg-background px-5 pb-12 pt-28 sm:px-8 sm:py-24"
     >
-      <img
-        src="/brand/haghi-studio-hero.png"
-        alt="فضای داخلی و نشان طلایی HAGHI STUDIO"
-        width={1536}
-        height={1024}
-        fetchPriority="high"
-        decoding="async"
-        className="absolute inset-0 -z-20 h-full w-full object-cover object-[52%_center]"
-      />
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/45 to-background/10 sm:bg-gradient-to-l sm:from-background/85 sm:via-background/35 sm:to-transparent" aria-hidden="true" />
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_48%,hsl(var(--brand)/0.08),transparent_55%)]" aria-hidden="true" />
-
-      <div
-        className="relative z-10 mx-auto flex w-full max-w-[1200px] justify-center sm:justify-end"
-        style={{ opacity: Math.max(0, 1 - offset / 520) }}
-      >
-        <div className="w-full max-w-[540px] text-center sm:text-right">
+      <div className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center gap-8 sm:grid-cols-2 sm:gap-12">
+        <div
+          className="relative z-10 order-1 text-center sm:text-right"
+          style={{ opacity: Math.max(0, 1 - offset / 520) }}
+        >
           <p className="label mb-4 text-brand [animation-delay:120ms]">HAGHI STUDIO</p>
           <h1 className="display-hero text-balance">
             <span className="anim-fade-up block [animation-delay:200ms]">سبک شما</span>
@@ -61,12 +49,24 @@ export function Hero() {
             </div>
           </div>
         </div>
+
+        <div className="relative order-2 mx-auto mt-1 w-full max-w-[640px] overflow-hidden rounded-2xl border border-border/60 bg-card/30 shadow-[0_24px_80px_-36px_hsl(var(--foreground)/0.35)] sm:mt-0">
+          <img
+            src="/brand/haghi-studio-hero.png"
+            alt="تصویر اصلی برند HAGHI STUDIO با نشان خطاطی حقی"
+            width={1536}
+            height={1024}
+            fetchPriority="high"
+            decoding="async"
+            className="block h-auto max-h-[38svh] w-full object-contain sm:max-h-[62svh]"
+          />
+        </div>
       </div>
 
       <a
         href="#studio"
         aria-label="رفتن به بخش معرفی مجموعه"
-        className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-muted-foreground transition-colors hover:text-brand sm:flex"
+        className="mt-8 hidden flex-col items-center gap-2 text-muted-foreground transition-colors hover:text-brand sm:flex"
       >
         <span className="label">بیشتر ببینید</span>
         <ArrowDown className="anim-scroll-hint h-4 w-4" strokeWidth={1.5} />
